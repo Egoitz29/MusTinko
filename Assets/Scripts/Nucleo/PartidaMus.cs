@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public class PartidaMus
+public partial class PartidaMus
 {
     public const int Jugadores = 4;
     public const int CartasPorJugador = 4;
@@ -19,6 +19,7 @@ public class PartidaMus
         public TipoRegistro Tipo;
         public int Tantos;
         public int ParejaQueEnvido;   // en un envite no querido, quien lo hizo (cobra el deje y sus jugadas)
+        public int JugadorQueEnvido;  // el jugador que hizo el ultimo envite del lance (modo Mañas: Deje Caro)
     }
 
     private readonly Random azar;
@@ -107,6 +108,8 @@ public class PartidaMus
     public PartidaMus(int semilla, ReglasPartidaMus reglas, int maxRondasMus = 0)
     {
         azar = new Random(semilla);
+        // Las manas usan su propio azar: con la misma semilla las cartas salen igual con y sin manas.
+        azarManas = new Random(unchecked(semilla * 31 + 7));
         baraja = new BarajaMus(azar);
         Reglas = (reglas ?? new ReglasPartidaMus()).Copia();
         Reglas.Limite = Math.Max(1, Reglas.Limite);
@@ -138,6 +141,8 @@ public class PartidaMus
             {
                 case FaseMus.Mus: return turnoMus;
                 case FaseMus.Descarte: return turnoDescarte;
+                case FaseMus.Feria: return turnoFeria;
+                case FaseMus.Intercambio: return JugadorIntercambio;
                 case FaseMus.Grande:
                 case FaseMus.Chica:
                 case FaseMus.Pares:
@@ -163,6 +168,7 @@ public class PartidaMus
         juegosGanados[1] = 0;
         JuegoRecienTerminado = false;
         ParejaGanadoraUltimoJuego = -1;
+        ReiniciarManasJuego();
         EmpezarMano();
     }
 
@@ -177,6 +183,7 @@ public class PartidaMus
             puntos[0] = 0;
             puntos[1] = 0;
             JuegoRecienTerminado = false;
+            ReiniciarManasJuego();
         }
 
         Mano = (Mano + 1) % Jugadores;
@@ -212,7 +219,10 @@ public class PartidaMus
 
         RondaMus = 1;
         EvaluarManos();
-        EmpezarRondaMus();
+        PrepararManasMano();
+
+        if (!EmpezarFeria())
+            EmpezarRondaMus();
     }
 
     private int PrimeroEnHablarMus => MusCorridoPendiente ? 0 : Mano;
@@ -254,18 +264,27 @@ public class PartidaMus
                     legales.Add(AccionMus.Descartar(mascara));
                 break;
 
+            case FaseMus.Feria:
+                AnadirAccionesFeria(legales, jugador);
+                break;
+
+            case FaseMus.Intercambio:
+                for (int c = 0; c < CartasPorJugador; c++)
+                    legales.Add(AccionMus.DarCarta(c));
+                break;
+
             case FaseMus.Grande:
             case FaseMus.Chica:
             case FaseMus.Pares:
             case FaseMus.JuegoPunto:
-                AnadirAccionesLance(legales);
+                AnadirAccionesLance(legales, jugador);
                 break;
         }
 
         return legales;
     }
 
-    private void AnadirAccionesLance(List<AccionMus> legales)
+    private void AnadirAccionesLance(List<AccionMus> legales, int jugador)
     {
         MotorEnvitesMus motor = turnos.Motor;
 
@@ -279,6 +298,9 @@ public class PartidaMus
 
         legales.Add(AccionMus.Quiero);
         legales.Add(AccionMus.NoQuiero);
+
+        if (PuedeRedoblar(jugador))
+            legales.Add(AccionMus.QuieroRedoble);
 
         if (motor.Estado == MotorEnvitesMus.EstadoEnvite.PendienteRespuesta)
         {
@@ -326,6 +348,8 @@ public class PartidaMus
         {
             case FaseMus.Mus: return AplicarMus(jugador, accion);
             case FaseMus.Descarte: return AplicarDescarte(jugador, accion);
+            case FaseMus.Feria: return AplicarFeria(jugador, accion);
+            case FaseMus.Intercambio: return AplicarIntercambio(jugador, accion);
             case FaseMus.Grande:
             case FaseMus.Chica:
             case FaseMus.Pares:
@@ -480,6 +504,7 @@ public class PartidaMus
             case TipoAccionMus.Envidar: valido = accion.Valor >= 2 && turnos.Envidar(jugador, accion.Valor); break;
             case TipoAccionMus.Reenvidar: valido = accion.Valor >= 1 && PuedeReenvidar(accion.Valor) && turnos.Reenvidar(jugador, accion.Valor); break;
             case TipoAccionMus.Quiero: valido = turnos.Quiero(jugador); break;
+            case TipoAccionMus.QuieroRedoble: valido = PuedeRedoblar(jugador) && turnos.Quiero(jugador); break;
             case TipoAccionMus.NoQuiero: valido = turnos.NoQuiero(jugador); break;
             case TipoAccionMus.Ordago: valido = turnos.LanzarOrdago(jugador); break;
             default: valido = false; break;
@@ -488,7 +513,13 @@ public class PartidaMus
         if (!valido)
             return false;
 
+        if (accion.Tipo == TipoAccionMus.Envidar || accion.Tipo == TipoAccionMus.Reenvidar || accion.Tipo == TipoAccionMus.Ordago)
+            envidanteLance = jugador;
+
         Registrar(TipoEventoMus.Accion, jugador, accion);
+
+        if (accion.Tipo == TipoAccionMus.QuieroRedoble)
+            GastarRedoble(jugador, IndiceLance(Fase));
 
         if (turnos.Cerrado)
             CerrarLance();
@@ -500,6 +531,7 @@ public class PartidaMus
     {
         Fase = fase;
         turnos.Reiniciar();
+        envidanteLance = -1;
 
         bool permite = true;
 
@@ -573,7 +605,7 @@ public class PartidaMus
     {
         int indice = IndiceLance(Fase);
         MotorEnvitesMus motor = turnos.Motor;
-        RegistroLance registro = new() { Registrado = true };
+        RegistroLance registro = new() { Registrado = true, JugadorQueEnvido = envidanteLance };
 
         switch (motor.Estado)
         {
@@ -634,6 +666,7 @@ public class PartidaMus
     {
         int ganancia0 = 0;
         int ganancia1 = 0;
+        EmpezarExtrasManas();
 
         for (int lance = 0; lance < 4; lance++)
         {
@@ -650,14 +683,18 @@ public class PartidaMus
             if (lance >= 2 && registro.Tipo == TipoRegistro.Rechazado)
                 pareja = registro.ParejaQueEnvido;
 
+            if (registro.Tipo == TipoRegistro.Rechazado)
+                ExtrasManasDeje(lance, registro.ParejaQueEnvido, registro.JugadorQueEnvido, registro.Tantos, ref ganancia0, ref ganancia1);
+
             if (registro.Tipo == TipoRegistro.Aceptado)
             {
                 if (pareja >= 0)
-                    Sumar(new ConceptoTanteoMus(lance, TipoConceptoMus.Querido, pareja, registro.Tantos), ref ganancia0, ref ganancia1);
+                    Sumar(new ConceptoTanteoMus(lance, TipoConceptoMus.Querido, pareja, registro.Tantos * MultiplicadorQuerido(lance)), ref ganancia0, ref ganancia1);
             }
             else if (registro.Tipo == TipoRegistro.Paso && lance <= 1 && pareja >= 0)
             {
                 Sumar(new ConceptoTanteoMus(lance, TipoConceptoMus.EnPaso, pareja, 1), ref ganancia0, ref ganancia1);
+                ExtraLanceGordo(lance, pareja, 1, ref ganancia0, ref ganancia1);
             }
 
             if (lance == 2 && pareja >= 0)
@@ -670,7 +707,12 @@ public class PartidaMus
                     int valor = ValorPares(evaluaciones[j].Pares);
 
                     if (valor > 0)
+                    {
                         Sumar(new ConceptoTanteoMus(lance, TipoConceptoMus.Pares, pareja, valor, j), ref ganancia0, ref ganancia1);
+
+                        if (evaluaciones[j].Pares == EvaluadorManoMus.TipoPares.Medias && TieneMana(j, IdMana.MediasCaras))
+                            SumarMana(lance, pareja, DialMana(IdMana.MediasCaras), j, IdMana.MediasCaras, ref ganancia0, ref ganancia1);
+                    }
                 }
             }
 
@@ -685,6 +727,9 @@ public class PartidaMus
 
                         Sumar(new ConceptoTanteoMus(lance, TipoConceptoMus.Juego, pareja,
                             evaluaciones[j].PuntosJuego == 31 ? 3 : 2, j), ref ganancia0, ref ganancia1);
+
+                        if (evaluaciones[j].PuntosJuego == 31 && TieneMana(j, IdMana.LaBendita))
+                            SumarMana(lance, pareja, DialMana(IdMana.LaBendita), j, IdMana.LaBendita, ref ganancia0, ref ganancia1);
                     }
                 }
                 else
@@ -761,6 +806,9 @@ public class PartidaMus
     private int GanadorLance(int lance, out bool hayJuego)
     {
         hayJuego = false;
+
+        if (ManasActivas)
+            return GanadorLanceConManas(lance, out hayJuego);
 
         switch (lance)
         {
@@ -873,6 +921,7 @@ public class PartidaMus
         obs.HistorialMano.AddRange(historial);
         obs.SenalesRecibidas.AddRange(senalesRecibidas[jugador]);
         obs.SenalesPilladas.AddRange(senalesPilladas[jugador]);
+        obs.Manas = ObservarManas(jugador);
         return obs;
     }
 

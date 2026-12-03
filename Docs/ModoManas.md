@@ -32,7 +32,8 @@ Reparto → FERIA (elegir maña) → Mus/Descarte → Grande → Chica → Pares
 **La Feria** (después de repartir, antes del mus):
 
 - Cada jugador ve **3 mañas** sacadas al azar según su rareza y **elige 1** o pasa.
-- Se elige a la vez (en online, con tiempo límite de 15 s; si se agota, pasa).
+- Se elige por turno empezando por la mano, pero **en secreto**: nadie ve lo que han cogido
+  los demás hasta que eligen los cuatro (en online, con tiempo límite de 15 s; si se agota, pasa).
 - Al terminar, se ve sobre la mesa la maña que ha cogido cada uno (salvo las marcadas como
   *oculta*). Las 2 que no elegiste no se enseñan.
 
@@ -43,6 +44,12 @@ Reparto → FERIA (elegir maña) → Mus/Descarte → Grande → Chica → Pares
 | Común | 65 % | pequeña ventaja, casi siempre útil |
 | Rara | 28 % | ventaja clara pero condicionada |
 | Legendaria | 7 % | cambia la mano, **siempre con contrapartida** |
+
+**Reglas concretas de las duraciones:**
+
+- Si coges una permanente y ya tienes 2, se suelta la más antigua.
+- Si coges una guardada y ya llevas una, la nueva sustituye a la vieja.
+- No te ofrecen una permanente que ya tienes ni la guardada que ya llevas.
 
 **Tipos de duración:**
 
@@ -65,8 +72,10 @@ Para que ninguna combinación rompa la partida:
    del jugador más cercano a la mano real.
 3. **Tope de tantos.** Las mañas pueden dar como mucho **+4 tantos extra por pareja y mano**
    (sin contar los envites queridos). Lo que pase del tope se pierde.
-4. **El órdago es sagrado.** Ninguna maña cambia quién gana un órdago ni lo que vale, salvo
-   *Salvavidas*, que lo dice expresamente. Las mañas que doblan un lance no doblan órdagos.
+4. **El órdago es sagrado.** Ninguna maña cambia lo que vale un órdago ni lo convierte en otra
+   cosa, salvo *Salvavidas*, que lo dice expresamente. Las mañas que doblan un lance no doblan
+   órdagos. Las que cambian el valor de tus cartas (Corona, Pitos, Mano Prestada…) sí cuentan
+   al comparar un órdago: forman parte de tu mano.
 5. **Recuento.** Los tantos extra de una maña se cuentan justo después del lance al que
    pertenecen. Las que no tienen lance se cuentan al final. Así el orden de «quién llega antes
    al límite» queda claro.
@@ -153,7 +162,7 @@ Leyenda: **C** común, **R** rara, **L** legendaria · ⚡ mano · ♾ permanent
 | E2 | **Sin Miedo** | C ⚡ | Cuando no quieres un envite rival, cobran 1 tanto menos (mínimo 0). | −1 |
 | E3 | **Fiado** | C ⚡ | +3 tantos ahora. Al acabar la mano siguiente, los rivales suman 4. | 3 / 4 |
 | E4 | **Apuesta Segura** | R 🎯 | Úsala al querer un envite: si lo pierdes, los rivales cobran la mitad (redondeando hacia arriba). | fracción |
-| E5 | **Redoble** | R 🎯 | Úsala justo después de un «quiero»: ese envite vale el doble. No vale para órdagos. | ×2 |
+| E5 | **Redoble** | R 🎯 | Úsala al decir «quiero» («quiero y redoblo»): ese envite vale el doble. No vale para órdagos. | ×2 |
 | E6 | **Salvavidas** | L ♾ | La primera vez que tu pareja pierde un órdago, no pierde la partida: los rivales suman la mitad de lo que les falta para el límite, y la maña se gasta. *Contrapartida:* mientras la tengas, tu pareja no puede echar órdago. | fracción |
 
 ### 5.8 Mano y posición
@@ -262,10 +271,29 @@ Y», igual que ahora envía las acciones.
    jugador y el historial.
 6. **Online**: sincronizar la Feria y las mañas guardadas.
 
-## 10. Preguntas abiertas
+## 10. Decisiones tomadas
 
-- ¿Mañas **por jugador** (como está ahora) o **por pareja** (los dos eligen juntos una)?
-- ¿La Feria **en todas las manos** o cada 2? En todas es más divertido. Cada 2 es más mus.
-- ¿Se puede **descartar una maña guardada** para coger otra?
+- Mañas **por jugador**.
+- Feria **en todas las manos**.
+- Una guardada nueva **sustituye** a la que llevaras.
+- En la Feria se elige por turnos, pero en secreto hasta que eligen los cuatro.
+
+## 11. Estado
+
+**Fase 2 hecha (motor + 12 mañas):** G1 Corona, C1 Pitos, P1 Medias Caras, J1 La Bendita,
+M1 Ojo de Halcón, M4 Intercambio, I1 Espía, E1 Deje Caro, E5 Redoble, H2 Mano Prestada,
+X3 Lance Gordo y D1 Escudo.
+
+- Código: `Assets/Scripts/Nucleo/ManasMus.cs` (catálogo y configuración),
+  `PartidaMus.Manas.cs` (Feria y efectos), `BotManasMus.cs` (cómo eligen los bots).
+- Se activa con `ReglasPartidaMus.Manas = new ConfigManasMus()`. Sin eso, el mus es el de siempre.
+- Pruebas: `dotnet run -c Release -- pruebas` en `Herramientas/SimuladorMus` (sección «Mañas»).
+- Salud con bots: `dotnet run -c Release -- manas 10000`. Con 10 000 partidas: 0 jugadas inválidas,
+  ~10 % menos manos por partida, ~1,3 tantos más por mano y algo menos de órdagos que sin mañas.
+- Aún no hay interfaz en Unity ni sincronización online para las mañas.
+
+## 12. Preguntas abiertas
+
+- ¿Las mañas permanentes se pierden al acabar cada juego (propuesta actual) o duran toda la partida?
 - ¿Las mañas permanentes se pierden al acabar cada juego (propuesta actual) o duran toda la partida?
 - ¿Nombre del modo? Ideas: *Mus con Mañas*, *Mus Trucado*, *Mus de Feria*.

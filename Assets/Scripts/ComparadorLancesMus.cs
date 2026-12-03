@@ -62,9 +62,60 @@ public static class ComparadorLancesMus
         return 0;
     }
 
+    // Orden normal de desempate: desde la mano, en el sentido del juego.
+    public static int[] OrdenDesdeMano(int jugadorMano)
+    {
+        if (jugadorMano < 0 || jugadorMano >= 4)
+            throw new ArgumentException(
+                "El jugador mano debe estar entre 0 y 3."
+            );
+
+        return new[] { jugadorMano, (jugadorMano + 1) % 4, (jugadorMano + 2) % 4, (jugadorMano + 3) % 4 };
+    }
+
+    // Variantes con un orden de desempate cualquiera (modo Mañas: Mano Prestada).
+    // En un empate gana quien aparece antes en "orden".
+    public static int GanadorGrande(EvaluadorManoMus.Resultado[] resultados, int[] orden)
+        => BuscarGanador(resultados, orden, CompararGrande);
+
+    public static int GanadorChica(EvaluadorManoMus.Resultado[] resultados, int[] orden)
+        => BuscarGanador(resultados, orden, CompararChica);
+
+    public static int GanadorPares(EvaluadorManoMus.Resultado[] resultados, int[] orden)
+    {
+        int ganador = BuscarGanador(resultados, orden, CompararPares);
+        return resultados[ganador].Pares == EvaluadorManoMus.TipoPares.SinPares ? -1 : ganador;
+    }
+
+    public static int GanadorJuegoPunto(EvaluadorManoMus.Resultado[] resultados, out bool hayJuego, int[] orden, bool laReal = false)
+    {
+        hayJuego = false;
+
+        foreach (var resultado in resultados)
+            if (resultado != null && resultado.TieneJuego)
+                hayJuego = true;
+
+        if (hayJuego)
+            return BuscarGanador(resultados, orden, (a, b) => PrioridadJuego(a, laReal).CompareTo(PrioridadJuego(b, laReal)));
+
+        return BuscarGanador(resultados, orden, (a, b) => a.PuntosJuego.CompareTo(b.PuntosJuego));
+    }
+
     private static int BuscarGanador(
         EvaluadorManoMus.Resultado[] resultados,
         int jugadorMano,
+        Func<
+            EvaluadorManoMus.Resultado,
+            EvaluadorManoMus.Resultado,
+            int
+        > comparar)
+    {
+        return BuscarGanador(resultados, OrdenDesdeMano(jugadorMano), comparar);
+    }
+
+    private static int BuscarGanador(
+        EvaluadorManoMus.Resultado[] resultados,
+        int[] orden,
         Func<
             EvaluadorManoMus.Resultado,
             EvaluadorManoMus.Resultado,
@@ -76,9 +127,9 @@ public static class ComparadorLancesMus
                 "Se necesitan las evaluaciones de 4 jugadores."
             );
 
-        if (jugadorMano < 0 || jugadorMano >= 4)
+        if (orden == null || orden.Length != 4)
             throw new ArgumentException(
-                "El jugador mano debe estar entre 0 y 3."
+                "El orden de desempate debe tener los 4 jugadores."
             );
 
         foreach (var resultado in resultados)
@@ -89,12 +140,12 @@ public static class ComparadorLancesMus
                 );
         }
 
-        int ganador = jugadorMano;
+        int ganador = orden[0];
 
-        // Recorremos los jugadores en orden desde la mano.
+        // Recorremos los jugadores en el orden de desempate.
         for (int paso = 1; paso < 4; paso++)
         {
-            int jugador = (jugadorMano + paso) % 4;
+            int jugador = orden[paso];
 
             if (comparar(
                 resultados[jugador],

@@ -129,6 +129,18 @@ public class BarajaMus
         descartes.Add(carta);
     }
 
+    // Las proximas cartas que se sacaran, sin sacarlas (modo Mañas: Ojo de Halcon). Si el mazo
+    // tiene menos, devuelve las que haya: lo que venga despues de rebarajar no se puede saber.
+    public List<int> VerArriba(int cuantas)
+    {
+        List<int> cartas = new();
+
+        for (int i = mazo.Count - 1; i >= 0 && cartas.Count < cuantas; i--)
+            cartas.Add(mazo[i]);
+
+        return cartas;
+    }
+
     // Baraja completa salvo las cartas indicadas (las que ya estan en las manos).
     public void ReiniciarSin(ICollection<int> enManos)
     {

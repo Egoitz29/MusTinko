@@ -23,6 +23,11 @@ public class SimuladorMus
     public int MaxRondasMus = 4;
     public int MaxDecisiones = 20000;
     public RegistroExperienciasMus Registro;
+    // Modo Mañas (null = mus normal).
+    public ConfigManasMus Manas;
+    // Se llaman al crear y al acabar cada partida (para sacar estadisticas, p. ej. del modo Mañas).
+    public Action<PartidaMus> AlEmpezar;
+    public Action<PartidaMus> AlTerminar;
 
     public ResultadoPartidaMus JugarPartida(IBotMus[] bots, int semilla, int idPartida = 0)
     {
@@ -30,11 +35,12 @@ public class SimuladorMus
             throw new ArgumentException("Se necesitan cuatro bots.");
 
         Random azar = new(semilla ^ 0x5bd1e995);
-        PartidaMus partida = new(semilla, Limite, MaxRondasMus);
+        PartidaMus partida = new(semilla, new ReglasPartidaMus { Limite = Limite, Manas = Manas }, MaxRondasMus);
         ResultadoPartidaMus resultado = new();
         int manoSenales = -1;
 
         Registro?.EmpezarPartida(idPartida);
+        AlEmpezar?.Invoke(partida);
         partida.IniciarPartida();
 
         while (!partida.PartidaTerminada)
@@ -100,6 +106,7 @@ public class SimuladorMus
             }
         }
 
+        AlTerminar?.Invoke(partida);
         resultado.ParejaGanadora = partida.ParejaGanadora;
         resultado.PorOrdago = partida.VictoriaPorOrdago;
         resultado.Manos = partida.ManosJugadas;

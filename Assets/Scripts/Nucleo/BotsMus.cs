@@ -135,6 +135,9 @@ public class BotReglasMus : IBotMus
 
     public AccionMus Decidir(ObservacionMus obs, IReadOnlyList<AccionMus> legales, Random azar)
     {
+        if (BotManasMus.EsFaseManas(obs.Fase))
+            return BotManasMus.Decidir(obs, legales, azar);
+
         switch (obs.Fase)
         {
             case FaseMus.Mus:
@@ -142,7 +145,7 @@ public class BotReglasMus : IBotMus
             case FaseMus.Descarte:
                 return AccionMus.Descartar(ElegirDescarte(obs.Cartas));
             default:
-                return DecidirLance(obs, legales, azar);
+                return BotManasMus.AjustarQuiero(DecidirLance(obs, legales, azar), legales, FuerzaLance(obs.Fase, obs));
         }
     }
 

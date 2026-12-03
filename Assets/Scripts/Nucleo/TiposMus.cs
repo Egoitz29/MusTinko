@@ -10,7 +10,9 @@ public enum FaseMus
     Pares,
     JuegoPunto,
     FinMano,
-    FinPartida
+    FinPartida,
+    Feria,        // modo Mañas: cada jugador elige una maña (despues del reparto)
+    Intercambio   // modo Mañas: dos companeros se pasan una carta (Intercambio)
 }
 
 public enum TipoAccionMus
@@ -24,7 +26,10 @@ public enum TipoAccionMus
     Quiero,
     NoQuiero,
     Ordago,
-    Pedrete      // siempre al final: el valor numerico viaja por la red
+    Pedrete,     // el valor numerico viaja por la red: anadir siempre al final
+    ElegirMana,  // Valor = ManasMus.Codificar(id, objetivo); IdMana.Ninguna = no coger nada
+    DarCarta,    // Intercambio: Valor = posicion de la carta (0..3)
+    QuieroRedoble
 }
 
 public enum TipoSenalMus
@@ -78,7 +83,8 @@ public enum TipoConceptoMus
     Juego,
     Punto,
     Ordago,
-    Pedrete      // siempre al final: el valor numerico viaja por la red
+    Pedrete,     // el valor numerico viaja por la red: anadir siempre al final
+    Mana         // tantos extra que da una maña
 }
 
 public readonly struct ConceptoTanteoMus
@@ -88,14 +94,16 @@ public readonly struct ConceptoTanteoMus
     public readonly int Pareja;
     public readonly int Tantos;
     public readonly int Jugador;
+    public readonly IdMana Mana;   // en los conceptos de tipo Mana, que maña los ha dado
 
-    public ConceptoTanteoMus(int lance, TipoConceptoMus tipo, int pareja, int tantos, int jugador = -1)
+    public ConceptoTanteoMus(int lance, TipoConceptoMus tipo, int pareja, int tantos, int jugador = -1, IdMana mana = IdMana.Ninguna)
     {
         Lance = lance;
         Tipo = tipo;
         Pareja = pareja;
         Tantos = tantos;
         Jugador = jugador;
+        Mana = mana;
     }
 
     public bool CobradoAlMomento => Tipo == TipoConceptoMus.NoQuerido || Tipo == TipoConceptoMus.Pedrete;
@@ -106,7 +114,8 @@ public enum TipoEventoMus
     Accion,
     Declaracion,
     LanceCerrado,
-    FinMano
+    FinMano,
+    Mana          // Accion = la maña (ElegirMana); Dato: 0 elegida, 1 bloqueada por Escudo, 2 gastada
 }
 
 public readonly struct AccionMus : IEquatable<AccionMus>
@@ -130,6 +139,9 @@ public readonly struct AccionMus : IEquatable<AccionMus>
     public static AccionMus Envidar(int tantos = 2) => new(TipoAccionMus.Envidar, tantos);
     public static AccionMus Reenvidar(int tantos = 2) => new(TipoAccionMus.Reenvidar, tantos);
     public static AccionMus Descartar(int mascara) => new(TipoAccionMus.Descartar, mascara);
+    public static AccionMus ElegirMana(IdMana id, int objetivo = 0) => new(TipoAccionMus.ElegirMana, ManasMus.Codificar(id, objetivo));
+    public static AccionMus DarCarta(int posicion) => new(TipoAccionMus.DarCarta, posicion);
+    public static AccionMus QuieroRedoble => new(TipoAccionMus.QuieroRedoble);
 
     public bool Equals(AccionMus otra) => Tipo == otra.Tipo && Valor == otra.Valor;
     public override bool Equals(object obj) => obj is AccionMus otra && Equals(otra);
@@ -149,6 +161,10 @@ public readonly struct AccionMus : IEquatable<AccionMus>
             case TipoAccionMus.NoQuiero: return "NO QUIERO";
             case TipoAccionMus.Ordago: return "ORDAGO";
             case TipoAccionMus.Pedrete: return "PEDRETE";
+            case TipoAccionMus.ElegirMana:
+                return ManasMus.Mana(this) == IdMana.Ninguna ? "SIN MAÑA" : "MAÑA " + new ManaActivaMus(ManasMus.Mana(this), -1, ManasMus.Objetivo(this)).TextoSinJugador();
+            case TipoAccionMus.DarCarta: return "DA CARTA " + Valor;
+            case TipoAccionMus.QuieroRedoble: return "QUIERO Y REDOBLO";
             default: return Tipo.ToString();
         }
     }
@@ -192,6 +208,8 @@ public readonly struct EventoMus
                 return "J" + Jugador + " " + (Fase == FaseMus.Pares ? "PARES " : "JUEGO ") + (Dato == 1 ? "SI" : "NO");
             case TipoEventoMus.LanceCerrado:
                 return Fase + " cerrado";
+            case TipoEventoMus.Mana:
+                return "J" + Jugador + " " + Accion + (Dato == 1 ? " (bloqueada por Escudo)" : Dato == 2 ? " (gastada)" : "");
             default:
                 return "Fin de mano";
         }
@@ -221,6 +239,8 @@ public class ObservacionMus
     public readonly List<EventoMus> HistorialMano = new();
     public readonly List<TipoSenalMus> SenalesRecibidas = new();
     public readonly List<KeyValuePair<int, TipoSenalMus>> SenalesPilladas = new();
+    // Modo Mañas (null si la partida no tiene mañas).
+    public ObservacionManasMus Manas;
 
     public int PosicionRespectoMano => (Jugador - Mano + 4) % 4;
     public bool EsPostre => PosicionRespectoMano == 3;

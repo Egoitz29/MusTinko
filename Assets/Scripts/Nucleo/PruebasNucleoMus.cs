@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 
-public static class PruebasNucleoMus
+public static partial class PruebasNucleoMus
 {
     private static int fallos;
 
@@ -552,6 +552,8 @@ public static class PruebasNucleoMus
 
         log("== Bot probabilista ==");
         PruebasProbabilista(log);
+
+        PruebasManas(log);
 
         log("");
         log(fallos == 0 ? "TODAS LAS PRUEBAS SUPERADAS" : fallos + " PRUEBAS FALLIDAS");

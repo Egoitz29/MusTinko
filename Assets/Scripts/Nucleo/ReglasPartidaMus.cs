@@ -19,10 +19,18 @@ public class ReglasPartidaMus
     // Es voluntario: si no lo canta, se queda con esas cartas.
     public bool Pedrete;
 
-    public ReglasPartidaMus Copia() => (ReglasPartidaMus)MemberwiseClone();
+    // Modo Mañas: en cada reparto cada jugador elige una mejora. null = mus normal.
+    public ConfigManasMus Manas;
+
+    public ReglasPartidaMus Copia()
+    {
+        ReglasPartidaMus copia = (ReglasPartidaMus)MemberwiseClone();
+        copia.Manas = Manas?.Copia();
+        return copia;
+    }
 
     public override string ToString()
     {
-        return Limite + " tantos" + (JuegosParaGanar > 1 ? ", al mejor de " + (JuegosParaGanar * 2 - 1) + " juegos" : "") + (LaReal ? ", la Real" : "") + (Pedrete ? ", pedrete" : "");
+        return Limite + " tantos" + (JuegosParaGanar > 1 ? ", al mejor de " + (JuegosParaGanar * 2 - 1) + " juegos" : "") + (LaReal ? ", la Real" : "") + (Pedrete ? ", pedrete" : "") + (Manas != null ? ", mañas" : "");
     }
 }

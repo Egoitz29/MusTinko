@@ -22,9 +22,11 @@ public static class Program
             case "tablas": Tablas(n > 0 ? n : 40000); return 0;
             case "probabilista": Probabilista(n > 0 ? n : 60, args.Length > 2 ? int.Parse(args[2]) : 800); return 0;
             case "evaluarprob": EvaluarProbabilista(n > 0 ? n : 20000); return 0;
+            case "manas": SimulacionManas.Salud(n > 0 ? n : 4000); return 0;
             default:
                 Console.WriteLine("Uso: pruebas | comparar [partidas] | entrenar [generaciones] [partidasPorGen] | registrar [partidas] [archivo]\n" +
-                                  "     tablas [muestrasPorCaso] | probabilista [generaciones] [partidasPorRival] | evaluarprob [partidas]");
+                                  "     tablas [muestrasPorCaso] | probabilista [generaciones] [partidasPorRival] | evaluarprob [partidas]\n" +
+                                  "     manas [partidas]");
                 return 1;
         }
     }

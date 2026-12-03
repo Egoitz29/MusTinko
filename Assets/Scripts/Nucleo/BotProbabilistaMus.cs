@@ -89,6 +89,9 @@ public class BotProbabilistaMus : IBotMus
 
     public AccionMus Decidir(ObservacionMus obs, IReadOnlyList<AccionMus> legales, Random azar)
     {
+        if (BotManasMus.EsFaseManas(obs.Fase))
+            return BotManasMus.Decidir(obs, legales, azar);
+
         switch (obs.Fase)
         {
             case FaseMus.Mus:
@@ -96,7 +99,7 @@ public class BotProbabilistaMus : IBotMus
             case FaseMus.Descarte:
                 return ayudante.Decidir(obs, legales, azar);
             default:
-                return DecidirLance(obs, legales, azar);
+                return BotManasMus.AjustarQuiero(DecidirLance(obs, legales, azar), legales, ConCompanero(obs, ProbabilidadLance(obs, obs.Fase)));
         }
     }
 
