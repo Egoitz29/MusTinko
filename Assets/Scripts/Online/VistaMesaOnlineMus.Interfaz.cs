@@ -92,6 +92,7 @@ public partial class VistaMesaOnlineMus
         CrearChat();
         CrearBocadillosUI();
         CrearTanteo();
+        CrearInterfazManas();
         CrearMenu();
 
         InterfazNuevaActiva = true;
@@ -1278,6 +1279,7 @@ public partial class VistaMesaOnlineMus
         AjustarInterfazDemo(enMesa, empezada, revision);
         ActualizarMinimapa(empezada, revision);
         ActualizarMandoMirada(empezada && !revision);
+        ActualizarManasUI(enMesa, empezada, revision);
 
         if (!empezada)
         {

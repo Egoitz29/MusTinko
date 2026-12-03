@@ -65,6 +65,8 @@ public static class TablaTanteoMus
                 return "ORDAGO ganado por " + quien;
             case TipoConceptoMus.Pedrete:
                 return "Pedrete de " + quien + " +" + c.Tantos + " (ya sumado)";
+            case TipoConceptoMus.Mana:
+                return "Maña " + CatalogoManasMus.Nombre(c.Mana) + (quien.Length > 0 ? " de " + quien : "") + " +" + c.Tantos;
             default:
                 return c.Tipo + " +" + c.Tantos;
         }
@@ -88,7 +90,7 @@ public static class TablaTanteoMus
             else fila.Ellos.Add(texto);
 
             // El "no quiero" se cobra aunque no se gane con las cartas: no cuenta como ganador del lance.
-            if (c.Tipo != TipoConceptoMus.NoQuerido && c.Tipo != TipoConceptoMus.Pedrete)
+            if (c.Tipo != TipoConceptoMus.NoQuerido && c.Tipo != TipoConceptoMus.Pedrete && c.Tipo != TipoConceptoMus.Mana)
                 fila.Ganador = nuestro ? 0 : 1;
 
             if (c.Tipo == TipoConceptoMus.Ordago)

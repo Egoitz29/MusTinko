@@ -290,7 +290,17 @@ X3 Lance Gordo y D1 Escudo.
 - Pruebas: `dotnet run -c Release -- pruebas` en `Herramientas/SimuladorMus` (sección «Mañas»).
 - Salud con bots: `dotnet run -c Release -- manas 10000`. Con 10 000 partidas: 0 jugadas inválidas,
   ~10 % menos manos por partida, ~1,3 tantos más por mano y algo menos de órdagos que sin mañas.
-- Aún no hay interfaz en Unity ni sincronización online para las mañas.
+- **Modo de juego aparte en Unity:**
+  - En el menú, tarjeta **«Mus con Mañas» → PROBAR**: crea una mesa contra bots con mañas.
+  - En la sala, el host tiene el botón **MODO: MUS NORMAL / MUS CON MAÑAS** (vale también para
+    salas por Internet y con amigos).
+  - **La Feria** sale en pantalla con las mañas como cartas de papel; las que apuntan a un rival o
+    a un lance llevan un botón por objetivo. También está «NO COGER NADA».
+  - **Intercambio**: botones con tus 4 cartas para elegir la que pasas.
+  - **Quiero y redoblo** aparece en la barra de acciones cuando llevas el Redoble.
+  - Panel a la derecha con las mañas de la mesa, lo que has espiado y lo que ves con Ojo de Halcón.
+  - Online: cada jugador recibe solo sus mañas (`ManasPrivadasRpc`); las que están en la mesa son públicas.
+  - Código: `Assets/Scripts/Online/VistaMesaOnlineMus.Manas.cs` y `PartidaOnlineMus.cs`.
 
 ## 12. Preguntas abiertas
 

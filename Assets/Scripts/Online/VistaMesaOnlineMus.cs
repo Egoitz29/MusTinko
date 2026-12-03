@@ -730,6 +730,8 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
             case FaseMus.Chica: fase = "CHICA"; break;
             case FaseMus.Pares: fase = "PARES"; break;
             case FaseMus.JuegoPunto: fase = "JUEGO / PUNTO"; break;
+            case FaseMus.Feria: fase = "LA FERIA"; break;
+            case FaseMus.Intercambio: fase = "INTERCAMBIO"; break;
             default: return "FIN DE LA MANO";
         }
 
@@ -935,6 +937,12 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
         ReaccionarA(e);
         faseMostrada = e.Tipo == TipoEventoMus.FinMano ? FaseMus.FinMano : e.Fase;
 
+        if (e.Tipo == TipoEventoMus.Mana)
+        {
+            MostrarEventoMana(e);
+            return;
+        }
+
         if (e.Tipo == TipoEventoMus.LanceCerrado)
         {
             limpiarAlSiguienteEvento = true;
@@ -1020,6 +1028,8 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
             case TipoAccionMus.Envidar: return "ENVIDO " + a.Valor + "!";
             case TipoAccionMus.Reenvidar: return a.Valor + " MAS!";
             case TipoAccionMus.Ordago: return "ORDAGO!";
+            case TipoAccionMus.QuieroRedoble: return "QUIERO... Y REDOBLO!";
+            case TipoAccionMus.DarCarta: return "TOMA UNA CARTA";
             default: return a.ToString();
         }
     }
@@ -1035,7 +1045,8 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
             case TipoAccionMus.NoHayMus: return new Color(0.7f, 0.1f, 0.1f);
             case TipoAccionMus.Envidar:
             case TipoAccionMus.Reenvidar: return new Color(0.9f, 0.45f, 0.0f);
-            case TipoAccionMus.Quiero: return new Color(0.1f, 0.55f, 0.2f);
+            case TipoAccionMus.Quiero:
+            case TipoAccionMus.QuieroRedoble: return new Color(0.1f, 0.55f, 0.2f);
             case TipoAccionMus.Ordago: return new Color(0.85f, 0.0f, 0.0f);
             default: return ColorNo;
         }
@@ -1616,6 +1627,12 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
             case FaseMus.Descarte:
                 ayuda ??= "Toca las cartas que quieres cambiar y pulsa descartar";
                 return "TE TOCA: DESCARTE";
+            case FaseMus.Feria:
+                ayuda ??= "Coge una de las mañas (o ninguna). Nadie verá lo que coges hasta que elijan los cuatro";
+                return "TE TOCA: ELIGE TU MAÑA";
+            case FaseMus.Intercambio:
+                ayuda ??= "Elige la carta que le pasas a tu companero (boca abajo)";
+                return "TE TOCA: PASA UNA CARTA";
             default:
                 if (hayEnvite)
                     return "TE TOCA RESPONDER";

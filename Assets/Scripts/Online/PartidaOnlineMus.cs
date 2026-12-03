@@ -32,6 +32,7 @@ public struct EstadoPublicoMus : INetworkSerializable
     public int CodigoPartida;
     public double FinTurno;        // hora del servidor en que se acaba el tiempo del que habla (0 = sin reloj)
     public float DuracionTurno;    // segundos totales de ese turno (para dibujar cuanto queda)
+    public bool ModoManas;         // modo de juego "Mus con Mañas" (Docs/ModoManas.md)
 
     public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
     {
@@ -61,6 +62,7 @@ public struct EstadoPublicoMus : INetworkSerializable
         s.SerializeValue(ref CodigoPartida);
         s.SerializeValue(ref FinTurno);
         s.SerializeValue(ref DuracionTurno);
+        s.SerializeValue(ref ModoManas);
     }
 
     public ulong Cliente(int puesto)
@@ -106,6 +108,17 @@ public struct EventoRedMus : INetworkSerializable
     }
 }
 
+// Las mañas de un jugador (modo Mus con Mañas), empaquetadas con ObservacionManasMus.Empaquetar.
+public struct ManasRedMus : INetworkSerializable
+{
+    public int[] Datos;
+
+    public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
+    {
+        s.SerializeValue(ref Datos);
+    }
+}
+
 public struct ManosReveladasMus : INetworkSerializable
 {
     public int[] Cartas;
@@ -119,15 +132,16 @@ public struct ManosReveladasMus : INetworkSerializable
 
     public static int[] Empaquetar(IReadOnlyList<ConceptoTanteoMus> conceptos)
     {
-        int[] datos = new int[conceptos.Count * 5];
+        int[] datos = new int[conceptos.Count * 6];
 
         for (int i = 0; i < conceptos.Count; i++)
         {
-            datos[i * 5] = conceptos[i].Lance;
-            datos[i * 5 + 1] = (int)conceptos[i].Tipo;
-            datos[i * 5 + 2] = conceptos[i].Pareja;
-            datos[i * 5 + 3] = conceptos[i].Tantos;
-            datos[i * 5 + 4] = conceptos[i].Jugador;
+            datos[i * 6] = conceptos[i].Lance;
+            datos[i * 6 + 1] = (int)conceptos[i].Tipo;
+            datos[i * 6 + 2] = conceptos[i].Pareja;
+            datos[i * 6 + 3] = conceptos[i].Tantos;
+            datos[i * 6 + 4] = conceptos[i].Jugador;
+            datos[i * 6 + 5] = (int)conceptos[i].Mana;
         }
 
         return datos;
@@ -138,11 +152,11 @@ public struct ManosReveladasMus : INetworkSerializable
         if (datos == null)
             return new ConceptoTanteoMus[0];
 
-        ConceptoTanteoMus[] conceptos = new ConceptoTanteoMus[datos.Length / 5];
+        ConceptoTanteoMus[] conceptos = new ConceptoTanteoMus[datos.Length / 6];
 
         for (int i = 0; i < conceptos.Length; i++)
-            conceptos[i] = new ConceptoTanteoMus(datos[i * 5], (TipoConceptoMus)datos[i * 5 + 1],
-                datos[i * 5 + 2], datos[i * 5 + 3], datos[i * 5 + 4]);
+            conceptos[i] = new ConceptoTanteoMus(datos[i * 6], (TipoConceptoMus)datos[i * 6 + 1],
+                datos[i * 6 + 2], datos[i * 6 + 3], datos[i * 6 + 4], (IdMana)datos[i * 6 + 5]);
 
         return conceptos;
     }
@@ -242,6 +256,9 @@ public class PartidaOnlineMus : NetworkBehaviour
     public override void OnNetworkDespawn()
     {
         ModoDemo = false;
+        modoManas = false;
+        ModoManasSala = false;
+        ManasLocales = null;
         estado = EstadoInicial();
 
         if (IsServer && NetworkManager != null)
@@ -371,7 +388,7 @@ public class PartidaOnlineMus : NetworkBehaviour
 
         SalaRpc(sitiosSala[0], sitiosSala[1], sitiosSala[2], sitiosSala[3], n[0], n[1], n[2], n[3], string.Join(", ", sinSitio), apuestaSala,
             AspectoDe(sitiosSala[0]), AspectoDe(sitiosSala[1]), AspectoDe(sitiosSala[2]), AspectoDe(sitiosSala[3]),
-            pj[0] * 1000 + pj[1] * 100 + pj[2] * 10 + pj[3]);
+            pj[0] * 1000 + pj[1] * 100 + pj[2] * 10 + pj[3], modoManas);
     }
 
     private bool EstaConectado(ulong id)
@@ -421,8 +438,9 @@ public class PartidaOnlineMus : NetworkBehaviour
     }
 
     [Rpc(SendTo.ClientsAndHost)]
-    private void SalaRpc(ulong c0, ulong c1, ulong c2, ulong c3, string n0, string n1, string n2, string n3, string sinSitio, int apuesta, int a0, int a1, int a2, int a3, int personajes)
+    private void SalaRpc(ulong c0, ulong c1, ulong c2, ulong c3, string n0, string n1, string n2, string n3, string sinSitio, int apuesta, int a0, int a1, int a2, int a3, int personajes, bool manas)
     {
+        ModoManasSala = manas;
         ColoresJugadoresMus.PonerPersonajes(personajes / 1000 % 10, personajes / 100 % 10, personajes / 10 % 10, personajes % 10);
         ColoresJugadoresMus.PonerApodos(c0 == SinCliente ? "" : n0, c1 == SinCliente ? "" : n1, c2 == SinCliente ? "" : n2, c3 == SinCliente ? "" : n3);
         ApuestaSalaVista = apuesta;
@@ -561,6 +579,61 @@ public class PartidaOnlineMus : NetworkBehaviour
     public int LimiteTantos => limiteTantos;
     public float SegundosParaResponder => segundosParaResponder;
 
+    // ---------- Modo Mus con Mañas ----------
+
+    private bool modoManas;
+    private readonly string[] firmaManasEnviada = new string[4];
+
+    // Lo que ha elegido el host para la sala (lo ven todos, tambien antes de empezar).
+    public bool ModoManasSala { get; private set; }
+    // Las mañas tal como las ve este jugador (null si la partida no es de mañas o aun no han llegado).
+    public ObservacionManasMus ManasLocales { get; private set; }
+    public int VersionManas { get; private set; }
+    public event Action ManasActualizadas;
+
+    public void ConfigurarManas(bool activo)
+    {
+        if (!IsServer || PartidaEnCurso || modoManas == activo)
+            return;
+
+        modoManas = activo;
+        DifundirSala();
+    }
+
+    private void DifundirManas()
+    {
+        if (partida == null || !partida.ManasActivas)
+            return;
+
+        for (int p = 0; p < 4; p++)
+        {
+            if (clientes[p] == SinCliente || bots[p] != null)
+                continue;
+
+            ObservacionManasMus obs = partida.Observar(p).Manas;
+
+            if (obs == null)
+                continue;
+
+            int[] datos = obs.Empaquetar();
+            string firma = numeroMano + ":" + (int)partida.Fase + ":" + string.Join(",", datos);
+
+            if (firma == firmaManasEnviada[p])
+                continue;
+
+            firmaManasEnviada[p] = firma;
+            ManasPrivadasRpc(new ManasRedMus { Datos = datos }, RpcTarget.Single(clientes[p], RpcTargetUse.Temp));
+        }
+    }
+
+    [Rpc(SendTo.SpecifiedInParams)]
+    private void ManasPrivadasRpc(ManasRedMus manas, RpcParams parametros)
+    {
+        ManasLocales = ObservacionManasMus.Desempaquetar(manas.Datos);
+        VersionManas++;
+        ManasActualizadas?.Invoke();
+    }
+
     public void ConfigurarReglas(int limite, float segundos)
     {
         if (!IsServer || PartidaEnCurso)
@@ -608,12 +681,14 @@ public class PartidaOnlineMus : NetworkBehaviour
         {
             bots[p] = clientes[p] == SinCliente ? CrearBot(p) : null;
             firmaManoEnviada[p] = null;
+            firmaManasEnviada[p] = null;
         }
 
         CerrarRegistro();
         AbrirRegistro();
 
-        partida = new PartidaMus(Environment.TickCount, limiteTantos, maxRondasMus);
+        ReglasPartidaMus reglas = new() { Limite = limiteTantos, Manas = modoManas && !ModoDemo ? new ConfigManasMus() : null };
+        partida = new PartidaMus(Environment.TickCount, reglas, maxRondasMus);
         partida.EventoRegistrado += EventoServidor;
         partida.SenalRealizada += SenalServidor;
         partida.SenalVista += SenalVistaServidor;
@@ -1301,7 +1376,8 @@ public class PartidaOnlineMus : NetworkBehaviour
             Cliente0 = clientes[0],
             Cliente1 = clientes[1],
             Cliente2 = clientes[2],
-            Cliente3 = clientes[3]
+            Cliente3 = clientes[3],
+            ModoManas = partida.ManasActivas
         };
 
         for (int p = 0; p < 4; p++)
@@ -1331,6 +1407,8 @@ public class PartidaOnlineMus : NetworkBehaviour
             firmaManoEnviada[p] = firma;
             ManoPrivadaRpc(p, cartas[0], cartas[1], cartas[2], cartas[3], RpcTarget.Single(clientes[p], RpcTargetUse.Temp));
         }
+
+        DifundirManas();
     }
 
     [Rpc(SendTo.SpecifiedInParams)]
@@ -1483,6 +1561,9 @@ public class PartidaOnlineMus : NetworkBehaviour
             case TipoEventoMus.LanceCerrado:
                 AnadirLinea("<b><color=" + color + ">   -> " + ResultadoLance(e) + "</color></b>");
                 break;
+            case TipoEventoMus.Mana:
+                AnadirLinea("   " + ColoresJugadoresMus.Nombre(e.Jugador) + "<color=#FFD24D>: " + TextoEventoMana(e) + "</color>");
+                break;
             default:
                 AnadirLinea("<b>FIN DE LA MANO</b>");
                 reiniciarHistorial = true;
@@ -1539,11 +1620,26 @@ public class PartidaOnlineMus : NetworkBehaviour
         }
     }
 
+    public static string TextoEventoMana(EventoMus e)
+    {
+        IdMana id = ManasMus.Mana(e.Accion);
+        string nombre = new ManaActivaMus(id, e.Jugador, ManasMus.Objetivo(e.Accion)).TextoSinJugador();
+
+        switch (e.Dato)
+        {
+            case 1: return nombre + " (¡bloqueada por un Escudo!)";
+            case 2: return "gasta " + CatalogoManasMus.Nombre(id);
+            default: return "coge " + nombre;
+        }
+    }
+
     private static string NombreFase(FaseMus fase)
     {
         switch (fase)
         {
             case FaseMus.JuegoPunto: return "JUEGO / PUNTO";
+            case FaseMus.Feria: return "LA FERIA (MAÑAS)";
+            case FaseMus.Intercambio: return "INTERCAMBIO";
             default: return fase.ToString().ToUpper();
         }
     }

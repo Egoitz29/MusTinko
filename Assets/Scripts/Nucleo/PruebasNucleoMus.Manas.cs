@@ -149,6 +149,11 @@ public static partial class PruebasNucleoMus
         Comprobar(log, turnoBien && pi.Fase == FaseMus.Mus && pi.CartasDe(0)[1] == antes2[3] && pi.CartasDe(2)[3] == antes0[1] && SinDuplicados(pi),
             "Intercambio: tú y tu compañero os pasáis una carta antes del mus");
 
+        ObservacionManasMus empaquetada = ObservacionManasMus.Desempaquetar(pf.Observar(0).Manas.Empaquetar());
+        Comprobar(log, empaquetada.EnMesa.Count == 1 && empaquetada.EnMesa[0].Id == IdMana.Espia && empaquetada.EnMesa[0].Objetivo == 1 &&
+                       empaquetada.CartasVistas.Count == 1 && empaquetada.CartasVistas[0].Carta == o0.CartasVistas[0].Carta,
+            "Las mañas se empaquetan para la red y se recuperan igual");
+
         log("== Mañas: lances ==");
         PartidaMus p = PartidaManas(ManosCorona, null);
         PasarTodo(p);

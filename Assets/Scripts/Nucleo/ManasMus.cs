@@ -200,6 +200,66 @@ public class ObservacionManasMus
     public IdMana Guardada;
 
     public bool Tiene(int jugador, IdMana id) => EnMesa.Exists(m => m.Jugador == jugador && m.Id == id);
+
+    // Para mandarlo por la red: [guardada, n, opciones..., n, (id, jugador, objetivo)..., n, (jugador, carta)..., n, cartas...]
+    public int[] Empaquetar()
+    {
+        List<int> d = new() { (int)Guardada, Opciones.Count };
+
+        foreach (IdMana id in Opciones)
+            d.Add((int)id);
+
+        d.Add(EnMesa.Count);
+        foreach (ManaActivaMus m in EnMesa)
+        {
+            d.Add((int)m.Id);
+            d.Add(m.Jugador);
+            d.Add(m.Objetivo);
+        }
+
+        d.Add(CartasVistas.Count);
+        foreach (CartaVistaMus c in CartasVistas)
+        {
+            d.Add(c.Jugador);
+            d.Add(c.Carta);
+        }
+
+        d.Add(CartasMazoVistas.Count);
+        d.AddRange(CartasMazoVistas);
+        return d.ToArray();
+    }
+
+    public static ObservacionManasMus Desempaquetar(int[] d)
+    {
+        ObservacionManasMus o = new();
+
+        if (d == null || d.Length < 2)
+            return o;
+
+        try
+        {
+            int i = 0;
+            o.Guardada = (IdMana)d[i++];
+
+            for (int n = d[i++]; n > 0; n--)
+                o.Opciones.Add((IdMana)d[i++]);
+
+            for (int n = d[i++]; n > 0; n--, i += 3)
+                o.EnMesa.Add(new ManaActivaMus((IdMana)d[i], d[i + 1], d[i + 2]));
+
+            for (int n = d[i++]; n > 0; n--, i += 2)
+                o.CartasVistas.Add(new CartaVistaMus(d[i], d[i + 1]));
+
+            for (int n = d[i++]; n > 0; n--)
+                o.CartasMazoVistas.Add(d[i++]);
+        }
+        catch (IndexOutOfRangeException)
+        {
+            // Datos cortados: se queda con lo que se haya podido leer.
+        }
+
+        return o;
+    }
 }
 
 public static class ManasMus
