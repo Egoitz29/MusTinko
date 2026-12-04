@@ -7,7 +7,8 @@ using UnityEngine.UI;
 
 // MINIMAPA DE LA MESA Y AVISO DE TURNO
 //
-// Minimapa (abajo a la izquierda): la mesa vista desde arriba con la cara EN DIRECTO de cada jugador.
+// Minimapa (abajo a la izquierda): la mesa vista desde arriba con la cara de cada jugador.
+//   - Las caras son una foto quieta sacada al empezar la partida (en directo se pillaban las senas).
 //   - Tu siempre abajo (como estas sentado); a los lados y enfrente, los demas.
 //   - Ficha dorada "M" en el que es mano.
 //   - El que tiene que hablar: brillo detras, aro con el tiempo que le queda y la flecha de la mesa apuntandole.
@@ -22,14 +23,12 @@ public partial class VistaMesaOnlineMus
 {
     [Header("Minimapa de la mesa")]
     [SerializeField] private bool mostrarMinimapa = true;
-    [Tooltip("Caras en directo: una camarita pequena va sacando el retrato de cada jugador.")]
+    [Tooltip("Retratos: al empezar la partida se saca una foto de cada jugador (quieta, para no ver las senas).")]
     [SerializeField] private bool retratosEnVivo = true;
     [Tooltip("Cuanto se ve alrededor de la cabeza (mas pequeno = mas cerca).")]
     [SerializeField] private float encuadreRetrato = 0.8f;
     [Tooltip("Sube (+) o baja (-) el centro del retrato. Negativo = se ve mas la cara y menos el sombrero.")]
     [SerializeField] private float centroRetrato = -0.05f;
-    [Tooltip("1 = cada retrato se refresca 1 de cada 4 fotogramas. 2 = la mitad (mejor en moviles).")]
-    [SerializeField] private int saltoRetratos = 1;
 
     [Header("Aviso de turno en la mesa 3D")]
     [SerializeField] private bool focoTurno = true;
@@ -416,8 +415,13 @@ public partial class VistaMesaOnlineMus
 
     private Camera camaraRetratos;
     private int retratoActual = -1;
-    private int contadorRetratos;
     private readonly List<Renderer> encendidosParaRetrato = new();
+
+    // Ya NO son en directo: en el minimapa se veian las senas y era facil pillarlas.
+    // Al empezar cada partida se saca UNA foto de cada jugador (aun no ha hecho ninguna sena) y se queda quieta.
+    // El minimapa solo sirve para ver quien es mano y a quien le toca.
+    private int codigoRetratos = int.MinValue;
+    private int retratosHechos;
 
     private void ActualizarCamaraRetratos(bool ver)
     {
@@ -431,21 +435,22 @@ public partial class VistaMesaOnlineMus
         if (camaraRetratos == null)
             CrearCamaraRetratos();
 
-        contadorRetratos++;
+        // Partida nueva: fotos nuevas.
+        int codigo = partida.Estado.CodigoPartida;
 
-        // En el movil, como minimo uno de cada dos fotogramas (la camara de los retratos tambien gasta).
-        int salto = Application.isMobilePlatform ? Mathf.Max(2, saltoRetratos) : saltoRetratos;
-
-        if (salto > 1 && contadorRetratos % salto != 0)
+        if (codigo != codigoRetratos)
         {
-            camaraRetratos.enabled = false;
-            return;
+            codigoRetratos = codigo;
+            retratosHechos = 0;
         }
 
-        // Un retrato por fotograma, por turnos.
-        for (int i = 0; i < 4; i++)
+        // Una foto por fotograma, hasta tener las 4; despues la camara se apaga.
+        for (int p = 0; p < 4; p++)
         {
-            int p = (retratoActual + 1 + i) % 4;
+            if ((retratosHechos & (1 << p)) != 0)
+                continue;
+
+            retratosHechos |= 1 << p;
             GameObject modelo = ModeloEnSitio(Relativo(p));
 
             if (modelo == null)
