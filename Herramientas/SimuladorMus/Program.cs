@@ -21,6 +21,8 @@ public static class Program
             case "entrenar": Entrenar(n > 0 ? n : 30, args.Length > 2 ? int.Parse(args[2]) : 1000); return 0;
             case "tabla": Tabla(n); return 0;
             case "registrar": Registrar(n > 0 ? n : 200, args.Length > 2 ? args[2] : "salida/experiencias.jsonl"); return 0;
+            case "aprender": Aprender(n > 0 ? n : 4, Arg(args, 2, 4000000), Arg(args, 3, 64), Arg(args, 4, 4000)); return 0;
+            case "evaluaraprendido": EvaluarAprendido(n > 0 ? n : 4000); return 0;
             case "basedatos": BaseDatos(n > 0 ? n : 100000, args.Length > 2 ? args[2] : "../../Entrenamiento/BaseDatos", args.Length > 3 ? int.Parse(args[3]) : 1); return 0;
             case "tablas": Tablas(n > 0 ? n : 40000); return 0;
             case "probabilista": Probabilista(n > 0 ? n : 60, args.Length > 2 ? int.Parse(args[2]) : 800); return 0;
@@ -29,6 +31,7 @@ public static class Program
             default:
                 Console.WriteLine("Uso: pruebas | comparar [partidas] | entrenar [generaciones] [partidasPorGen] | registrar [partidas] [archivo]\n" +
                                   "     basedatos [partidas] [carpeta] [lote inicial]\n" +
+                                  "     aprender [epocas] [maxEjemplos] [neuronas] [partidasEvaluacion] | evaluaraprendido [partidas]\n" +
                                   "     tablas [muestrasPorCaso] | probabilista [generaciones] [partidasPorRival] | evaluarprob [partidas]\n" +
                                   "     manas [partidas]");
                 return 1;
@@ -118,6 +121,93 @@ public static class Program
         Console.WriteLine("Decisiones registradas: " + registro.LineasEscritas + " en " + archivo);
     }
 
+    private static int Arg(string[] args, int i, int porDefecto) => args.Length > i ? int.Parse(args[i]) : porDefecto;
+
+    // ---------------------------------------------------------------- bot aprendido
+
+    private const string CarpetaBaseDatos = "../../Entrenamiento/BaseDatos";
+    private const string ArchivoAprendido = CarpetaBots + "BotAprendidoMus.txt";
+
+    private static RedMus CargarAprendido() =>
+        File.Exists(ArchivoAprendido) ? RedMus.Cargar(File.ReadAllText(ArchivoAprendido)) : null;
+
+    private static ParametrosProbabilistaMus CargarProbabilista() =>
+        (File.Exists(ArchivoProbabilista) ? ParametrosProbabilistaMus.Cargar(File.ReadAllText(ArchivoProbabilista)) : null)
+        ?? new ParametrosProbabilistaMus();
+
+    private static Func<IBotMus>[] RivalesAprendido()
+    {
+        ParametrosProbabilistaMus prob = CargarProbabilista();
+        List<Func<IBotMus>> r = new() { () => new BotProbabilistaMus("Probabilista", prob) };
+
+        if (File.Exists(ArchivoReglasEntrenado))
+        {
+            ParametrosBotMus entrenado = EntrenadorBotsMus.Cargar(File.ReadAllText(ArchivoReglasEntrenado));
+            r.Add(() => new BotReglasMus("Entrenado", entrenado));
+        }
+
+        r.Add(() => new BotReglasMus("Equilibrado", ParametrosBotMus.Equilibrado()));
+        r.Add(() => new BotReglasMus("Agresivo", ParametrosBotMus.Agresivo()));
+        r.Add(() => new BotReglasMus("Prudente", ParametrosBotMus.Prudente()));
+        return r.ToArray();
+    }
+
+    private const string ArchivoAnterior = "../../Entrenamiento/BotAprendidoMus_anterior.txt";
+
+    // Entrena un bot nuevo con la base de datos y solo lo guarda si gana mas (de media) que el que habia.
+    private static void Aprender(int epocas, int maxEjemplos, int neuronas, int partidasEvaluacion)
+    {
+        if (!CargarTablas())
+            return;
+
+        RedMus nueva = AprendizajeMus.Aprender(CarpetaBaseDatos, epocas, maxEjemplos, neuronas);
+        if (nueva == null)
+            return;
+
+        RedMus actual = CargarAprendido();
+        Func<IBotMus>[] rivales = RivalesAprendido();
+        double mediaNueva = partidasEvaluacion > 0 ? AprendizajeMus.Evaluar("Aprendido nuevo", nueva, partidasEvaluacion, rivales) : 0;
+        double mediaActual = actual != null && partidasEvaluacion > 0 ? AprendizajeMus.Evaluar("Aprendido actual", actual, partidasEvaluacion, rivales) : double.MinValue;
+
+        if (actual != null && partidasEvaluacion > 0)
+        {
+            Console.WriteLine();
+            Console.WriteLine(ComparacionBotsMus.Comparar(() => new BotAprendidoMus("Aprendido nuevo", nueva),
+                                                          () => new BotAprendidoMus("Aprendido actual", actual), partidasEvaluacion, 31337));
+        }
+
+        Console.WriteLine();
+
+        if (mediaNueva < mediaActual)
+        {
+            Console.WriteLine($"El nuevo gana menos ({mediaNueva:0.0}% frente a {mediaActual:0.0}%): se queda el actual.");
+            return;
+        }
+
+        if (actual != null)
+            File.Copy(ArchivoAprendido, ArchivoAnterior, true);
+
+        string comentario = $"Entrenado con {AprendizajeMus.Ejemplos:N0} decisiones el {DateTime.Now:yyyy-MM-dd HH:mm}" +
+                            (partidasEvaluacion > 0 ? $", gana el {mediaNueva:0.0}% de media a los demas bots" : "");
+        Directory.CreateDirectory(CarpetaBots);
+        File.WriteAllText(ArchivoAprendido, nueva.Guardar(comentario));
+        Console.WriteLine("Bot nuevo guardado en " + Path.GetFullPath(ArchivoAprendido) +
+                          (actual != null ? " (el anterior queda en " + Path.GetFullPath(ArchivoAnterior) + ")" : ""));
+    }
+
+    private static void EvaluarAprendido(int partidas)
+    {
+        RedMus red = CargarTablas() ? CargarAprendido() : null;
+
+        if (red == null)
+        {
+            Console.WriteLine("No hay bot aprendido: ejecuta primero  dotnet run -c Release -- aprender");
+            return;
+        }
+
+        AprendizajeMus.Evaluar("Aprendido", red, partidas, RivalesAprendido());
+    }
+
     // ---------------------------------------------------------------- base de datos (mus original)
 
     private const int PartidasPorLote = 5000;
@@ -138,7 +228,10 @@ public static class Program
             ? EntrenadorBotsMus.Cargar(File.ReadAllText(ArchivoReglasEntrenado)) : null;
 
         // Mezcla de bots (peso, creador). Los fuertes juegan mas; el aleatorio da variedad.
+        // Si ya hay bot aprendido, juega tambien (con algo de exploracion) para que la base de datos mejore.
         List<(int Peso, Func<IBotMus> Crear)> mezcla = new();
+        RedMus aprendido = hayTablas ? CargarAprendido() : null;
+        if (aprendido != null) mezcla.Add((30, () => new BotAprendidoMus("Aprendido", aprendido, prob, 0.05f)));
         if (hayTablas) mezcla.Add((35, () => new BotProbabilistaMus("Probabilista", prob ?? new ParametrosProbabilistaMus())));
         if (entrenado != null) mezcla.Add((20, () => new BotReglasMus("Entrenado", entrenado)));
         mezcla.Add((10, () => new BotReglasMus("Equilibrado", ParametrosBotMus.Equilibrado())));

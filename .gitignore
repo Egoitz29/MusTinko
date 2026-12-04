@@ -111,6 +111,7 @@ InitTestScene*.unity*
 # Salidas del simulador de bots
 /Entrenamiento/*.jsonl
 /Entrenamiento/BaseDatos/
+/Entrenamiento/BotAprendidoMus_anterior.txt
 
 # Videos del trailer (Mus TINKO > Trailer > Grabar trailer en MP4)
 /[Tt]railer/

@@ -97,6 +97,11 @@ public class SimuladorMusVentana : EditorWindow
                 ParametrosProbabilistaMus pp = (File.Exists(parametros) ? ParametrosProbabilistaMus.Cargar(File.ReadAllText(parametros)) : null)
                                                ?? new ParametrosProbabilistaMus();
                 catalogo["Probabilista"] = () => new BotProbabilistaMus("Probabilista", pp);
+
+                const string aprendido = "Assets/Resources/Bots/BotAprendidoMus.txt";
+                RedMus red = File.Exists(aprendido) ? RedMus.Cargar(File.ReadAllText(aprendido)) : null;
+                if (red != null)
+                    catalogo["Aprendido"] = () => new BotAprendidoMus("Aprendido", red, pp);
             }
         }
         catch (Exception e)

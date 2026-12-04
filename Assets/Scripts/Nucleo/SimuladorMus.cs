@@ -313,6 +313,8 @@ public class RegistroExperienciasMus : IDisposable
         public int Pareja;
         public int Mano;
         public int RecompensaMano;
+        public int PuntosDespuesPropios = -1, PuntosDespuesRivales = -1;
+        public int FinPartida;   // 1 su pareja gano la partida en esta mano, -1 la perdio, 0 sigue
     }
 
     private readonly TextWriter salida;
@@ -383,6 +385,9 @@ public class RegistroExperienciasMus : IDisposable
 
         Campo(sb, "accionTipo", accion.Tipo.ToString());
         Campo(sb, "accionValor", accion.Valor);
+        Campo(sb, "limite", obs.Limite);
+        // Lo que ve el bot aprendido (BotAprendidoMus), para entrenarlo con los mismos datos.
+        Campo(sb, "estado", EstadoAprendidoMus.DesdeObservacion(obs).Codificar());
 
         partidaActual.Add(new Decision { Json = sb, Pareja = obs.Pareja, Mano = mano });
     }
@@ -399,6 +404,9 @@ public class RegistroExperienciasMus : IDisposable
                 continue;
 
             d.RecompensaMano = d.Pareja == 0 ? ganado0 - ganado1 : ganado1 - ganado0;
+            d.PuntosDespuesPropios = partida.Puntos(d.Pareja);
+            d.PuntosDespuesRivales = partida.Puntos(1 - d.Pareja);
+            d.FinPartida = !partida.PartidaTerminada || partida.ParejaGanadora < 0 ? 0 : partida.ParejaGanadora == d.Pareja ? 1 : -1;
         }
 
         if (!EscribirPorMano)
@@ -469,6 +477,12 @@ public class RegistroExperienciasMus : IDisposable
 
         StringBuilder sb = new(d.Json.ToString());
         Campo(sb, "recompensaMano", d.RecompensaMano);
+        if (d.PuntosDespuesPropios >= 0)
+        {
+            Campo(sb, "puntosDespuesPropios", d.PuntosDespuesPropios);
+            Campo(sb, "puntosDespuesRivales", d.PuntosDespuesRivales);
+            Campo(sb, "ganaPartidaEnMano", d.FinPartida);
+        }
         if (EscribirPorMano)
             Campo(sb, "manoTerminada", manoTerminada);
         sb.Append("\"resultadoPartida\":").Append(resultadoPartida).Append('}');

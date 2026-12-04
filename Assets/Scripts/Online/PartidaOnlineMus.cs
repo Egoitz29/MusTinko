@@ -179,6 +179,8 @@ public class PartidaOnlineMus : NetworkBehaviour
     [SerializeField] private TextAsset parametrosBotEntrenado;
     [Tooltip("Bot nuevo: decide con las probabilidades de 132 millones de repartos y envida cantidades libres. Si se apaga, se usa el bot de reglas de antes.")]
     [SerializeField] private bool usarBotProbabilista = true;
+    [Tooltip("Bot aprendido de la base de datos de partidas (Resources/Bots/BotAprendidoMus). Si no esta o se apaga, se usa el probabilista.")]
+    [SerializeField] private bool usarBotAprendido = true;
 
     [Header("Interfaz de prueba (desactivar en la mesa 3D)")]
     [SerializeField] private bool mostrarPanelPrueba = true;
@@ -720,6 +722,10 @@ public class PartidaOnlineMus : NetworkBehaviour
     {
         string nombre = "Bot " + NombresPuesto[puesto];
 
+        // Bot aprendido de la base de datos (necesita las mismas tablas que el probabilista).
+        if (usarBotAprendido && PrepararBotProbabilista() && PrepararBotAprendido())
+            return new BotAprendidoMus(nombre, redAprendida, parametrosProbabilista);
+
         // Bot probabilista (entrenado con millones de partidas). Necesita las tablas de probabilidad.
         if (usarBotProbabilista && PrepararBotProbabilista())
             return new BotProbabilistaMus(nombre, parametrosProbabilista);
@@ -746,6 +752,34 @@ public class PartidaOnlineMus : NetworkBehaviour
 
     private static ParametrosProbabilistaMus parametrosProbabilista;
     private static bool probabilistaIntentado;
+    private static RedMus redAprendida;
+    private static bool aprendidoIntentado;
+
+    private static bool PrepararBotAprendido()
+    {
+        if (aprendidoIntentado)
+            return redAprendida != null;
+
+        aprendidoIntentado = true;
+
+        try
+        {
+            TextAsset texto = Resources.Load<TextAsset>("Bots/BotAprendidoMus");
+            redAprendida = texto != null ? RedMus.Cargar(texto.text) : null;
+
+            if (redAprendida == null)
+                Debug.LogWarning("[MUS ONLINE] No hay bot aprendido valido (Resources/Bots/BotAprendidoMus): se usa el probabilista.");
+            else
+                Debug.Log("[MUS ONLINE] Bot aprendido listo");
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[MUS ONLINE] No se pudo cargar el bot aprendido: " + e.Message);
+            redAprendida = null;
+        }
+
+        return redAprendida != null;
+    }
 
     private static bool PrepararBotProbabilista()
     {
