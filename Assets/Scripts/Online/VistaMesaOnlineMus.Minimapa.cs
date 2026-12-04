@@ -621,8 +621,8 @@ public partial class VistaMesaOnlineMus
 
         float quedan = SegundosQueQuedan(out _);
         bool prisa = turno >= 0 && quedan >= 0f && quedan <= 5f;
-        // Si eres tu (en primera persona) se baja un poco, para no deslumbrar tus cartas.
-        float objetivo = quiere ? (turno == partida.PuestoLocal && PrimeraPersona ? 0.5f : 1f) : 0f;
+        // Si eres tu (en primera persona) no se enciende: salia como una luz amarilla detras de tus cartas.
+        float objetivo = quiere && !(turno == partida.PuestoLocal && PrimeraPersona) ? 1f : 0f;
         focoNivel = Mathf.MoveTowards(focoNivel, objetivo, Time.deltaTime * 2.5f);
         float latido = prisa ? 0.75f + 0.25f * Mathf.Sin(Time.time * 10f) : 1f;
 
