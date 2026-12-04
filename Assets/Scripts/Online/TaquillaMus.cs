@@ -325,6 +325,31 @@ public static class TaquillaMus
         Cambio?.Invoke();
     }
 
+    // Como mucho se llevan 3 extras a la vez.
+    public const int MaxComplementos = 3;
+
+    private static int Contar(int mascara)
+    {
+        int n = 0;
+        for (; mascara != 0; mascara &= mascara - 1) n++;
+        return n;
+    }
+
+    // La mascara al ponerte ese complemento (quita el que iba en el mismo sitio).
+    private static int ConComplemento(int mascara, int indice)
+    {
+        HuecoComplemento hueco = Complementos[indice].Hueco;
+
+        for (int i = 0; i < Complementos.Length; i++)
+            if (Complementos[i].Hueco == hueco)
+                mascara &= ~(1 << i);
+
+        return mascara | (1 << indice);
+    }
+
+    // Si te lo puedes poner sin pasar de MaxComplementos.
+    public static bool CabeComplemento(int indice) => Contar(ConComplemento(ComplementosMios, indice)) <= MaxComplementos;
+
     // Sin tocar, no llevas ningun complemento.
     public static int ComplementosMios
     {
@@ -341,19 +366,17 @@ public static class TaquillaMus
     }
 
     // Pone o quita un complemento sin mirar si es tuyo (el creador de personaje lo deja todo).
-    public static void CambiarComplementoLibre(int indice, bool poner)
+    // Devuelve false si no se ha podido poner (ya llevas MaxComplementos).
+    public static bool CambiarComplementoLibre(int indice, bool poner)
     {
         int mascara = ComplementosMios;
 
         if (poner)
         {
-            HuecoComplemento hueco = Complementos[indice].Hueco;
+            mascara = ConComplemento(mascara, indice);
 
-            for (int i = 0; i < Complementos.Length; i++)
-                if (Complementos[i].Hueco == hueco)
-                    mascara &= ~(1 << i);
-
-            mascara |= 1 << indice;
+            if (Contar(mascara) > MaxComplementos)
+                return false;
         }
         else
         {
@@ -361,6 +384,7 @@ public static class TaquillaMus
         }
 
         GuardarComplementos(mascara);
+        return true;
     }
 
     public static void CambiarTrajeLibre(int indice)
@@ -398,14 +422,11 @@ public static class TaquillaMus
 
         if (a.Categoria == CategoriaTaquilla.Complemento)
         {
-            int mascara = ComplementosMios;
-            HuecoComplemento hueco = Complementos[a.Indice].Hueco;
+            // Mas de MaxComplementos no: se queda comprado pero sin poner.
+            int mascara = ConComplemento(ComplementosMios, a.Indice);
 
-            for (int i = 0; i < Complementos.Length; i++)
-                if (Complementos[i].Hueco == hueco)
-                    mascara &= ~(1 << i);
-
-            GuardarComplementos(mascara | (1 << a.Indice));
+            if (Contar(mascara) <= MaxComplementos)
+                GuardarComplementos(mascara);
             return;
         }
 

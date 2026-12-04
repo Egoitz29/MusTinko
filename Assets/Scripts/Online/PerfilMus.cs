@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // PERFIL DEL JUGADOR (guardado en este aparato, como las monedas)
-//  - Nivel y experiencia: +20 por partida, +30 por ganar, +10 si se gana con ordago.
+//  - Copas y rangos (Bronce, Plata, Oro, Platino, Diamante): se ganan al ganar y se pierden al perder.
+//    Con al menos otra persona en la mesa: +30 / -15. Solo contra bots: +10 / -5 (para practicar, no para subir).
 //  - Estadisticas: partidas, victorias, ordagos, racha, lances ganados, monedas ganadas.
-//  - Logros (8), pareja favorita, ultimas partidas.
+//  - Pareja favorita, ultimas partidas.
 //  - Reto de la semana (ganar 5 partidas) y puntos para la clasificacion:
 //    3 por victoria y 1 por partida, solo en partidas con al menos 2 personas (contra bots no cuenta).
 public static class PerfilMus
@@ -23,6 +24,7 @@ public static class PerfilMus
         public string Contra = "";
         public int Nos;
         public int Ellos;
+        public int CopasCambio;
         public long Fecha;
     }
 
@@ -37,7 +39,7 @@ public static class PerfilMus
     [Serializable]
     private class Datos
     {
-        public int Partidas, Ganadas, OrdagosGanados, Racha, MejorRacha, Xp, Senas, MonedasGanadas, Remontadas, PartidasLlenas;
+        public int Partidas, Ganadas, OrdagosGanados, Racha, MejorRacha, Xp, Copas, Senas, MonedasGanadas, Remontadas, PartidasLlenas;
         public int[] Lances = new int[5];
         public int Semana = -1, GanadasSemana, PuntosSemana, PuntosTotal;
         public bool RetoReclamado, Tuvo31, TuvoDuplesReyes;
@@ -45,13 +47,25 @@ public static class PerfilMus
         public List<Pareja> Parejas = new();
     }
 
-    public class Logro
+    public class Rango
     {
         public string Nombre;
-        public string Detalle;
-        public bool Hecho;
-        public string Progreso;
+        public int Desde;      // copas que hacen falta para llegar
+        public Color Color;
     }
+
+    // Copas por partida.
+    public const int CopasGanarConPersonas = 30, CopasPerderConPersonas = 15;
+    public const int CopasGanarContraBots = 10, CopasPerderContraBots = 5;
+
+    public static readonly Rango[] Rangos =
+    {
+        new() { Nombre = "Bronce", Desde = 0, Color = new Color(0.80f, 0.50f, 0.25f) },
+        new() { Nombre = "Plata", Desde = 300, Color = new Color(0.78f, 0.80f, 0.84f) },
+        new() { Nombre = "Oro", Desde = 800, Color = new Color(0.96f, 0.77f, 0.25f) },
+        new() { Nombre = "Platino", Desde = 1500, Color = new Color(0.50f, 0.86f, 0.84f) },
+        new() { Nombre = "Diamante", Desde = 2500, Color = new Color(0.55f, 0.76f, 1f) },
+    };
 
     public static event Action Cambio;
 
@@ -150,30 +164,48 @@ public static class PerfilMus
         }
     }
 
-    // Nivel: cada nivel pide 100 de experiencia mas que el anterior (200, 300, 400...).
-    private static int Coste(int nivel) => 100 + 100 * nivel;
+    public static int Copas => D.Copas;
 
-    public static int Nivel
+    public static int IndiceRango(int copas)
+    {
+        int i = 0;
+        while (i + 1 < Rangos.Length && copas >= Rangos[i + 1].Desde) i++;
+        return i;
+    }
+
+    public static Rango RangoActual => Rangos[IndiceRango(D.Copas)];
+
+    // null si ya estas en el rango maximo.
+    public static Rango RangoSiguiente
     {
         get
         {
-            int n = 1, resto = D.Xp;
-            while (resto >= Coste(n)) { resto -= Coste(n); n++; }
-            return n;
+            int i = IndiceRango(D.Copas);
+            return i + 1 < Rangos.Length ? Rangos[i + 1] : null;
         }
     }
 
-    public static int XpEnNivel
+    // De 0 a 1: lo que llevas del rango actual hasta el siguiente.
+    public static float ProgresoRango
     {
         get
         {
-            int n = 1, resto = D.Xp;
-            while (resto >= Coste(n)) { resto -= Coste(n); n++; }
-            return resto;
+            Rango siguiente = RangoSiguiente;
+            if (siguiente == null) return 1f;
+            Rango actual = RangoActual;
+            return Mathf.Clamp01((float)(D.Copas - actual.Desde) / (siguiente.Desde - actual.Desde));
         }
     }
 
-    public static int XpParaSubir => Coste(Nivel);
+    public static string TextoRango
+    {
+        get
+        {
+            Rango siguiente = RangoSiguiente;
+            return MonederoMus.Formato(D.Copas) + " copas" +
+                   (siguiente == null ? "  ·  ¡rango maximo!" : "  ·  faltan " + MonederoMus.Formato(siguiente.Desde - D.Copas) + " para " + siguiente.Nombre);
+        }
+    }
 
     public static string Titulo =>
         D.OrdagosGanados >= 10 ? "Rey del ordago" :
@@ -191,35 +223,6 @@ public static class PerfilMus
                     mejor = p;
 
             return mejor;
-        }
-    }
-
-    public static List<Logro> Logros()
-    {
-        Datos d = D;
-        return new List<Logro>
-        {
-            Nuevo("Primer ordago", "Ganar con un ordago", d.OrdagosGanados >= 1, ""),
-            Nuevo("La 31", "Llevar 31 de juego", d.Tuvo31, ""),
-            Nuevo("Duples de reyes", "Cuatro reyes en la mano", d.TuvoDuplesReyes, ""),
-            Nuevo("Remontada", "Ganar perdiendo de 20", d.Remontadas >= 1, ""),
-            Nuevo("10 victorias", "Ganar 10 partidas", d.Ganadas >= 10, Mathf.Min(d.Ganadas, 10) + " de 10"),
-            Nuevo("100 victorias", "Ganar 100 partidas", d.Ganadas >= 100, Mathf.Min(d.Ganadas, 100) + " de 100"),
-            Nuevo("Senas de maestro", "Hacer 50 senas", d.Senas >= 50, Mathf.Min(d.Senas, 50) + " de 50"),
-            Nuevo("Taberna llena", "Jugar con 4 personas", d.PartidasLlenas >= 1, "")
-        };
-    }
-
-    private static Logro Nuevo(string nombre, string detalle, bool hecho, string progreso) =>
-        new() { Nombre = nombre, Detalle = detalle, Hecho = hecho, Progreso = progreso };
-
-    public static int LogrosHechos
-    {
-        get
-        {
-            int n = 0;
-            foreach (Logro l in Logros()) if (l.Hecho) n++;
-            return n;
         }
     }
 
@@ -255,13 +258,23 @@ public static class PerfilMus
         public int MonedasGanadas;
     }
 
+    // Copas ganadas (o perdidas, en negativo) en la ultima partida registrada.
+    public static int UltimoCambioCopas { get; private set; }
+
     public static void RegistrarPartida(Resumen r)
     {
         Datos d = D;
         ComprobarSemana(d);
 
         d.Partidas++;
-        d.Xp += 20;
+
+        // Copas: con otra persona en la mesa cuentan mas que solo contra bots. Nunca bajan de 0.
+        bool conPersonas = r.Humanos >= 2;
+        int antes = d.Copas;
+        d.Copas = Mathf.Max(0, d.Copas + (r.Ganada
+            ? (conPersonas ? CopasGanarConPersonas : CopasGanarContraBots)
+            : -(conPersonas ? CopasPerderConPersonas : CopasPerderContraBots)));
+        UltimoCambioCopas = d.Copas - antes;
 
         if (r.Ganada)
         {
@@ -269,13 +282,9 @@ public static class PerfilMus
             d.GanadasSemana++;
             d.Racha++;
             d.MejorRacha = Mathf.Max(d.MejorRacha, d.Racha);
-            d.Xp += 30;
 
             if (r.PorOrdago)
-            {
                 d.OrdagosGanados++;
-                d.Xp += 10;
-            }
 
             if (r.PeorDiferencia >= 20)
                 d.Remontadas++;
@@ -320,6 +329,7 @@ public static class PerfilMus
             Contra = "contra " + r.Rivales,
             Nos = r.Nos,
             Ellos = r.Ellos,
+            CopasCambio = UltimoCambioCopas,
             Fecha = DateTime.UtcNow.Ticks
         });
 

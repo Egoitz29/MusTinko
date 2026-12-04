@@ -66,7 +66,53 @@ public partial class VistaMesaOnlineMus
 
     // ---------- Mirada libre (se llama en LateUpdate) ----------
 
-    private bool MiradaLibreActiva => miradaLibre && !DemoActiva && !taquillaAbierta && !enRevision;
+    private bool MiradaLibreActiva => miradaLibre && !DemoActiva && !taquillaAbierta && !enRevision && !FueraDePartida;
+
+    // En el menu o en la sala (antes de empezar) no se juega: la camara no se mueve (ni arrastrando ni con 1-4).
+    private bool FueraDePartida => !DemoActiva && !taquillaAbierta && !(partida != null && partida.IsSpawned && partida.PartidaEmpezada);
+    private bool camaraQuieta;
+
+    private void CamaraQuietaFueraDePartida()
+    {
+        if (!FueraDePartida)
+        {
+            // Al empezar la partida se devuelve el control de la camara (si no se usa la mirada libre).
+            if (camaraQuieta)
+            {
+                camaraQuieta = false;
+
+                if (!miradaLibre && controlCamaraJugador != null)
+                {
+                    controlCamaraJugador.enabled = true;
+                    controlCamaraJugador.RecentrarVista();
+                }
+            }
+
+            return;
+        }
+
+        camaraQuieta = true;
+
+        if (controlCamaraJugador != null && controlCamaraJugador.enabled)
+            controlCamaraJugador.enabled = false;
+
+        if (!miradaIniciada)
+            return;
+
+        // Mirando al frente, como al sentarse.
+        Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
+
+        if (cam == null || camaraMovida)
+            return;
+
+        yawActual = yawObjetivo = yawBase;
+        pitchActual = pitchObjetivo = pitchBase;
+        sitioMirado = -1;
+        miradaElegida = false;
+        posicionMirada = MirarFrente;
+        cam.transform.rotation = Quaternion.Euler(pitchBase, yawBase, 0f);
+        cam.fieldOfView = fovBase;
+    }
 
     private void DirigirMiradaLibre()
     {

@@ -185,26 +185,38 @@ public partial class VistaMesaOnlineMus
             codigoCobrado = codigoPagado;
             bool ganamos = e.ParejaGanadora == parejaPagada;
             MonederoMus.ContarPartida(ganamos);
+            int rangoAntes = PerfilMus.IndiceRango(PerfilMus.Copas);
             RegistrarEnPerfil(e, ganamos, ganamos && apuestaPagada > 0 ? apuestaPagada : 0);
+
+            // Copas ganadas o perdidas (y si se sube o baja de rango).
+            int cambio = PerfilMus.UltimoCambioCopas;
+            int rangoAhora = PerfilMus.IndiceRango(PerfilMus.Copas);
+            string copas = cambio == 0 ? "" : "\n" + (cambio > 0 ? "+" : "") + cambio + " copas" +
+                (rangoAhora > rangoAntes ? "  ·  ¡SUBES A " + PerfilMus.RangoActual.Nombre.ToUpperInvariant() + "!" :
+                 rangoAhora < rangoAntes ? "  ·  bajas a " + PerfilMus.RangoActual.Nombre : "");
 
             if (apuestaPagada > 0)
             {
                 if (ganamos)
                 {
                     MonederoMus.Cobrar(apuestaPagada * 2);
-                    MostrarAvisoMonedas("¡GANAIS! +" + MonederoMus.Formato(apuestaPagada * 2) + " monedas");
+                    MostrarAvisoMonedas("¡GANAIS! +" + MonederoMus.Formato(apuestaPagada * 2) + " monedas" + copas);
                 }
                 else
                 {
-                    MostrarAvisoMonedas("Habeis perdido la entrada (" + MonederoMus.Formato(apuestaPagada) + " monedas)");
+                    MostrarAvisoMonedas("Habeis perdido la entrada (" + MonederoMus.Formato(apuestaPagada) + " monedas)" + copas);
                 }
+            }
+            else if (copas.Length > 0)
+            {
+                MostrarAvisoMonedas(copas.Substring(1));
             }
         }
     }
 
     private int peorDiferencia;
 
-    // Al acabar la partida: estadisticas, logros, ultimas partidas y puntos de la clasificacion.
+    // Al acabar la partida: estadisticas, copas, ultimas partidas y puntos de la clasificacion.
     private void RegistrarEnPerfil(EstadoPublicoMus e, bool ganamos, int monedasGanadas)
     {
         int local = Mathf.Clamp(parejaPagada, 0, 1);

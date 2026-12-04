@@ -240,6 +240,9 @@ public partial class VistaMesaOnlineMus
         else if (camaraProbadorActiva)
             RestaurarCamaraProbador();
 
+        // Fuera de la partida (menu, sala) la camara del jugador se queda quieta.
+        CamaraQuietaFueraDePartida();
+
         // Mirada libre (arrastrar / tocar para mirar) cuando no manda otra camara.
         bool libre = MiradaLibreActiva;
 

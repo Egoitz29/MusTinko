@@ -290,7 +290,13 @@ public partial class VistaMesaOnlineMus
         }
 
         complementoProbador = -1;
-        TaquillaMus.CambiarComplementoLibre(indice, !puesto);
+
+        if (!TaquillaMus.CambiarComplementoLibre(indice, !puesto))
+        {
+            txtAvisoCreador.text = "<color=#FF8A7A>Como mucho " + TaquillaMus.MaxComplementos + " extras a la vez: quitate uno para ponerte este.</color>";
+            return;
+        }
+
         txtAvisoCreador.text = "";
         PintarCreador();
     }
@@ -363,10 +369,11 @@ public partial class VistaMesaOnlineMus
             return;
         }
 
-        GuardarNombre(nombre);
-
-        if (campoNombreUI != null)
-            campoNombreUI.text = nombre;
+        if (!GuardarNombre(nombre, true))
+        {
+            txtAvisoCreador.text = "<color=#FF8A7A>" + errorNombre + "</color>";
+            return;
+        }
 
         if (creadorDeBienvenida)
         {

@@ -928,10 +928,8 @@ public partial class VistaMesaOnlineMus
             diagramaSala.Etiquetas[p].text = (libre ? "<color=#BBBBBB>LIBRE</color>" : TaquillaMus.NombreConColor(nombre, partida.AspectoEnSitio(p), "")) + "\n" + texto;
         }
 
+        // La IP ya no se ensena en la sala (no hace falta para jugar por Internet).
         string conexionTexto = "";
-
-        if (conexion != null && !string.IsNullOrEmpty(conexion.IpLocal) && partida.IsServer)
-            conexionTexto = "Tu IP: " + conexion.IpLocal;
 
 #if !MUS_TINKO_SIN_INTERNET
         if (EnSalaPorInternet)
@@ -1139,12 +1137,77 @@ public partial class VistaMesaOnlineMus
         }
     }
 
-    private void GuardarNombre(string nombre)
+    // CAMBIAR DE NOMBRE: ponerte nombre la primera vez es gratis, y el primer cambio tambien;
+    // a partir de ahi cada cambio cuesta PrecioCambioNombre monedas.
+    public const int PrecioCambioNombre = 10000;
+    private const string ClaveCambiosNombre = "MusTinko_CambiosNombre";
+    private string errorNombre = "";
+
+    private static bool TieneNombreGuardado
     {
+        get
+        {
+            try { return !string.IsNullOrWhiteSpace(PlayerPrefs.GetString(ClaveNombre, "")); }
+            catch { return false; }
+        }
+    }
+
+    private static int CambiosNombre
+    {
+        get
+        {
+            try { return PlayerPrefs.GetInt(ClaveCambiosNombre, 0); }
+            catch { return 0; }
+        }
+    }
+
+    // Lo que costara el siguiente cambio de nombre (0 = gratis).
+    private static int PrecioSiguienteNombre => !TieneNombreGuardado || CambiosNombre == 0 ? 0 : PrecioCambioNombre;
+
+    // confirmado = lo ha pedido el jugador (boton de cambiar nombre). Si no (al ir a jugar, etc.), solo se guarda
+    // si aun no tenias nombre; un nombre distinto escrito sin confirmar se descarta.
+    private bool GuardarNombre(string nombre, bool confirmado = false)
+    {
+        errorNombre = "";
         nombre = PartidaOnlineMus.LimpiarNombre(nombre);
 
         if (nombre.Length == 0)
-            return;
+        {
+            errorNombre = "Escribe un nombre.";
+            DevolverCamposNombre();
+            return false;
+        }
+
+        bool primeraVez = !TieneNombreGuardado;
+
+        if (!primeraVez && nombre == NombreLocal)
+            return true;
+
+        if (!primeraVez)
+        {
+            if (!confirmado)
+            {
+                DevolverCamposNombre();
+                return false;
+            }
+
+            int precio = PrecioSiguienteNombre;
+
+            if (precio > 0 && !MonederoMus.Pagar(precio))
+            {
+                errorNombre = "Cambiar de nombre cuesta " + MonederoMus.Formato(precio) + " monedas y no tienes suficientes.";
+                DevolverCamposNombre();
+                return false;
+            }
+
+            try
+            {
+                PlayerPrefs.SetInt(ClaveCambiosNombre, CambiosNombre + 1);
+            }
+            catch
+            {
+            }
+        }
 
         nombreLocal = nombre;
         nombreEnviado = false;
@@ -1160,6 +1223,19 @@ public partial class VistaMesaOnlineMus
         catch
         {
         }
+
+        DevolverCamposNombre();
+        return true;
+    }
+
+    // Los campos de nombre vuelven a ensenar el nombre que tienes de verdad.
+    private void DevolverCamposNombre()
+    {
+        if (campoNombreUI != null && campoNombreUI.text != NombreLocal)
+            campoNombreUI.text = NombreLocal;
+
+        if (campoNombreCreador != null && campoNombreCreador.text != NombreLocal)
+            campoNombreCreador.text = NombreLocal;
     }
 
     private void EnviarNombreAlEntrar(bool enMesa)
@@ -1269,9 +1345,6 @@ public partial class VistaMesaOnlineMus
             if (SalaInternet() != null && !string.IsNullOrEmpty(SalaInternet().Estado))
                 estadoMenu = SalaInternet().Estado;
 #endif
-            if (conexion != null && !string.IsNullOrEmpty(conexion.IpLocal))
-                estadoMenu += "\n<size=20>Tu IP en esta red: " + conexion.IpLocal + "</size>";
-
             txtEstadoMenuUI.text = estadoMenu;
             ActualizarMenuNuevo();
             ComprobarBienvenida();
@@ -1329,9 +1402,6 @@ public partial class VistaMesaOnlineMus
 
         int conectados = NetworkManager.Singleton.ConnectedClientsIds.Count;
         string texto = "Conectados: " + conectados + " (el resto, bots)";
-
-        if (conexion != null && !string.IsNullOrEmpty(conexion.IpLocal))
-            texto += "\n<size=18>IP: " + conexion.IpLocal + "</size>";
 
 #if !MUS_TINKO_SIN_INTERNET
         if (SalaInternet() != null && !string.IsNullOrEmpty(SalaInternet().Codigo))

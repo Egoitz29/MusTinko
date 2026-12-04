@@ -6,9 +6,9 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 
 // MENU PRINCIPAL (como la maqueta): barra a la izquierda y una pantalla por apartado.
-//   INICIO        saludo con nivel, los 4 modos de juego, amigos conectados y reto de la semana
+//   INICIO        saludo con tu rango y copas, los 4 modos de juego, amigos conectados y reto de la semana
 //   SALAS         salas por Internet (filtros, entrar, crear sala con opciones, entrar con codigo)
-//   PERFIL        tu jugador: codigo de amigo, titulo, nivel, estadisticas, logros y ultimas partidas
+//   PERFIL        tu jugador: codigo de amigo, titulo, rango y copas, estadisticas, rangos y ultimas partidas
 //   AMIGOS        lista con su estado, solicitudes, anadir por codigo, jugasteis hace poco
 //   CLASIFICACION esta semana / global / amigos
 //   TAQUILLA      (la de siempre)
@@ -310,7 +310,7 @@ public partial class VistaMesaOnlineMus
 
     private Cara caraInicio;
     private TextMeshProUGUI txtSaludo, txtNivelInicio, txtXpInicio, txtSalasAbiertas, txtReto, txtNombreFalta, txtAmigosConectados, txtInfoAmigosInicio;
-    private Image barraXpInicio, barraReto;
+    private Image barraXpInicio, barraReto, chipRangoInicio;
     private Button botonReto;
     private FilaAmigo[] filasAmigosInicio;
 
@@ -329,11 +329,11 @@ public partial class VistaMesaOnlineMus
 
         caraInicio = Circulo(p, 0, 0, 112);
         txtSaludo = Letra(p, 134, 0, 980, 74, "", 66, Crema, true, TextAlignmentOptions.MidlineLeft);
-        RectTransform chip = Caja("Nivel", p, 134, 78, 150, 42, "placa", Oro);
-        txtNivelInicio = Letra(chip, 0, 0, 150, 42, "", 24, Tinta, false, TextAlignmentOptions.Center, false);
+        chipRangoInicio = Caja("Rango", p, 134, 78, 150, 42, "placa", Oro).GetComponent<Image>();
+        txtNivelInicio = Letra(chipRangoInicio.transform, 0, 0, 150, 42, "", 24, Tinta, false, TextAlignmentOptions.Center, false);
         txtNivelInicio.fontStyle = FontStyles.Bold;
         barraXpInicio = Barra(p, 300, 89, 300, 20);
-        txtXpInicio = Letra(p, 616, 80, 420, 38, "", 22, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
+        txtXpInicio = Letra(p, 616, 80, 500, 38, "", 22, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
 
         Letra(p, 0, 132, 400, 60, "Jugar", 56, Oro, true);
 
@@ -444,9 +444,11 @@ public partial class VistaMesaOnlineMus
         txtSaludo.text = "¡Kaixo, " + nombre + "!";
         caraInicio.Fondo.color = TaquillaMus.ColorRopaMio;
         caraInicio.Letra.text = Inicial(nombre);
-        txtNivelInicio.text = "Nivel " + PerfilMus.Nivel;
-        Llenar(barraXpInicio, (float)PerfilMus.XpEnNivel / PerfilMus.XpParaSubir);
-        txtXpInicio.text = PerfilMus.XpEnNivel + " / " + PerfilMus.XpParaSubir + " de experiencia";
+        PerfilMus.Rango rango = PerfilMus.RangoActual;
+        txtNivelInicio.text = rango.Nombre.ToUpperInvariant();
+        chipRangoInicio.color = rango.Color;
+        Llenar(barraXpInicio, PerfilMus.ProgresoRango);
+        txtXpInicio.text = PerfilMus.TextoRango;
         txtNombreFalta.gameObject.SetActive(string.IsNullOrWhiteSpace(NombreLocal));
 
         int ganadas = PerfilMus.GanadasSemana;
@@ -776,10 +778,11 @@ public partial class VistaMesaOnlineMus
     // ------------------------------------------------------------------ PERFIL
 
     private Cara caraPerfil;
-    private TextMeshProUGUI txtNombrePerfil, txtCodigoPerfil, txtTituloPerfil, txtNivelPerfil, txtXpPerfil, txtParejaPerfil, txtLogrosCuenta, txtSinPartidas;
+    private TextMeshProUGUI txtNombrePerfil, txtCodigoPerfil, txtTituloPerfil, txtNivelPerfil, txtXpPerfil, txtParejaPerfil, txtCopasRangos, txtSinPartidas;
     private Image barraXpPerfil;
+    private TextMeshProUGUI txtBotonNombre;
     private TextMeshProUGUI[] valoresStats, textosStats;
-    private (Image Medalla, Image Fondo, TextMeshProUGUI Nombre, TextMeshProUGUI Detalle)[] tilesLogros;
+    private (Image Medalla, Image Fondo, TextMeshProUGUI Nombre, TextMeshProUGUI Detalle)[] filasRangos;
     private (GameObject Raiz, Image Chip, TextMeshProUGUI Resultado, TextMeshProUGUI Con, TextMeshProUGUI Contra, TextMeshProUGUI Marcador, TextMeshProUGUI Cuando)[] filasPartidas;
     private int versionPerfilPintada = -1;
     private int versionPerfil;
@@ -806,7 +809,7 @@ public partial class VistaMesaOnlineMus
         RectTransform chip = Caja("Titulo", card, 55, 434, 320, 46, "placa", new Color(0.95f, 0.89f, 0.75f));
         txtTituloPerfil = Letra(chip, 0, 0, 320, 46, "", 22, Tinta, false, TextAlignmentOptions.Center, false);
         txtTituloPerfil.fontStyle = FontStyles.Bold;
-        txtNivelPerfil = Letra(card, 28, 496, 200, 36, "", 28, Crema, false, TextAlignmentOptions.MidlineLeft);
+        txtNivelPerfil = Letra(card, 28, 496, 200, 36, "", 30, Crema, true, TextAlignmentOptions.MidlineLeft);
         txtNivelPerfil.fontStyle = FontStyles.Bold;
         txtXpPerfil = Letra(card, 200, 496, 202, 36, "", 20, CremaApagada, false, TextAlignmentOptions.MidlineRight);
         barraXpPerfil = Barra(card, 28, 538, 374, 22);
@@ -815,12 +818,19 @@ public partial class VistaMesaOnlineMus
         Letra(card, 28, 738, 374, 32, "Tu nombre", 22, Crema).fontStyle = FontStyles.Bold;
         campoNombreUI = Campo(card, new Vector2(0, -774), new Vector2(374, 66), "Escribe tu apodo", NombreLocal);
         campoNombreUI.characterLimit = PartidaOnlineMus.LargoMaximoNombre;
-        campoNombreUI.onEndEdit.AddListener(GuardarNombre);
-        BotonEn(card, 28, 856, 374, 66, "verde", "GUARDAR NOMBRE", () =>
+        Button cambiar = BotonEn(card, 28, 856, 374, 66, "verde", "CAMBIAR NOMBRE", () =>
         {
-            GuardarNombre(campoNombreUI.text);
-            MostrarAvisoMonedas("Nombre guardado: " + NombreLocal);
-        }, 26);
+            string antes = NombreLocal;
+            int precio = PrecioSiguienteNombre;
+
+            if (!GuardarNombre(campoNombreUI.text, true))
+                MostrarAvisoMonedas(errorNombre.Length > 0 ? errorNombre : "Escribe el nombre nuevo.");
+            else if (NombreLocal == antes && PrecioSiguienteNombre == precio)
+                MostrarAvisoMonedas("Ese ya es tu nombre.");
+            else
+                MostrarAvisoMonedas("Nombre guardado: " + NombreLocal + (precio > 0 ? "  (-" + MonederoMus.Formato(precio) + " monedas)" : ""));
+        }, 22);
+        txtBotonNombre = cambiar.GetComponentInChildren<TextMeshProUGUI>(true);
 
         Letra(p, 450, 0, 600, 74, "Perfil", 62, Oro, true);
 
@@ -834,23 +844,26 @@ public partial class VistaMesaOnlineMus
             textosStats[i] = Letra(t, 22, 72, 311, 36, "", 22, CremaApagada);
         }
 
-        RectTransform logros = Caja("Logros", p, 450, 362, 650, 638, "panel_madera");
-        Letra(logros, 24, 16, 400, 56, "Logros", 46, Crema, true);
-        txtLogrosCuenta = Letra(logros, 424, 24, 200, 40, "", 22, CremaApagada, false, TextAlignmentOptions.MidlineRight);
-        tilesLogros = new (Image, Image, TextMeshProUGUI, TextMeshProUGUI)[8];
+        // Los rangos (antes, logros): de Bronce a Diamante, con las copas que pide cada uno.
+        RectTransform rangos = Caja("Rangos", p, 450, 362, 650, 638, "panel_madera");
+        Letra(rangos, 24, 16, 400, 56, "Rangos", 46, Crema, true);
+        txtCopasRangos = Letra(rangos, 300, 24, 324, 40, "", 22, CremaApagada, false, TextAlignmentOptions.MidlineRight);
+        int n = PerfilMus.Rangos.Length;
+        filasRangos = new (Image, Image, TextMeshProUGUI, TextMeshProUGUI)[n];
 
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < n; i++)
         {
-            RectTransform t = Caja("Logro", logros, 24 + (i % 4) * 152, 84 + (i / 4) * 272, 142, 258, "placa", Color.white);
+            // El mas alto arriba, como una escalera.
+            int k = n - 1 - i;
+            RectTransform t = Caja("Rango", rangos, 24, 84 + i * 106, 602, 96, "placa", Color.white);
             Image fondo = t.GetComponent<Image>();
-            Image medalla = Imagen("Medalla", t, "circulo", 76, Oro);
-            Rect(medalla.gameObject, t, new Vector2(0.5f, 1f), new Vector2(0, -16), new Vector2(76, 76));
-            Image anillo = Imagen("Anillo", medalla.transform, "anillo", 76, new Color(0.45f, 0.28f, 0.08f));
+            Image medalla = Imagen("Medalla", t, "circulo", 70, PerfilMus.Rangos[k].Color);
+            Rect(medalla.gameObject, t, new Vector2(0f, 0.5f), new Vector2(54, 0), new Vector2(70, 70));
+            Image anillo = Imagen("Anillo", medalla.transform, "anillo", 70, new Color(0.25f, 0.17f, 0.08f));
             anillo.rectTransform.anchorMin = anillo.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            TextMeshProUGUI nombre = Letra(t, 8, 100, 126, 70, "", 21, Tinta, false, TextAlignmentOptions.Center, false);
-            nombre.fontStyle = FontStyles.Bold;
-            TextMeshProUGUI detalle = Letra(t, 8, 172, 126, 80, "", 17, Tinta, false, TextAlignmentOptions.Top, false);
-            tilesLogros[i] = (medalla, fondo, nombre, detalle);
+            TextMeshProUGUI nombre = Letra(t, 108, 0, 260, 96, PerfilMus.Rangos[k].Nombre, 36, Tinta, true, TextAlignmentOptions.MidlineLeft, false);
+            TextMeshProUGUI detalle = Letra(t, 340, 0, 240, 96, "", 22, Tinta, false, TextAlignmentOptions.MidlineRight, false);
+            filasRangos[k] = (medalla, fondo, nombre, detalle);
         }
 
         RectTransform ultimas = Caja("Ultimas", p, 1120, 362, 440, 638, "panel_madera_oscura");
@@ -864,6 +877,10 @@ public partial class VistaMesaOnlineMus
             RectTransform chipR = Caja("Resultado", f, 0, 18, 112, 44, "placa", Verde);
             TextMeshProUGUI res = Letra(chipR, 0, 0, 112, 44, "", 18, Color.white, false, TextAlignmentOptions.Center, false);
             res.fontStyle = FontStyles.Bold;
+            res.enableAutoSizing = true;
+            res.fontSizeMin = 10;
+            res.fontSizeMax = 18;
+            res.lineSpacing = -20;
             TextMeshProUGUI con = Letra(f, 124, 4, 190, 38, "", 22, Crema, false, TextAlignmentOptions.MidlineLeft);
             con.fontStyle = FontStyles.Bold;
             con.enableWordWrapping = false;
@@ -883,6 +900,8 @@ public partial class VistaMesaOnlineMus
         caraPerfil.Fondo.color = TaquillaMus.ColorRopaMio;
         caraPerfil.Letra.text = Inicial(nombre);
         txtNombrePerfil.text = nombre;
+        int precioNombre = PrecioSiguienteNombre;
+        txtBotonNombre.text = precioNombre == 0 ? "CAMBIAR NOMBRE (GRATIS)" : "CAMBIAR NOMBRE · " + MonederoMus.Formato(precioNombre);
 #if !MUS_TINKO_SIN_INTERNET
         string codigo = ServiciosUnityMus.CodigoAmigo;
         txtCodigoPerfil.text = codigo.Length > 0 ? "Codigo de amigo: <b><color=#FFF2D6>" + codigo + "</color></b>" : "Codigo de amigo: (conectando...)";
@@ -896,9 +915,11 @@ public partial class VistaMesaOnlineMus
 
         versionPerfilPintada = versionPerfil;
         txtTituloPerfil.text = PerfilMus.Titulo;
-        txtNivelPerfil.text = "Nivel " + PerfilMus.Nivel;
-        txtXpPerfil.text = PerfilMus.XpEnNivel + " / " + PerfilMus.XpParaSubir + " XP";
-        Llenar(barraXpPerfil, (float)PerfilMus.XpEnNivel / PerfilMus.XpParaSubir);
+        PerfilMus.Rango rango = PerfilMus.RangoActual;
+        txtNivelPerfil.text = rango.Nombre;
+        txtNivelPerfil.color = rango.Color;
+        txtXpPerfil.text = MonederoMus.Formato(PerfilMus.Copas) + " copas";
+        Llenar(barraXpPerfil, PerfilMus.ProgresoRango);
         PerfilMus.Pareja pareja = PerfilMus.ParejaFavorita;
         txtParejaPerfil.text = pareja == null ? "Pareja favorita: aun ninguna" :
             "Pareja favorita: <b><color=#FFF2D6>" + pareja.Nombre + "</color></b> · " + pareja.Partidas + " partidas juntos, " + pareja.Ganadas + " ganadas";
@@ -920,22 +941,20 @@ public partial class VistaMesaOnlineMus
             textosStats[i].text = textos[i];
         }
 
-        List<PerfilMus.Logro> logros = PerfilMus.Logros();
-        int hechos = 0;
+        int actual = PerfilMus.IndiceRango(PerfilMus.Copas);
+        txtCopasRangos.text = PerfilMus.TextoRango.Replace("  ·  ", "\n");
 
-        for (int i = 0; i < tilesLogros.Length && i < logros.Count; i++)
+        for (int i = 0; i < filasRangos.Length; i++)
         {
-            PerfilMus.Logro l = logros[i];
-            if (l.Hecho) hechos++;
-            tilesLogros[i].Fondo.color = l.Hecho ? new Color(0.96f, 0.9f, 0.76f) : new Color(0.42f, 0.32f, 0.24f);
-            tilesLogros[i].Medalla.color = l.Hecho ? Oro : new Color(0.3f, 0.23f, 0.17f);
-            tilesLogros[i].Nombre.text = l.Nombre;
-            tilesLogros[i].Nombre.color = l.Hecho ? Tinta : CremaApagada;
-            tilesLogros[i].Detalle.text = l.Detalle + (l.Hecho || string.IsNullOrEmpty(l.Progreso) ? "" : "\n<b>" + l.Progreso + "</b>");
-            tilesLogros[i].Detalle.color = l.Hecho ? Tinta : CremaApagada;
+            PerfilMus.Rango rg = PerfilMus.Rangos[i];
+            bool conseguido = i <= actual;
+            bool esActual = i == actual;
+            filasRangos[i].Fondo.color = esActual ? new Color(0.99f, 0.93f, 0.74f) : conseguido ? new Color(0.9f, 0.84f, 0.7f) : new Color(0.42f, 0.32f, 0.24f);
+            filasRangos[i].Medalla.color = conseguido ? rg.Color : new Color(rg.Color.r * 0.4f, rg.Color.g * 0.4f, rg.Color.b * 0.4f);
+            filasRangos[i].Nombre.color = conseguido ? Tinta : CremaApagada;
+            filasRangos[i].Detalle.color = conseguido ? Tinta : CremaApagada;
+            filasRangos[i].Detalle.text = (esActual ? "<b>TU RANGO</b>\n" : "") + "desde " + MonederoMus.Formato(rg.Desde) + " copas";
         }
-
-        txtLogrosCuenta.text = hechos + " de " + logros.Count;
 
         IReadOnlyList<PerfilMus.PartidaGuardada> ultimas = PerfilMus.Ultimas;
         txtSinPartidas.gameObject.SetActive(ultimas.Count == 0);
@@ -950,7 +969,8 @@ public partial class VistaMesaOnlineMus
 
             PerfilMus.PartidaGuardada g = ultimas[i];
             filasPartidas[i].Chip.color = g.Ganada ? Verde : RojoOscuro;
-            filasPartidas[i].Resultado.text = g.Ganada ? "GANADA" : "PERDIDA";
+            filasPartidas[i].Resultado.text = (g.Ganada ? "GANADA" : "PERDIDA") +
+                (g.CopasCambio != 0 ? "\n<size=85%>" + (g.CopasCambio > 0 ? "+" : "") + g.CopasCambio + " copas</size>" : "");
             filasPartidas[i].Con.text = g.Con;
             filasPartidas[i].Contra.text = g.Contra;
             filasPartidas[i].Marcador.text = g.Ordago ? "Ordago" : g.Nos + "-" + g.Ellos;

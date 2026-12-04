@@ -43,6 +43,9 @@ public partial class VistaMesaOnlineMus
 
         if (fondoTaquilla != null)
             fondoTaquilla.SetActive(false);
+
+        ReiniciarProbador();
+        ActualizarProbador();
     }
 
     private void CrearTaquilla()
@@ -54,6 +57,9 @@ public partial class VistaMesaOnlineMus
         Estirar(rf, 0);
         fondoTaquilla.GetComponent<Image>().color = FondoMenus;
         fondoTaquilla.SetActive(false);
+
+        // A la derecha, el probador (personaje, cartas o nombre).
+        CrearProbador(fondoTaquilla.transform);
 
         panelTaquilla = Panel("Taquilla", raizUI, "panel_madera", new Vector2(0f, 0.5f), new Vector2(30, 0), new Vector2(1180, 1020));
         panelTaquilla.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
@@ -141,6 +147,7 @@ public partial class VistaMesaOnlineMus
         categoriaTaquilla = cat;
         trajeProbador = -1;
         complementoProbador = -1;
+        ReiniciarProbador();
 
         foreach (KeyValuePair<CategoriaTaquilla, Button> par in pestanasTaquilla)
         {
@@ -157,9 +164,9 @@ public partial class VistaMesaOnlineMus
                 CrearTarjeta(a);
 
         if (cat == CategoriaTaquilla.Traje || cat == CategoriaTaquilla.Complemento)
-            MensajeTaquilla("Toca una tarjeta para elegirlo.", false);
+            MensajeTaquilla("Toca una tarjeta para probartelo: miralo a la derecha. Maximo " + TaquillaMus.MaxComplementos + " extras a la vez.", false);
         else if (cat == CategoriaTaquilla.Reverso)
-            MensajeTaquilla("Es la parte de atras de tus cartas.", false);
+            MensajeTaquilla("Toca una tarjeta para ver como quedan tus cartas.", false);
         else
             MensajeTaquilla("Tu nombre sale con este color en la sala y en el chat.", false);
     }
@@ -232,6 +239,10 @@ public partial class VistaMesaOnlineMus
             trajeProbador = a.Indice;
         else if (a.Categoria == CategoriaTaquilla.Complemento)
             complementoProbador = a.Indice;
+        else if (a.Categoria == CategoriaTaquilla.Reverso)
+            reversoProbador = a.Indice;
+        else if (a.Categoria == CategoriaTaquilla.ColorNombre)
+            colorNombreProbador = a.Indice;
         else
             return;
 
@@ -310,14 +321,25 @@ public partial class VistaMesaOnlineMus
             return;
         }
 
+        // Extras: como mucho MaxComplementos a la vez (el que va en el mismo sitio se cambia, eso si vale).
+        bool cabe = a.Categoria != CategoriaTaquilla.Complemento || TaquillaMus.CabeComplemento(a.Indice);
+        string lleno = "<color=#FF6B5E>Ya llevas " + TaquillaMus.MaxComplementos + " extras: quitate uno para ponerte este.</color>";
+
         if (TaquillaMus.Tiene(a))
         {
+            if (!cabe)
+            {
+                MensajeTaquilla(lleno, true);
+                return;
+            }
+
             TaquillaMus.Equipar(a);
             MensajeTaquilla("Te has puesto: " + a.Nombre, true);
         }
         else if (TaquillaMus.Comprar(a))
         {
-            MensajeTaquilla("¡Comprado! " + a.Nombre + " (-" + MonederoMus.Formato(a.Precio) + ")", true);
+            MensajeTaquilla("¡Comprado! " + a.Nombre + " (-" + MonederoMus.Formato(a.Precio) + ")" +
+                            (cabe ? "" : "\n" + lleno), true);
         }
         else
         {
@@ -339,6 +361,8 @@ public partial class VistaMesaOnlineMus
 
     private void ActualizarTaquilla()
     {
+        ActualizarProbador();
+
         if (!taquillaAbierta || panelTaquilla == null)
             return;
 
