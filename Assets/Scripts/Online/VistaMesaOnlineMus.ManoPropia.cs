@@ -92,8 +92,7 @@ public partial class VistaMesaOnlineMus
             float alto = Mathf.Max(0.0001f, e.y);
             nueva.transform.localPosition = Vector3.zero;
             nueva.transform.localRotation = Quaternion.identity;
-            // X en negativo: tu carta de la escena mira al reves y el dibujo salia en espejo (numeros y letras al reves).
-            nueva.transform.localScale = new Vector3(-alto / Mathf.Max(0.0001f, e.x), 1f, alto / Mathf.Max(0.0001f, e.z));
+            nueva.transform.localScale = new Vector3(alto / Mathf.Max(0.0001f, e.x), 1f, alto / Mathf.Max(0.0001f, e.z));
             cartasNuevasMano[i] = nueva;
         }
     }
@@ -144,6 +143,32 @@ public partial class VistaMesaOnlineMus
             Cartas3DMus.PonerBrillo(brilloCartas);
 
         ActualizarLuzLectura(cam, mirandoCartas);
+        AtenuarLuzMesa(mirandoCartas);
+    }
+
+    // La lampara de encima de la mesa (LuzSobreLaMesa) hacia una mancha amarilla justo detras de tus cartas:
+    // mientras las miras se apaga poco a poco, y al levantar la vista vuelve.
+    private Light luzMesa;
+    private float intensidadLuzMesa = -1f;
+    private bool luzMesaBuscada;
+
+    private void AtenuarLuzMesa(bool mirandoCartas)
+    {
+        if (!luzMesaBuscada)
+        {
+            luzMesaBuscada = true;
+            GameObject go = GameObject.Find("LuzSobreLaMesa");
+            luzMesa = go != null ? go.GetComponent<Light>() : null;
+
+            if (luzMesa != null)
+                intensidadLuzMesa = luzMesa.intensity;
+        }
+
+        if (luzMesa == null)
+            return;
+
+        float objetivo = mirandoCartas ? 0f : intensidadLuzMesa;
+        luzMesa.intensity = Mathf.MoveTowards(luzMesa.intensity, objetivo, Time.deltaTime * intensidadLuzMesa * 3f);
     }
 
     // Luz de lectura: como acercar las cartas a la lampara. Se enciende poco a poco al mirarlas.

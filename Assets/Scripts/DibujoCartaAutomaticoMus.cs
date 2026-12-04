@@ -20,6 +20,9 @@ public class DibujoCartaAutomaticoMus : MonoBehaviour
     [Header("Baraja en Resources (Cartas_Clasica = la de ahora, Cartas_Tinko = la anterior)")]
     [SerializeField] private string rutaBaraja = "Baraja/Cartas_Clasica";
 
+    [Tooltip("Tus DibujoCarta estan girados 180 grados: sin esto el dibujo se ve en espejo (numeros y letras al reves).")]
+    [SerializeField] private bool voltearDibujo = true;
+
     private readonly Sprite[] spritesPorIndice = new Sprite[40];
     private SpriteRenderer dibujo;
     private string cartaAnterior;
@@ -28,6 +31,7 @@ public class DibujoCartaAutomaticoMus : MonoBehaviour
     private void Awake()
     {
         dibujo = GetComponent<SpriteRenderer>();
+        dibujo.flipX = voltearDibujo;
 
         Sprite[] sprites = Resources.LoadAll<Sprite>(rutaBaraja);
         foreach (Sprite sprite in sprites)
