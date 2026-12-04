@@ -636,6 +636,7 @@ public partial class VistaMesaOnlineMus
 
         // En la demo sobran la sala, el panel del host y el chat.
         panelSalaUI.SetActive(false);
+        fondoSalaUI.SetActive(false);
         panelHostUI.SetActive(false);
         botonChatUI.gameObject.SetActive(false);
         panelChatUI.SetActive(false);

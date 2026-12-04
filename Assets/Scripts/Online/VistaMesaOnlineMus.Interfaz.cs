@@ -857,8 +857,19 @@ public partial class VistaMesaOnlineMus
     private Button botonEmpezarSala;
     private TextMeshProUGUI txtSinSitioUI;
 
+    // Color del fondo de los menus (opaco, para que no se vea la partida detrás).
+    private static readonly Color FondoMenus = new(0.09f, 0.06f, 0.04f, 1f);
+    private GameObject fondoSalaUI;
+
     private void CrearSala()
     {
+        // Fondo a pantalla completa detrás del panel de la sala: tampoco aquí se ve la mesa.
+        fondoSalaUI = new GameObject("FondoSala", typeof(RectTransform), typeof(Image));
+        RectTransform rf = fondoSalaUI.GetComponent<RectTransform>();
+        rf.SetParent(raizUI, false);
+        Estirar(rf, 0);
+        fondoSalaUI.GetComponent<Image>().color = FondoMenus;
+
         panelSalaUI = Panel("Sala", raizUI, "panel_madera", new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(1060, 1000));
         panelSalaUI.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
 
@@ -892,6 +903,7 @@ public partial class VistaMesaOnlineMus
     {
         bool visible = enMesa && !empezada && !taquillaAbierta;
         panelSalaUI.SetActive(visible);
+        fondoSalaUI.SetActive(visible);
 
         if (!visible)
             return;
@@ -1182,7 +1194,8 @@ public partial class VistaMesaOnlineMus
         RectTransform rt = panelMenuUI.GetComponent<RectTransform>();
         rt.SetParent(raizUI, false);
         Estirar(rt, 0);
-        panelMenuUI.GetComponent<Image>().color = new Color(0.05f, 0.03f, 0.02f, 0.72f);
+        // Fondo opaco: en el menu solo se ve el menu, no la taberna ni los jugadores sentados detrás.
+        panelMenuUI.GetComponent<Image>().color = FondoMenus;
 
         // Menu nuevo: barra a la izquierda (Inicio, Salas, Perfil, Amigos, Clasificacion, Taquilla) y sus pantallas.
         CrearMenuNuevo();
