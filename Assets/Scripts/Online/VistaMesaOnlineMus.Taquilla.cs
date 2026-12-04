@@ -50,15 +50,15 @@ public partial class VistaMesaOnlineMus
 
     private void CrearTaquilla()
     {
-        // Fondo liso a pantalla completa, como en los menus: no se ve la taberna detras.
-        fondoTaquilla = new GameObject("FondoTaquilla", typeof(RectTransform), typeof(Image));
+        // Sin fondo: detras se ve tu personaje en la taberna (la camara del probador se pone delante de el).
+        // Este objeto solo agrupa lo de la taquilla que va a pantalla completa (el probador de la derecha).
+        fondoTaquilla = new GameObject("FondoTaquilla", typeof(RectTransform));
         RectTransform rf = fondoTaquilla.GetComponent<RectTransform>();
         rf.SetParent(raizUI, false);
         Estirar(rf, 0);
-        fondoTaquilla.GetComponent<Image>().color = FondoMenus;
         fondoTaquilla.SetActive(false);
 
-        // A la derecha, el probador (personaje, cartas o nombre).
+        // A la derecha, el probador de cartas y nombre (los extras se ven en tu personaje).
         CrearProbador(fondoTaquilla.transform);
 
         panelTaquilla = Panel("Taquilla", raizUI, "panel_madera", new Vector2(0f, 0.5f), new Vector2(30, 0), new Vector2(1180, 1020));
@@ -164,7 +164,7 @@ public partial class VistaMesaOnlineMus
                 CrearTarjeta(a);
 
         if (cat == CategoriaTaquilla.Traje || cat == CategoriaTaquilla.Complemento)
-            MensajeTaquilla("Toca una tarjeta para probartelo: miralo a la derecha. Maximo " + TaquillaMus.MaxComplementos + " extras a la vez.", false);
+            MensajeTaquilla("Toca una tarjeta para probartelo: miralo en tu personaje. Maximo " + TaquillaMus.MaxComplementos + " extras a la vez.", false);
         else if (cat == CategoriaTaquilla.Reverso)
             MensajeTaquilla("Toca una tarjeta para ver como quedan tus cartas.", false);
         else

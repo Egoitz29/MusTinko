@@ -1,18 +1,14 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
-// PROBADOR DE LA TAQUILLA: a la derecha de la taquilla (sobre el fondo liso) se ve lo que estas mirando.
-//  - EXTRAS: tu personaje en directo, con lo que te estas probando (una camara aparte lo saca solo a el).
+// PROBADOR DE LA TAQUILLA (a la derecha):
 //  - CARTAS: un abanico de cartas con el reverso que toques.
 //  - NOMBRE: tu nombre con el color que toques.
+// En EXTRAS no sale: lo que te pruebas se ve en tu personaje (la camara del probador se pone delante de el).
 public partial class VistaMesaOnlineMus
 {
     private GameObject panelProbador, cartasProbador;
-    private RawImage vistaPersonajeProbador;
-    private RenderTexture texturaProbador;
-    private Camera camaraProbadorTaquilla;
     private Image[] reversosProbador;
     private TextMeshProUGUI txtTituloProbador, txtNombreProbador;
     private int reversoProbador = -1;
@@ -20,27 +16,17 @@ public partial class VistaMesaOnlineMus
     private int reversoPintado = -2;
     private readonly Sprite[] spritesReverso = new Sprite[TaquillaMus.Reversos.Length];
 
-    private static readonly Color FondoProbador = new(0.16f, 0.1f, 0.06f, 1f);
-
     private void CrearProbador(Transform padre)
     {
-        panelProbador = Panel("Probador", padre, "panel_madera_oscura", new Vector2(1f, 0.5f), new Vector2(-30, 0), new Vector2(640, 1020));
+        panelProbador = Panel("Probador", padre, "panel_madera_oscura", new Vector2(1f, 0.5f), new Vector2(-30, 0), new Vector2(640, 760));
 
         GameObject titulo = new("Titulo", typeof(RectTransform));
         Rect(titulo, panelProbador.transform, new Vector2(0.5f, 1f), new Vector2(0, -18), new Vector2(580, 70));
-        txtTituloProbador = Texto(titulo.transform, "PROBADOR", 52, Oro, true);
-
-        // Tu personaje (EXTRAS).
-        GameObject vista = new("Personaje", typeof(RectTransform), typeof(RawImage));
-        Rect(vista, panelProbador.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -30), new Vector2(570, 760));
-        vistaPersonajeProbador = vista.GetComponent<RawImage>();
-        vistaPersonajeProbador.raycastTarget = false;
-        texturaProbador = new RenderTexture(570, 760, 16) { name = "Probador" };
-        vistaPersonajeProbador.texture = texturaProbador;
+        txtTituloProbador = Texto(titulo.transform, "", 52, Oro, true);
 
         // Abanico de cartas (CARTAS).
         cartasProbador = new GameObject("Cartas", typeof(RectTransform));
-        Rect(cartasProbador, panelProbador.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(600, 600));
+        Rect(cartasProbador, panelProbador.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -50), new Vector2(600, 560));
         reversosProbador = new Image[5];
 
         for (int i = 0; i < reversosProbador.Length; i++)
@@ -87,21 +73,21 @@ public partial class VistaMesaOnlineMus
     // Cada frame con la taquilla abierta: lo que toca ensenar segun la pestana.
     private void ActualizarProbador()
     {
-        bool abierto = taquillaAbierta && panelTaquilla != null && panelTaquilla.activeSelf && panelProbador != null;
-        bool verPersonaje = abierto && categoriaTaquilla == CategoriaTaquilla.Complemento;
+        if (panelProbador == null)
+            return;
+
+        bool abierto = taquillaAbierta && panelTaquilla != null && panelTaquilla.activeSelf;
         bool verCartas = abierto && categoriaTaquilla == CategoriaTaquilla.Reverso;
         bool verNombre = abierto && categoriaTaquilla == CategoriaTaquilla.ColorNombre;
 
-        if (!verPersonaje && camaraProbadorTaquilla != null)
-            camaraProbadorTaquilla.enabled = false;
+        panelProbador.SetActive(verCartas || verNombre);
 
-        if (!abierto)
+        if (!verCartas && !verNombre)
             return;
 
-        vistaPersonajeProbador.gameObject.SetActive(verPersonaje);
         cartasProbador.SetActive(verCartas);
         txtNombreProbador.gameObject.SetActive(verNombre);
-        txtTituloProbador.text = verCartas ? "TUS CARTAS" : verNombre ? "TU NOMBRE" : "PROBADOR";
+        txtTituloProbador.text = verCartas ? "TUS CARTAS" : "TU NOMBRE";
 
         if (verCartas)
         {
@@ -116,67 +102,11 @@ public partial class VistaMesaOnlineMus
                     img.sprite = s;
             }
         }
-
-        if (verNombre)
+        else
         {
             int color = colorNombreProbador >= 0 ? colorNombreProbador : TaquillaMus.Equipado(CategoriaTaquilla.ColorNombre);
             string hex = TaquillaMus.ColoresNombre[Mathf.Clamp(color, 0, TaquillaMus.ColoresNombre.Length - 1)];
             txtNombreProbador.text = hex.Length == 0 ? NombreLocal : "<color=" + hex + ">" + NombreLocal + "</color>";
         }
-
-        if (verPersonaje)
-            EncuadrarPersonajeProbador();
-    }
-
-    // Una camara aparte que solo ve a tu personaje (lo de detras queda fuera y se ve el fondo liso).
-    private void EncuadrarPersonajeProbador()
-    {
-        GameObject modelo = MiModelo();
-
-        if (modelo == null)
-        {
-            if (camaraProbadorTaquilla != null)
-                camaraProbadorTaquilla.enabled = false;
-            return;
-        }
-
-        if (camaraProbadorTaquilla == null)
-        {
-            GameObject go = new("CamaraProbadorTaquilla");
-            camaraProbadorTaquilla = go.AddComponent<Camera>();
-            camaraProbadorTaquilla.clearFlags = CameraClearFlags.SolidColor;
-            camaraProbadorTaquilla.backgroundColor = FondoProbador;
-            camaraProbadorTaquilla.fieldOfView = 24f;
-            camaraProbadorTaquilla.allowHDR = false;
-            camaraProbadorTaquilla.depth = -25f;
-            camaraProbadorTaquilla.targetTexture = texturaProbador;
-
-            Camera principal = camaraJugador != null ? camaraJugador : Camera.main;
-
-            if (principal != null)
-                camaraProbadorTaquilla.cullingMask = principal.cullingMask;
-
-            UniversalAdditionalCameraData datos = camaraProbadorTaquilla.GetUniversalAdditionalCameraData();
-
-            if (datos != null)
-                datos.renderPostProcessing = false;
-        }
-
-        Vector3 pie = CuerpoDe(modelo);
-        Vector3 cabeza = CabezaDe(modelo);
-        float alto = Mathf.Max(0.3f, cabeza.y - pie.y);
-        Vector3 haciaMesa = Plano(CentroMesa() - pie);
-
-        // Se ve de la cintura para arriba (donde van los extras), un poco desde arriba.
-        Vector3 mirar = cabeza - Vector3.up * (alto * 0.3f);
-        float visible = alto * 1.15f;
-        float distancia = visible * 0.5f / Mathf.Tan(camaraProbadorTaquilla.fieldOfView * 0.5f * Mathf.Deg2Rad);
-        Vector3 posicion = mirar + haciaMesa * distancia + Vector3.up * (distancia * 0.12f);
-
-        Transform t = camaraProbadorTaquilla.transform;
-        t.SetPositionAndRotation(posicion, Quaternion.LookRotation(mirar - posicion, Vector3.up));
-        camaraProbadorTaquilla.nearClipPlane = Mathf.Max(0.02f, distancia * 0.4f);
-        camaraProbadorTaquilla.farClipPlane = distancia + alto * 0.8f;
-        camaraProbadorTaquilla.enabled = true;
     }
 }
