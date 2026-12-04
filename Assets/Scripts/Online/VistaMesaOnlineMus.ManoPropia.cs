@@ -92,7 +92,8 @@ public partial class VistaMesaOnlineMus
             float alto = Mathf.Max(0.0001f, e.y);
             nueva.transform.localPosition = Vector3.zero;
             nueva.transform.localRotation = Quaternion.identity;
-            nueva.transform.localScale = new Vector3(alto / Mathf.Max(0.0001f, e.x), 1f, alto / Mathf.Max(0.0001f, e.z));
+            // X en negativo: tu carta de la escena mira al reves y el dibujo salia en espejo (numeros y letras al reves).
+            nueva.transform.localScale = new Vector3(-alto / Mathf.Max(0.0001f, e.x), 1f, alto / Mathf.Max(0.0001f, e.z));
             cartasNuevasMano[i] = nueva;
         }
     }
