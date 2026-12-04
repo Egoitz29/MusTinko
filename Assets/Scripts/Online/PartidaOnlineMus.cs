@@ -1690,7 +1690,8 @@ public class PartidaOnlineMus : NetworkBehaviour
 
     private void AbrirRegistro()
     {
-        if (!registrarDecisiones)
+        // Solo mus original: las partidas del modo Mañas no se guardan para entrenar.
+        if (!registrarDecisiones || (modoManas && !ModoDemo))
             return;
 
         try

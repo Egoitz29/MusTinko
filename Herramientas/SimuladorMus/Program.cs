@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 public static class Program
@@ -19,12 +21,14 @@ public static class Program
             case "entrenar": Entrenar(n > 0 ? n : 30, args.Length > 2 ? int.Parse(args[2]) : 1000); return 0;
             case "tabla": Tabla(n); return 0;
             case "registrar": Registrar(n > 0 ? n : 200, args.Length > 2 ? args[2] : "salida/experiencias.jsonl"); return 0;
+            case "basedatos": BaseDatos(n > 0 ? n : 100000, args.Length > 2 ? args[2] : "../../Entrenamiento/BaseDatos", args.Length > 3 ? int.Parse(args[3]) : 1); return 0;
             case "tablas": Tablas(n > 0 ? n : 40000); return 0;
             case "probabilista": Probabilista(n > 0 ? n : 60, args.Length > 2 ? int.Parse(args[2]) : 800); return 0;
             case "evaluarprob": EvaluarProbabilista(n > 0 ? n : 20000); return 0;
             case "manas": SimulacionManas.Salud(n > 0 ? n : 4000); return 0;
             default:
                 Console.WriteLine("Uso: pruebas | comparar [partidas] | entrenar [generaciones] [partidasPorGen] | registrar [partidas] [archivo]\n" +
+                                  "     basedatos [partidas] [carpeta] [lote inicial]\n" +
                                   "     tablas [muestrasPorCaso] | probabilista [generaciones] [partidasPorRival] | evaluarprob [partidas]\n" +
                                   "     manas [partidas]");
                 return 1;
@@ -112,6 +116,83 @@ public static class Program
         }
 
         Console.WriteLine("Decisiones registradas: " + registro.LineasEscritas + " en " + archivo);
+    }
+
+    // ---------------------------------------------------------------- base de datos (mus original)
+
+    private const int PartidasPorLote = 5000;
+
+    // Genera muchas partidas de mus original (sin Mañas) entre bots variados y las guarda
+    // comprimidas en lotes: <carpeta>/lote_000001.jsonl.gz, lote_000002... Una linea por
+    // decision con "recompensaMano" y "resultadoPartida" (1 gana su pareja, -1 pierde).
+    // Cada lote usa sus propias semillas, asi que se puede seguir otro dia con [lote inicial]
+    // sin repetir partidas. Los lotes que ya existen se saltan.
+    private static void BaseDatos(int partidas, string carpeta, int loteInicial)
+    {
+        Directory.CreateDirectory(carpeta);
+        bool hayTablas = CargarTablas();
+
+        ParametrosProbabilistaMus prob = hayTablas && File.Exists(ArchivoProbabilista)
+            ? ParametrosProbabilistaMus.Cargar(File.ReadAllText(ArchivoProbabilista)) : null;
+        ParametrosBotMus entrenado = File.Exists(ArchivoReglasEntrenado)
+            ? EntrenadorBotsMus.Cargar(File.ReadAllText(ArchivoReglasEntrenado)) : null;
+
+        // Mezcla de bots (peso, creador). Los fuertes juegan mas; el aleatorio da variedad.
+        List<(int Peso, Func<IBotMus> Crear)> mezcla = new();
+        if (hayTablas) mezcla.Add((35, () => new BotProbabilistaMus("Probabilista", prob ?? new ParametrosProbabilistaMus())));
+        if (entrenado != null) mezcla.Add((20, () => new BotReglasMus("Entrenado", entrenado)));
+        mezcla.Add((10, () => new BotReglasMus("Equilibrado", ParametrosBotMus.Equilibrado())));
+        mezcla.Add((10, () => new BotReglasMus("Agresivo", ParametrosBotMus.Agresivo())));
+        mezcla.Add((10, () => new BotReglasMus("Prudente", ParametrosBotMus.Prudente())));
+        mezcla.Add((10, () => new BotReglasMus("SinSenales", ParametrosBotMus.SinSenales())));
+        mezcla.Add((5, () => new BotAleatorioMus()));
+        int pesoTotal = mezcla.Sum(m => m.Peso);
+
+        int lotes = (partidas + PartidasPorLote - 1) / PartidasPorLote;
+        long decisiones = 0, hechas = 0;
+        Stopwatch reloj = Stopwatch.StartNew();
+        Console.WriteLine($"Mus original: {partidas:N0} partidas en {lotes} lotes de {PartidasPorLote:N0} -> {Path.GetFullPath(carpeta)}");
+        Console.WriteLine("Bots: " + string.Join(", ", mezcla.Select(m => m.Crear().Nombre + " " + (100 * m.Peso / pesoTotal) + "%")));
+
+        Parallel.For(0, lotes, k =>
+        {
+            int lote = loteInicial + k;
+            string archivo = Path.Combine(carpeta, $"lote_{lote:D6}.jsonl.gz");
+            if (File.Exists(archivo))
+                return;
+
+            int enEste = Math.Min(PartidasPorLote, partidas - k * PartidasPorLote);
+            string temporal = archivo + ".tmp";
+
+            using (StreamWriter w = new(new GZipStream(File.Create(temporal), CompressionLevel.Optimal)))
+            using (RegistroExperienciasMus registro = new(w))
+            {
+                SimuladorMus sim = new() { Registro = registro };
+                Random azar = new(lote * 7919);
+
+                for (int i = 0; i < enEste; i++)
+                {
+                    IBotMus[] bots = new IBotMus[4];
+                    for (int j = 0; j < 4; j++)
+                    {
+                        int r = azar.Next(pesoTotal), b = 0;
+                        while (r >= mezcla[b].Peso) r -= mezcla[b++].Peso;
+                        bots[j] = mezcla[b].Crear();
+                    }
+
+                    int id = lote * PartidasPorLote + i;
+                    sim.JugarPartida(bots, id, id);
+                }
+
+                Interlocked.Add(ref decisiones, registro.LineasEscritas);
+            }
+
+            File.Move(temporal, archivo, true);
+            long total = Interlocked.Add(ref hechas, enEste);
+            Console.WriteLine($"  lote {lote} listo ({total:N0}/{partidas:N0} partidas, {reloj.Elapsed.TotalMinutes:0.0} min)");
+        });
+
+        Console.WriteLine($"Hecho: {decisiones:N0} decisiones nuevas en {reloj.Elapsed.TotalMinutes:0.0} min");
     }
 
     // ---------------------------------------------------------------- bot probabilista
