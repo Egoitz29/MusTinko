@@ -372,6 +372,9 @@ public partial class VistaMesaOnlineMus
         }, 26);
 
         txtNombreFalta = Letra(p, 0, 870, 1110, 44, "<color=#FFD24D>Ponte un nombre en tu PERFIL para que te reconozcan.</color>", 24, Crema);
+        // Credito obligatorio de la baraja (CC BY-SA 3.0): ver Assets/Resources/Baraja/LICENCIA_BARAJA.txt
+        Letra(p, 0, 946, 1560, 34, "Cartas basadas en la baraja libre de Basquetteur y Germarquezm (Wikimedia Commons), CC BY-SA 3.0",
+            18, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
 
         RectTransform col = Caja("Amigos", p, 1130, 132, 430, 716, "panel_madera_oscura");
         Letra(col, 26, 18, 380, 54, "Amigos", 46, Oro, true);

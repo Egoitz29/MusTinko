@@ -2,7 +2,7 @@ using UnityEngine;
 
 public static class BarajaSpritesMus
 {
-    public const string RutaPorDefecto = "Baraja/Cartas_Tinko";
+    public const string RutaPorDefecto = "Baraja/Cartas_Clasica";
 
     private static Sprite[] sprites;
     private static string rutaCargada;

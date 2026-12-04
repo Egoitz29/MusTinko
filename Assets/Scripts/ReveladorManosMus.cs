@@ -13,7 +13,7 @@ public class ReveladorManosMus : MonoBehaviour
 
     [Header("Dibujos de las cartas")]
     [SerializeField] private bool usarDibujosDeCartas = true;
-    [SerializeField] private string rutaBaraja = "Baraja/Cartas_Tinko";
+    [SerializeField] private string rutaBaraja = "Baraja/Cartas_Clasica";
     [SerializeField] private float altoDibujo = 0.23f;
 
     [Header("Distribucion")]

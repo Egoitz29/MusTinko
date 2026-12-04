@@ -17,8 +17,8 @@ public class DibujoCartaAutomaticoMus : MonoBehaviour
 
     // El PNG Cartas_Tatú.png debe estar en Assets/Resources/Baraja/.
     // Ya debe estar cortado en 40 sprites (Multiple, 10 x 4).
-    [Header("Baraja en Resources (Cartas_Tinko = nueva, Cartas_Tatú = antigua)")]
-    [SerializeField] private string rutaBaraja = "Baraja/Cartas_Tinko";
+    [Header("Baraja en Resources (Cartas_Clasica = la de ahora, Cartas_Tinko = la anterior)")]
+    [SerializeField] private string rutaBaraja = "Baraja/Cartas_Clasica";
 
     private readonly Sprite[] spritesPorIndice = new Sprite[40];
     private SpriteRenderer dibujo;

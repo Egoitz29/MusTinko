@@ -1,0 +1,17 @@
+BARAJA CLASICA (Cartas_Clasica.png)
+
+Basada en la "Baraja española completa" de Basquetteur y en el SVG
+"Baraja española" de Germarquezm, de Wikimedia Commons:
+  https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png
+  https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola.svg
+
+Licencia: Creative Commons Reconocimiento-CompartirIgual 3.0 (CC BY-SA 3.0)
+  https://creativecommons.org/licenses/by-sa/3.0/deed.es
+
+Cambios hechos para MusTinko:
+  - Monedas de oros con emblema nuevo (estrella) en vez de la cabeza de GNU.
+  - As de oros nuevo ("MUS TINKO").
+  - Ampliada y recortada en un atlas de 4 palos x 10 cartas.
+
+Esta imagen (y lo que se haga a partir de ella) se distribuye con la misma
+licencia CC BY-SA 3.0. El resto del juego no queda afectado.

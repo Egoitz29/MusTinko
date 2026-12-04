@@ -4002,7 +4002,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DibujoCartaAutomaticoMus
   reparto: {fileID: 183859015}
   posicionCarta: 0
-  rutaBaraja: Baraja/Cartas_Tinko
+  rutaBaraja: Baraja/Cartas_Clasica
 --- !u!1 &380029710 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: b0c05464b74782241bd9e70f65972e36, type: 3}
@@ -5419,7 +5419,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DibujoCartaAutomaticoMus
   reparto: {fileID: 183859015}
   posicionCarta: 1
-  rutaBaraja: Baraja/Cartas_Tinko
+  rutaBaraja: Baraja/Cartas_Clasica
 --- !u!4 &509524533 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3384120873313571362, guid: 4ed05edb129838941ae16cdfd06d5143, type: 3}
@@ -6106,7 +6106,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DibujoCartaAutomaticoMus
   reparto: {fileID: 183859015}
   posicionCarta: 3
-  rutaBaraja: Baraja/Cartas_Tinko
+  rutaBaraja: Baraja/Cartas_Clasica
 --- !u!212 &591214349
 SpriteRenderer:
   serializedVersion: 2
@@ -25780,7 +25780,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DibujoCartaAutomaticoMus
   reparto: {fileID: 183859015}
   posicionCarta: 2
-  rutaBaraja: Baraja/Cartas_Tinko
+  rutaBaraja: Baraja/Cartas_Clasica
 --- !u!212 &2082566930
 SpriteRenderer:
   serializedVersion: 2
@@ -26660,7 +26660,7 @@ MonoBehaviour:
   reparto: {fileID: 183859015}
   alturaCartas: 0.865
   usarDibujosDeCartas: 1
-  rutaBaraja: Baraja/Cartas_Tinko
+  rutaBaraja: Baraja/Cartas_Clasica
   altoDibujo: 0.23
   distanciaFilas: 0.43
   distanciaLaterales: 0.74
