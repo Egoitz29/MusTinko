@@ -8,6 +8,10 @@ public static class TablaTanteoMus
         public int Ganador = -1;   // -1 nadie, 0 nosotros, 1 ellos (quien gana el lance con las cartas)
         public readonly List<string> Nosotros = new();
         public readonly List<string> Ellos = new();
+        // Tantos de cada pareja en este lance que se suman ahora, al acabar la mano
+        // (los "no quiero" y el pedrete ya se sumaron en el momento: no entran aqui).
+        public int PuntosNosotros;
+        public int PuntosEllos;
     }
 
     public class Tabla
@@ -95,6 +99,12 @@ public static class TablaTanteoMus
 
             if (c.Tipo == TipoConceptoMus.Ordago)
                 tabla.Ordago = texto;
+
+            if (!c.CobradoAlMomento)
+            {
+                if (nuestro) fila.PuntosNosotros += c.Tantos;
+                else fila.PuntosEllos += c.Tantos;
+            }
 
             if (nuestro)
             {

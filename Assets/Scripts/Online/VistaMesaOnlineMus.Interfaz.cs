@@ -1004,6 +1004,148 @@ public partial class VistaMesaOnlineMus
         hoja.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
         Transform h = hoja.transform;
 
+        // Por defecto, el resumen (cartas grandes y una tabla pequena con los tantos).
+        // Con el boton de arriba a la derecha se cambia a la explicacion de cada tanto (se recuerda).
+        if (TanteoDetallado)
+            ConstruirTanteoDetallado(h);
+        else
+            ConstruirTanteoResumen(h);
+
+        Button cambiar = Boton(h, "gris", TanteoDetallado ? "VER RESUMEN" : "VER DETALLE", new Vector2(230, 60), () =>
+        {
+            TanteoDetallado = !TanteoDetallado;
+            ConstruirContenidoTanteo();
+        }, 24);
+        Rect(cambiar.gameObject, h, new Vector2(1f, 1f), new Vector2(-30, -24), new Vector2(230, 60));
+
+        CrearBotonesTanteo(h);
+    }
+
+    private const string ClaveTanteoDetallado = "MusTinko_TanteoDetallado";
+
+    private static bool TanteoDetallado
+    {
+        get
+        {
+            try { return PlayerPrefs.GetInt(ClaveTanteoDetallado, 0) == 1; }
+            catch { return false; }
+        }
+        set
+        {
+            try
+            {
+                PlayerPrefs.SetInt(ClaveTanteoDetallado, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    // RESUMEN: las cartas de cada uno bien grandes y, a la derecha, cuantos tantos se lleva cada pareja en cada lance.
+    private void ConstruirTanteoResumen(Transform h)
+    {
+        EstadoPublicoMus e = partida.Estado;
+        int local = Mathf.Max(0, partida.PuestoLocal);
+        int parejaLocal = local % 2;
+        int nuestros = parejaLocal == 0 ? e.Puntos0 : e.Puntos1;
+        int suyos = parejaLocal == 0 ? e.Puntos1 : e.Puntos0;
+        const string Verde = "#2E7D32", Rojo = "#B23A2E";
+
+        Etiqueta(h, new Vector2(0, -18), new Vector2(1100, 72), e.EnCurso ? "TANTEO DE LA MANO" : TextoFase(e, false), 58, true, TextAlignmentOptions.Center, new Vector2(0.5f, 1f));
+
+        // ---------- Izquierda: las cartas (cada pareja en una fila, los dos jugadores uno al lado del otro) ----------
+        int[][] parejas = { new[] { local, (local + 2) % 4 }, new[] { (local + 1) % 4, (local + 3) % 4 } };
+        float y = -104;
+
+        for (int pa = 0; pa < 2; pa++)
+        {
+            bool nuestra = pa == 0;
+            Etiqueta(h, new Vector2(40, y), new Vector2(600, 44), "<color=" + (nuestra ? Verde : Rojo) + ">" + (nuestra ? "NOSOTROS" : "ELLOS") + "</color>",
+                38, true, TextAlignmentOptions.Left, new Vector2(0f, 1f));
+
+            for (int k = 0; k < 2; k++)
+            {
+                int puesto = parejas[pa][k];
+                float x = 40 + k * 560;
+                int[] mano = manosVistas == null ? new[] { -1, -1, -1, -1 } :
+                    new[] { manosVistas[puesto * 4], manosVistas[puesto * 4 + 1], manosVistas[puesto * 4 + 2], manosVistas[puesto * 4 + 3] };
+
+                Etiqueta(h, new Vector2(x, y - 46), new Vector2(530, 38), NombreEnTanteo(puesto, local), 30, false, TextAlignmentOptions.Left, new Vector2(0f, 1f));
+
+                for (int c = 0; c < 4 && mano[0] >= 0; c++)
+                {
+                    GameObject carta = new("Carta", typeof(RectTransform), typeof(Image));
+                    Rect(carta, h, new Vector2(0f, 1f), new Vector2(x + c * 128, y - 88), new Vector2(120, 188));
+                    Image img = carta.GetComponent<Image>();
+                    img.sprite = BarajaSpritesMus.Obtener(CartasMus.Texto(mano[c]));
+                    img.preserveAspect = true;
+                    img.raycastTarget = false;
+                }
+
+                // Una linea corta con lo que lleva (sin explicaciones).
+                if (mano[0] >= 0)
+                {
+                    EvaluadorManoMus.Resultado r = CartasMus.Evaluar(mano);
+                    Etiqueta(h, new Vector2(x, y - 280), new Vector2(530, 32), r.DetallePares + "  ·  " + (r.TieneJuego ? "Juego " : "Punto ") + r.PuntosJuego,
+                        24, false, TextAlignmentOptions.Left, new Vector2(0f, 1f));
+                }
+            }
+
+            y -= 360;
+        }
+
+        // ---------- Derecha: tabla pequena con los tantos de cada pareja por lance ----------
+        const float X = 1190, AnchoLance = 220, Columna = 140;
+        float ancho = AnchoLance + Columna * 2;
+        Etiqueta(h, new Vector2(X + AnchoLance, -110), new Vector2(Columna, 44), "<color=" + Verde + ">NOS.</color>", 32, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+        Etiqueta(h, new Vector2(X + AnchoLance + Columna, -110), new Vector2(Columna, 44), "<color=" + Rojo + ">ELLOS</color>", 32, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+        string[] colores = { "#9A6B00", "#1F5F99", "#A0306E", "#B3541E" };
+        int sumaNos = 0, sumaEllos = 0;
+
+        for (int i = 0; i < tabla.Filas.Length; i++)
+        {
+            TablaTanteoMus.Fila f = tabla.Filas[i];
+            float yf = -162 - i * 74;
+            sumaNos += f.PuntosNosotros;
+            sumaEllos += f.PuntosEllos;
+
+            // Fila tenida del color de quien se lleva tantos en ese lance.
+            int quien = f.PuntosNosotros > f.PuntosEllos ? 0 : f.PuntosEllos > f.PuntosNosotros ? 1 : -1;
+            GameObject fondo = new("Fila", typeof(RectTransform), typeof(Image));
+            Rect(fondo, h, new Vector2(0f, 1f), new Vector2(X - 10, yf + 4), new Vector2(ancho + 20, 68));
+            Image img = fondo.GetComponent<Image>();
+            img.color = quien == 0 ? new Color(0.18f, 0.5f, 0.2f, 0.18f) : quien == 1 ? new Color(0.7f, 0.22f, 0.18f, 0.18f) : new Color(0.3f, 0.2f, 0.1f, 0.07f);
+            img.raycastTarget = false;
+
+            Etiqueta(h, new Vector2(X, yf), new Vector2(AnchoLance, 60), "<color=" + colores[i] + ">" + f.Lance + "</color>", 34, true, TextAlignmentOptions.Left, new Vector2(0f, 1f));
+            Etiqueta(h, new Vector2(X + AnchoLance, yf), new Vector2(Columna, 60), f.PuntosNosotros > 0 ? "+" + f.PuntosNosotros : "-", 38, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+            Etiqueta(h, new Vector2(X + AnchoLance + Columna, yf), new Vector2(Columna, 60), f.PuntosEllos > 0 ? "+" + f.PuntosEllos : "-", 38, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+        }
+
+        // Raya y totales.
+        GameObject raya = new("Raya", typeof(RectTransform), typeof(Image));
+        Rect(raya, h, new Vector2(0f, 1f), new Vector2(X - 10, -462), new Vector2(ancho + 20, 4));
+        Image imgRaya = raya.GetComponent<Image>();
+        imgRaya.color = new Color(0.35f, 0.24f, 0.14f, 0.8f);
+        imgRaya.raycastTarget = false;
+
+        Etiqueta(h, new Vector2(X, -476), new Vector2(AnchoLance, 56), "ESTA MANO", 30, true, TextAlignmentOptions.Left, new Vector2(0f, 1f));
+        Etiqueta(h, new Vector2(X + AnchoLance, -476), new Vector2(Columna, 56), "<color=" + Verde + ">+" + sumaNos + "</color>", 38, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+        Etiqueta(h, new Vector2(X + AnchoLance + Columna, -476), new Vector2(Columna, 56), "<color=" + Rojo + ">+" + sumaEllos + "</color>", 38, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+        Etiqueta(h, new Vector2(X, -540), new Vector2(AnchoLance, 60), "TOTAL", 36, true, TextAlignmentOptions.Left, new Vector2(0f, 1f));
+        Etiqueta(h, new Vector2(X + AnchoLance, -540), new Vector2(Columna, 60), nuestros.ToString(), 44, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+        Etiqueta(h, new Vector2(X + AnchoLance + Columna, -540), new Vector2(Columna, 60), suyos.ToString(), 44, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+        Etiqueta(h, new Vector2(X, -600), new Vector2(ancho, 36), "<size=80%>a " + e.Limite + " tantos</size>", 24, false, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+
+        if (!string.IsNullOrEmpty(tabla.Ordago))
+            Etiqueta(h, new Vector2(X, -640), new Vector2(ancho, 44), "<color=#B23A2E>" + tabla.Ordago + "</color>", 28, true, TextAlignmentOptions.Center, new Vector2(0f, 1f));
+    }
+
+    // DETALLE: lo de antes, con la explicacion de cada tanto.
+    private void ConstruirTanteoDetallado(Transform h)
+    {
         EstadoPublicoMus e = partida.Estado;
         int local = Mathf.Max(0, partida.PuestoLocal);
         int parejaLocal = local % 2;
@@ -1089,8 +1231,12 @@ public partial class VistaMesaOnlineMus
         Etiqueta(h, new Vector2(X, -724), new Vector2(AnchoLance, 56), "TOTAL", 40, true, TextAlignmentOptions.Left, new Vector2(0f, 1f));
         Etiqueta(h, new Vector2(X + AnchoLance, -724), new Vector2(Columna, 56), nuestros + " / " + e.Limite, 40, true, TextAlignmentOptions.Left, new Vector2(0f, 1f));
         Etiqueta(h, new Vector2(X + AnchoLance + Columna, -724), new Vector2(Columna, 56), suyos + " / " + e.Limite, 40, true, TextAlignmentOptions.Left, new Vector2(0f, 1f));
+    }
 
-        // Botones abajo a la derecha (ya no tapan las cartas).
+    // Botones abajo a la derecha (no tapan las cartas).
+    private void CrearBotonesTanteo(Transform h)
+    {
+        const float X = 880;
         GameObject botones = new("Botones", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         Rect(botones, h, new Vector2(0f, 0f), new Vector2(X - 12, 26), new Vector2(812, 96));
         HorizontalLayoutGroup hl = botones.GetComponent<HorizontalLayoutGroup>();
