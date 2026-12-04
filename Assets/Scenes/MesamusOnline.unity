@@ -4003,6 +4003,7 @@ MonoBehaviour:
   reparto: {fileID: 183859015}
   posicionCarta: 0
   rutaBaraja: Baraja/Cartas_Clasica
+  voltearDibujo: 1
 --- !u!1 &380029710 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: b0c05464b74782241bd9e70f65972e36, type: 3}
@@ -5420,6 +5421,7 @@ MonoBehaviour:
   reparto: {fileID: 183859015}
   posicionCarta: 1
   rutaBaraja: Baraja/Cartas_Clasica
+  voltearDibujo: 1
 --- !u!4 &509524533 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3384120873313571362, guid: 4ed05edb129838941ae16cdfd06d5143, type: 3}
@@ -6107,6 +6109,7 @@ MonoBehaviour:
   reparto: {fileID: 183859015}
   posicionCarta: 3
   rutaBaraja: Baraja/Cartas_Clasica
+  voltearDibujo: 1
 --- !u!212 &591214349
 SpriteRenderer:
   serializedVersion: 2
@@ -8520,13 +8523,47 @@ MonoBehaviour:
   usarInterfazNueva: 1
   alturaBocadillos: 0.5
   margenSuperiorBocadillos: 330
+  usarCartasNuevasEnMano: 0
+  despejarVistaCartas: 1
+  brilloCartas: 0.8
+  luzLectura: 0.4
   altoCartaMesa: 0.23
   radioFilasMesa: 0.43
   radioLadosMesa: 0.66
   duracionCaida: 0.35
+  mostrarMinimapa: 1
+  retratosEnVivo: 1
+  encuadreRetrato: 0.8
+  centroRetrato: -0.05
+  focoTurno: 1
+  intensidadFoco: 3
+  anguloFoco: 42
+  alturaFoco: 1.5
+  colorFoco: {r: 1, g: 0.85, b: 0.6, a: 1}
+  arcoTiempoMesa: 1
+  radioArco: 0.82
+  grosorArco: 0.05
+  cartelMano: 1
   rutaComplementos: Modelos/Complementos_Tinko
   cambiarPersonajesDeSilla: 1
+  escalaPersonajes: 0.88
+  alejarCamara: 0.35
+  subirCamara: 0.1
   distanciaProbador: 1.25
+  miradaLibre: 1
+  gradosPorPantalla: 120
+  giroMaximoMirada: 75
+  gradosIman: 22
+  inclinacionCartasMirada: 55
+  suavidadMirada: 10
+  zoomMiradaFija: 0.8
+  segundosParaZoom: 0.7
+  usarVisionPeriferica: 0
+  desenfoqueEnMovil: 1
+  aperturaDesenfoque: 2.2
+  focalDesenfoque: 70
+  oscurecerBordes: 0.38
+  tamanoOjos: 0.8
   partida: {fileID: 0}
   usarMesaLocalExistente: 1
   reparto: {fileID: 0}
@@ -11786,7 +11823,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &997784769
 Transform:
   m_ObjectHideFlags: 0
@@ -12031,7 +12068,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1022928663
 Transform:
   m_ObjectHideFlags: 0
@@ -20483,7 +20520,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1686653657
 Transform:
   m_ObjectHideFlags: 0
@@ -20958,7 +20995,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1761386023
 Transform:
   m_ObjectHideFlags: 0
@@ -25781,6 +25818,7 @@ MonoBehaviour:
   reparto: {fileID: 183859015}
   posicionCarta: 2
   rutaBaraja: Baraja/Cartas_Clasica
+  voltearDibujo: 1
 --- !u!212 &2082566930
 SpriteRenderer:
   serializedVersion: 2
@@ -26355,11 +26393,17 @@ MonoBehaviour:
   esperaFinMano: 4
   siguienteManoManual: 1
   parametrosBotEntrenado: {fileID: 0}
+  usarBotProbabilista: 1
+  usarBotAprendido: 1
   mostrarPanelPrueba: 0
   mostrarHistorial: 1
   registrarDecisiones: 1
   entradasMesa: 0000000032000000c8000000e8030000
   ritmoBotsDemo: 1.6
+  volverASalaSolo: 90
+  segundosParaResponder: 25
+  margenAnimaciones: 3
+  mostrarRelojBots: 0
   senasConMirada: 1
 --- !u!114 &2119811603
 MonoBehaviour:
