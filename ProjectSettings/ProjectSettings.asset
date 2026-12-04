@@ -173,7 +173,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.mustinko.juego
     Standalone: com.Unity-Technologies.com.unity.template.urp-blank
-    iPhone: com.Unity-Technologies.com.unity.template.urp-blank
+    iPhone: com.mustinko.juego
   buildNumber:
     Standalone: 0
     VisionOS: 0

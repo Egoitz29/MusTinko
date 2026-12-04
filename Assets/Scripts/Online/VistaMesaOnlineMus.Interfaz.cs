@@ -75,7 +75,8 @@ public partial class VistaMesaOnlineMus
         escala.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         escala.referenceResolution = Application.isMobilePlatform ? new Vector2(1920, 1080) : new Vector2(2560, 1440);
         escala.matchWidthOrHeight = 0.5f;
-        raizUI = go.GetComponent<RectTransform>();
+        // Todo el interfaz va dentro de la zona segura (notch del iPhone, esquinas redondeadas...).
+        raizUI = ZonaSeguraMus.Crear(lienzoUI);
 
         OcultarBotonesDeLaEscena();
         CrearHud();

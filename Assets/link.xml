@@ -1,0 +1,5 @@
+<!-- En iOS (IL2CPP) Unity quita el codigo que cree que no se usa. El juego lee algunos campos de
+     sus propios scripts por reflexion (cartas de la mano, revelador...), asi que se conservan enteros. -->
+<linker>
+  <assembly fullname="Assembly-CSharp" preserve="all"/>
+</linker>

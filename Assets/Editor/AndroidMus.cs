@@ -98,7 +98,7 @@ public static class AndroidMus
 
     private static void CambiarSimbolo(bool activar)
     {
-        foreach (NamedBuildTarget destino in new[] { NamedBuildTarget.Standalone, NamedBuildTarget.Android })
+        foreach (NamedBuildTarget destino in new[] { NamedBuildTarget.Standalone, NamedBuildTarget.Android, NamedBuildTarget.iOS })
         {
             string actuales = PlayerSettings.GetScriptingDefineSymbols(destino);
             System.Collections.Generic.List<string> lista = new(actuales.Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries));
