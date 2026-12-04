@@ -834,11 +834,12 @@ public partial class VistaMesaOnlineMus
             d.Sillas[p] = img;
             d.Botones[p] = b;
 
-            float hueco = p % 2 == 0 ? silla * 0.5f + 50f : silla * 0.5f + 140f;
+            // Etiqueta con el nombre: encima/debajo de las sillas de arriba y abajo, al lado de las de los lados.
+            float hueco = p % 2 == 0 ? silla * 0.5f + 46f : silla * 0.5f + 130f;
             GameObject et = new("Etiqueta_" + p, typeof(RectTransform));
-            RectTransform re = Rect(et, padre, ancla, centro + direccion[p] * (distancia + hueco), new Vector2(260, 90));
+            RectTransform re = Rect(et, padre, ancla, centro + direccion[p] * (distancia + hueco), new Vector2(240, 86));
             re.pivot = new Vector2(0.5f, 0.5f);
-            d.Etiquetas[p] = Texto(et.transform, "", 36, Crema, true);
+            d.Etiquetas[p] = Texto(et.transform, "", 30, Crema, true);
         }
 
         return d;
@@ -870,33 +871,39 @@ public partial class VistaMesaOnlineMus
         Estirar(rf, 0);
         fondoSalaUI.GetComponent<Image>().color = FondoMenus;
 
-        panelSalaUI = Panel("Sala", raizUI, "panel_madera", new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(1060, 1000));
+        // Panel de 1100 x 1000 (cabe en 1920 x 1080). De arriba a abajo, sin que nada se pise:
+        //   20-78    SALIR (izquierda) · titulo (centro) · MODO (derecha)
+        //   88-126   instruccion y nombre/codigo de la sala
+        //   132-196  MESA: GRATIS / 50 / 200 / 1.000      202-254  info de la mesa (entrada, premio, saldo)
+        //   296-794  dibujo de la mesa con las 4 sillas y sus nombres
+        //   802-850  quien falta / sin silla             898-978  TAQUILLA · INVITAR · EMPEZAR PARTIDA
+        panelSalaUI = Panel("Sala", raizUI, "panel_madera", new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(1100, 1000));
         panelSalaUI.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 0.5f);
 
         GameObject titulo = new("Titulo", typeof(RectTransform));
-        Rect(titulo, panelSalaUI.transform, new Vector2(0.5f, 1f), new Vector2(0, -14), new Vector2(1000, 80));
-        Texto(titulo.transform, "SALA: ELIGE TU SILLA", 60, Oro, true);
+        Rect(titulo, panelSalaUI.transform, new Vector2(0.5f, 1f), new Vector2(0, -18), new Vector2(440, 62));
+        Texto(titulo.transform, "ELIGE TU SILLA", 50, Oro, true);
 
         GameObject info = new("Info", typeof(RectTransform));
-        Rect(info, panelSalaUI.transform, new Vector2(0.5f, 1f), new Vector2(0, -94), new Vector2(1000, 44));
-        txtSalaUI = Texto(info.transform, "", 26, Crema);
+        Rect(info, panelSalaUI.transform, new Vector2(0.5f, 1f), new Vector2(0, -88), new Vector2(1040, 38));
+        txtSalaUI = Texto(info.transform, "", 24, Crema);
 
-        CrearSelectorMesa(panelSalaUI.transform, -146);
-        diagramaSala = CrearDiagrama(panelSalaUI.transform, new Vector2(0.5f, 1f), new Vector2(0, -566), 230, puesto => partida.ElegirSitio(puesto));
+        CrearSelectorMesa(panelSalaUI.transform, -132);
+        diagramaSala = CrearDiagrama(panelSalaUI.transform, new Vector2(0.5f, 1f), new Vector2(0, -545), 190, puesto => partida.ElegirSitio(puesto));
 
         GameObject sinSitio = new("SinSitio", typeof(RectTransform));
-        Rect(sinSitio, panelSalaUI.transform, new Vector2(0.5f, 0f), new Vector2(0, 108), new Vector2(1000, 46));
-        txtSinSitioUI = Texto(sinSitio.transform, "", 25, Crema);
+        Rect(sinSitio, panelSalaUI.transform, new Vector2(0.5f, 0f), new Vector2(0, 150), new Vector2(1040, 48));
+        txtSinSitioUI = Texto(sinSitio.transform, "", 24, Crema);
 
-        Button taquillaSala = Boton(panelSalaUI.transform, "morado", "TAQUILLA", new Vector2(260, 80), AbrirTaquilla, 32);
-        Rect(taquillaSala.gameObject, panelSalaUI.transform, new Vector2(0.5f, 0f), new Vector2(-260, 22), new Vector2(260, 80));
+        Button taquillaSala = Boton(panelSalaUI.transform, "morado", "TAQUILLA", new Vector2(240, 80), AbrirTaquilla, 30);
+        Rect(taquillaSala.gameObject, panelSalaUI.transform, new Vector2(0.5f, 0f), new Vector2(-320, 22), new Vector2(240, 80));
 
-        botonEmpezarSala = Boton(panelSalaUI.transform, "verde", "EMPEZAR PARTIDA", new Vector2(420, 80), () => partida.EmpezarPartidaServidor(), 34);
-        Rect(botonEmpezarSala.gameObject, panelSalaUI.transform, new Vector2(0.5f, 0f), new Vector2(150, 22), new Vector2(420, 80));
+        botonEmpezarSala = Boton(panelSalaUI.transform, "verde", "EMPEZAR PARTIDA", new Vector2(400, 80), () => partida.EmpezarPartidaServidor(), 32);
+        Rect(botonEmpezarSala.gameObject, panelSalaUI.transform, new Vector2(0.5f, 0f), new Vector2(220, 22), new Vector2(400, 80));
 
         // Salir de la sala (vuelve al menu). Si eres el que la creo, la sala se cierra para todos.
         Button salir = Boton(panelSalaUI.transform, "rojo", "SALIR", new Vector2(150, 58), SalirDeLaSala, 26);
-        Rect(salir.gameObject, panelSalaUI.transform, new Vector2(0f, 1f), new Vector2(22, -22), new Vector2(150, 58));
+        Rect(salir.gameObject, panelSalaUI.transform, new Vector2(0f, 1f), new Vector2(22, -20), new Vector2(150, 58));
     }
 
     private void ActualizarSala(bool enMesa, bool empezada)

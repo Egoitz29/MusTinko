@@ -52,16 +52,19 @@ public partial class VistaMesaOnlineMus
 
     private void CrearInvitarSala()
     {
-        botonInvitarSala = Boton(panelSalaUI.transform, "morado", "INVITAR", new Vector2(190, 58), () =>
+        // Abajo, entre TAQUILLA y EMPEZAR (arriba a la derecha esta el boton del modo).
+        botonInvitarSala = Boton(panelSalaUI.transform, "azul", "INVITAR", new Vector2(200, 80), () =>
         {
             panelInvitarSala.SetActive(!panelInvitarSala.activeSelf);
+            panelInvitarSala.transform.SetAsLastSibling();
 #if !MUS_TINKO_SIN_INTERNET
             _ = SocialMus.Instancia.PrepararAmigos();
 #endif
-        }, 26);
-        Rect(botonInvitarSala.gameObject, panelSalaUI.transform, new Vector2(1f, 1f), new Vector2(-22, -22), new Vector2(190, 58));
+        }, 28);
+        Rect(botonInvitarSala.gameObject, panelSalaUI.transform, new Vector2(0.5f, 0f), new Vector2(-90, 22), new Vector2(200, 80));
 
-        panelInvitarSala = Panel("InvitarAmigos", panelSalaUI.transform, "panel_madera_oscura", new Vector2(1f, 1f), new Vector2(-22, -92), new Vector2(540, 650));
+        // La lista de amigos sale en el centro, por encima de todo lo de la sala.
+        panelInvitarSala = Panel("InvitarAmigos", panelSalaUI.transform, "panel_madera_oscura", new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(540, 650));
         Letra(panelInvitarSala.transform, 26, 18, 420, 54, "Invitar amigos", 44, Oro, true);
         BotonEn(panelInvitarSala.transform, 540 - 26 - 60, 18, 60, 56, "rojo", "X", () => panelInvitarSala.SetActive(false), 26);
         filasInvitar = new FilaAmigo[5];

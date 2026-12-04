@@ -91,12 +91,12 @@ public partial class VistaMesaOnlineMus
         panelManasMesaUI.SetActive(false);
 
         // ---- Interruptor en la sala (solo el host lo puede tocar) ----
-        botonModoSala = Boton(panelSalaUI.transform, "gris", "", new Vector2(330, 58), () =>
+        botonModoSala = Boton(panelSalaUI.transform, "gris", "", new Vector2(300, 58), () =>
         {
             if (partida.IsServer)
                 partida.ConfigurarManas(!partida.ModoManasSala);
-        }, 24);
-        Rect(botonModoSala.gameObject, panelSalaUI.transform, new Vector2(1f, 1f), new Vector2(-22, -22), new Vector2(330, 58));
+        }, 22);
+        Rect(botonModoSala.gameObject, panelSalaUI.transform, new Vector2(1f, 1f), new Vector2(-22, -20), new Vector2(300, 58));
     }
 
     // El menu pide el modo; se aplica en cuanto la sala existe y somos el host.
