@@ -96,6 +96,9 @@ public partial class VistaMesaOnlineMus
         if (panelTaquilla != null)
             panelTaquilla.SetActive(false);
 
+        if (fondoTaquilla != null)
+            fondoTaquilla.SetActive(false);
+
         creadorDeBienvenida = deBienvenida;
         creadorAbierto = true;
         // Se usa el mismo modo que la taquilla: camara de probador y menu escondido.

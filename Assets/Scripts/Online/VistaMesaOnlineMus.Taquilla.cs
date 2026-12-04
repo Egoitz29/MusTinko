@@ -7,11 +7,12 @@ using UnityEngine.UI;
 // Con la taquilla abierta la camara se pone delante de TU personaje (probador): lo que tocas, te lo pruebas.
 public partial class VistaMesaOnlineMus
 {
-    private GameObject panelTaquilla;
+    private GameObject panelTaquilla, fondoTaquilla;
     private Transform rejillaTaquilla;
     private TextMeshProUGUI txtSaldoTaquilla, txtMensajeTaquilla;
     private readonly Dictionary<CategoriaTaquilla, Button> pestanasTaquilla = new();
-    private CategoriaTaquilla categoriaTaquilla = CategoriaTaquilla.Traje;
+    // De momento la taquilla no vende trajes: empieza en EXTRAS.
+    private CategoriaTaquilla categoriaTaquilla = CategoriaTaquilla.Complemento;
     private bool taquillaAbierta;
     private int saldoTaquillaMostrado = -1;
 
@@ -24,6 +25,8 @@ public partial class VistaMesaOnlineMus
             CrearTaquilla();
 
         taquillaAbierta = true;
+        fondoTaquilla.SetActive(true);
+        fondoTaquilla.transform.SetAsLastSibling();
         panelTaquilla.SetActive(true);
         panelTaquilla.transform.SetAsLastSibling();
         MostrarCategoria(categoriaTaquilla);
@@ -37,10 +40,21 @@ public partial class VistaMesaOnlineMus
 
         if (panelTaquilla != null)
             panelTaquilla.SetActive(false);
+
+        if (fondoTaquilla != null)
+            fondoTaquilla.SetActive(false);
     }
 
     private void CrearTaquilla()
     {
+        // Fondo liso a pantalla completa, como en los menus: no se ve la taberna detras.
+        fondoTaquilla = new GameObject("FondoTaquilla", typeof(RectTransform), typeof(Image));
+        RectTransform rf = fondoTaquilla.GetComponent<RectTransform>();
+        rf.SetParent(raizUI, false);
+        Estirar(rf, 0);
+        fondoTaquilla.GetComponent<Image>().color = FondoMenus;
+        fondoTaquilla.SetActive(false);
+
         panelTaquilla = Panel("Taquilla", raizUI, "panel_madera", new Vector2(0f, 0.5f), new Vector2(30, 0), new Vector2(1180, 1020));
         panelTaquilla.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
 
@@ -71,7 +85,8 @@ public partial class VistaMesaOnlineMus
             CerrarTaquilla();
             AbrirCreador(false);
         }, 26);
-        AnadirPestana(pestanas.transform, CategoriaTaquilla.Traje, "TRAJES");
+        // TRAJES desactivado de momento (para volver a ponerlo, descomentar esta linea).
+        // AnadirPestana(pestanas.transform, CategoriaTaquilla.Traje, "TRAJES");
         AnadirPestana(pestanas.transform, CategoriaTaquilla.Complemento, "EXTRAS");
         AnadirPestana(pestanas.transform, CategoriaTaquilla.Reverso, "CARTAS");
         AnadirPestana(pestanas.transform, CategoriaTaquilla.ColorNombre, "NOMBRE");
@@ -142,9 +157,9 @@ public partial class VistaMesaOnlineMus
                 CrearTarjeta(a);
 
         if (cat == CategoriaTaquilla.Traje || cat == CategoriaTaquilla.Complemento)
-            MensajeTaquilla("Toca una tarjeta para probartelo: miralo en tu personaje.", false);
+            MensajeTaquilla("Toca una tarjeta para elegirlo.", false);
         else if (cat == CategoriaTaquilla.Reverso)
-            MensajeTaquilla("Es la parte de atras de tus cartas: mira las que tiene en la mano.", false);
+            MensajeTaquilla("Es la parte de atras de tus cartas.", false);
         else
             MensajeTaquilla("Tu nombre sale con este color en la sala y en el chat.", false);
     }
