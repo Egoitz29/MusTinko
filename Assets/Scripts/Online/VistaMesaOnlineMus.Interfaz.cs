@@ -1125,6 +1125,7 @@ public partial class VistaMesaOnlineMus
     private TMP_InputField campoNombreUI;
     private string nombreLocal;
     private bool nombreEnviado;
+    private string idJugadorEnviado = "";
     private int aspectoEnviado = -1;
 
     private string NombreLocal
@@ -1250,8 +1251,21 @@ public partial class VistaMesaOnlineMus
         if (!enMesa)
         {
             nombreEnviado = false;
+            idJugadorEnviado = "";
             return;
         }
+
+#if !MUS_TINKO_SIN_INTERNET
+        // Tu id de jugador (para que los demas te puedan mandar solicitud de amistad desde la mesa).
+        // Los servicios pueden tardar en conectarse: se manda en cuanto este.
+        string idJugador = ServiciosUnityMus.IdJugador;
+
+        if (idJugador.Length > 0 && idJugador != idJugadorEnviado)
+        {
+            idJugadorEnviado = idJugador;
+            partida.EnviarIdJugador(idJugador);
+        }
+#endif
 
         if (nombreEnviado)
         {

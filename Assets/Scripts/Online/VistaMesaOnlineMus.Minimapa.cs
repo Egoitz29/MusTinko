@@ -53,6 +53,7 @@ public partial class VistaMesaOnlineMus
         public RawImage Cara;
         public TextMeshProUGUI Inicial, Nombre;
         public GameObject Mano;
+        public Button Amistad;
         public RenderTexture Textura;
         public bool ConRetrato, Colocado;
         public float Escala = 1f;
@@ -179,6 +180,21 @@ public partial class VistaMesaOnlineMus
         TextMeshProUGUI m = Texto(oro.transform, "M", 28, Tinta, true, TextAlignmentOptions.Center, false);
         m.rectTransform.offsetMin = m.rectTransform.offsetMax = Vector2.zero;
         s.Mano.SetActive(false);
+
+        // "+" para mandar solicitud de amistad a quien no es tu amigo (solo personas, no bots).
+        int puestoAmigo = puesto;
+        GameObject boton = new("Amistad", typeof(RectTransform), typeof(Image), typeof(Button));
+        RectTransform rb = Rect(boton, s.Raiz, new Vector2(0.5f, 0.5f), new Vector2(-TamCaraMapa * 0.4f, TamCaraMapa * 0.4f), new Vector2(42, 42));
+        rb.pivot = new Vector2(0.5f, 0.5f);
+        Image fondoBoton = boton.GetComponent<Image>();
+        fondoBoton.sprite = SpriteUI("circulo", 0);
+        fondoBoton.color = new Color(0.18f, 0.52f, 0.25f);
+        Image interior = Imagen("Interior", rb, "circulo", 34f, new Color(0.3f, 0.72f, 0.38f));
+        TextMeshProUGUI mas = Texto(interior.transform, "+", 34, Color.white, true, TextAlignmentOptions.Center, false);
+        mas.rectTransform.offsetMin = mas.rectTransform.offsetMax = Vector2.zero;
+        s.Amistad = boton.GetComponent<Button>();
+        s.Amistad.onClick.AddListener(() => PedirAmistadEnMesa(puestoAmigo));
+        s.Amistad.gameObject.SetActive(false);
         return s;
     }
 
@@ -288,6 +304,7 @@ public partial class VistaMesaOnlineMus
             Color placa = nuestra ? new Color(0.25f, 0.5f, 0.95f) : new Color(0.9f, 0.3f, 0.22f);
             s.Placa.color = fuera ? placa * 0.6f : placa;
             s.Nombre.text = p == local ? "TÚ" : NombreCorto(p, 10);
+            s.Amistad.gameObject.SetActive(PuedePedirAmistad(p, local, e));
         }
 
         // Flecha hacia el que habla.
@@ -329,6 +346,60 @@ public partial class VistaMesaOnlineMus
             pie = "";
 
         txtPieMapa.text = pie;
+    }
+
+    // ------------------------------------------------------------------ solicitud de amistad desde la mesa
+
+    private readonly HashSet<string> amistadPedidaEnMesa = new();
+    private float siguienteCargaAmigosMesa;
+
+    private bool PuedePedirAmistad(int puesto, int local, EstadoPublicoMus e)
+    {
+#if MUS_TINKO_SIN_INTERNET
+        return false;
+#else
+        if (puesto == local || e.EsBot(puesto) || !ServiciosUnityMus.Listo)
+            return false;
+
+        string id = partida.IdJugadorEnSitio(puesto);
+
+        if (string.IsNullOrEmpty(id) || id == ServiciosUnityMus.IdJugador || amistadPedidaEnMesa.Contains(id))
+            return false;
+
+        SocialMus s = SocialMus.Instancia;
+
+        // Si los amigos aun no se han cargado se piden (y mientras tanto no sale, para no ofrecerlo a un amigo).
+        if (!s.AmigosListos)
+        {
+            if (Time.unscaledTime >= siguienteCargaAmigosMesa)
+            {
+                siguienteCargaAmigosMesa = Time.unscaledTime + 10f;
+                _ = s.PrepararAmigos();
+            }
+
+            return false;
+        }
+
+        return !s.Amigos.Exists(a => a.Id == id) && !s.Enviadas.Exists(a => a.Id == id);
+#endif
+    }
+
+    private void PedirAmistadEnMesa(int puesto)
+    {
+#if !MUS_TINKO_SIN_INTERNET
+        string id = partida.IdJugadorEnSitio(puesto);
+
+        if (string.IsNullOrEmpty(id))
+            return;
+
+        string nombre = ColoresJugadoresMus.Nombre(puesto);
+        amistadPedidaEnMesa.Add(id);
+
+        // Si el ya te la habia mandado, esto la acepta.
+        bool teLaHabiaMandado = SocialMus.Instancia.Solicitudes.Exists(a => a.Id == id);
+        SocialMus.Instancia.AnadirPorId(id, nombre);
+        MostrarAvisoMonedas(teLaHabiaMandado ? "¡Ahora " + nombre + " y tu sois amigos!" : "Solicitud de amistad enviada a " + nombre);
+#endif
     }
 
     private static string NombreCorto(int puesto, int largo)

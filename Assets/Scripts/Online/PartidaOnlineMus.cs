@@ -336,6 +336,35 @@ public class PartidaOnlineMus : NetworkBehaviour
 
     private int AspectoDe(ulong id) => id != SinCliente && aspectosClientes.TryGetValue(id, out int a) ? a : 0;
 
+    // ---------- Id de jugador (servicios de Unity): para mandar solicitud de amistad desde la mesa ----------
+
+    private readonly Dictionary<ulong, string> idsJugadorClientes = new();
+    private readonly string[] idsJugadorVistos = { "", "", "", "" };
+
+    public string IdJugadorEnSitio(int puesto) =>
+        puesto >= 0 && puesto < 4 && sitiosSalaVistos[puesto] != SinCliente ? idsJugadorVistos[puesto] : "";
+
+    public void EnviarIdJugador(string id) => IdJugadorRpc(id ?? "");
+
+    [Rpc(SendTo.Server)]
+    private void IdJugadorRpc(string id, RpcParams parametros = default)
+    {
+        id = (id ?? "").Trim();
+        idsJugadorClientes[parametros.Receive.SenderClientId] = id.Length > 64 ? "" : id;
+        DifundirSala();
+    }
+
+    private string IdJugadorDe(ulong id) => id != SinCliente && idsJugadorClientes.TryGetValue(id, out string s) ? s : "";
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void IdsJugadorRpc(string i0, string i1, string i2, string i3)
+    {
+        idsJugadorVistos[0] = i0;
+        idsJugadorVistos[1] = i1;
+        idsJugadorVistos[2] = i2;
+        idsJugadorVistos[3] = i3;
+    }
+
     public static string LimpiarNombre(string nombre)
     {
         nombre = (nombre ?? "").Trim().Replace("<", "").Replace(">", "").Replace("\n", " ");
@@ -407,6 +436,7 @@ public class PartidaOnlineMus : NetworkBehaviour
         SalaRpc(sitiosSala[0], sitiosSala[1], sitiosSala[2], sitiosSala[3], n[0], n[1], n[2], n[3], string.Join(", ", sinSitio), ApuestasPermitidas ? apuestaSala : 0,
             AspectoDe(sitiosSala[0]), AspectoDe(sitiosSala[1]), AspectoDe(sitiosSala[2]), AspectoDe(sitiosSala[3]),
             pj[0] * 1000 + pj[1] * 100 + pj[2] * 10 + pj[3], modoManas);
+        IdsJugadorRpc(IdJugadorDe(sitiosSala[0]), IdJugadorDe(sitiosSala[1]), IdJugadorDe(sitiosSala[2]), IdJugadorDe(sitiosSala[3]));
     }
 
     private bool EstaConectado(ulong id)
@@ -493,6 +523,7 @@ public class PartidaOnlineMus : NetworkBehaviour
     {
         nombresClientes.Remove(id);
         aspectosClientes.Remove(id);
+        idsJugadorClientes.Remove(id);
 
         for (int p = 0; p < 4; p++)
             if (sitiosSala[p] == id && !PartidaEnCurso)
