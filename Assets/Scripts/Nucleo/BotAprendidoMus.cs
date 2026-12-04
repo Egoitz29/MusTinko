@@ -469,6 +469,7 @@ public class BotAprendidoMus : IBotMus
             return respaldo.Decidir(obs, legales, azar);
 
         List<AccionMus> candidatas = Candidatas(obs, legales);
+        FrenarLocuras(obs, candidatas);
 
         if (candidatas.Count == 0)
             return respaldo.Decidir(obs, legales, azar);
@@ -495,6 +496,35 @@ public class BotAprendidoMus : IBotMus
         }
 
         return mejor;
+    }
+
+    // FRENO DE SENTIDO COMUN: la red aprendio jugando contra otros bots y a veces echa ordagos (o quiere
+    // ordagos y envites grandes) sin llevar casi nada, porque a esos bots les funcionaba. Contra personas
+    // queda fatal, asi que esas jugadas solo se permiten si la mano (con lo que dice el companero) lo vale.
+    // Si los rivales estan a punto de ganar, se arriesga mas.
+    private const float MinimoOrdago = 0.85f, MinimoOrdagoApurado = 0.70f;
+    private const float MinimoQuererOrdago = 0.75f, MinimoQuererOrdagoApurado = 0.60f;
+    private const float MinimoEnviteGrande = 0.62f;
+    private const int EnviteGrande = 6;
+
+    private void FrenarLocuras(ObservacionMus obs, List<AccionMus> c)
+    {
+        if (obs.Fase != FaseMus.Grande && obs.Fase != FaseMus.Chica && obs.Fase != FaseMus.Pares && obs.Fase != FaseMus.JuegoPunto)
+            return;
+
+        float prob = respaldo.FuerzaLance(obs);
+        bool apurado = obs.PuntosRivales >= obs.Limite - 6 && obs.PuntosPropios < obs.PuntosRivales;
+        bool ordagoPendiente = obs.EstadoEnvite == MotorEnvitesMus.EstadoEnvite.OrdagoPendiente;
+        bool hayAlternativa = c.Exists(a => a.Tipo == TipoAccionMus.Pasar || a.Tipo == TipoAccionMus.NoQuiero || a.Tipo == TipoAccionMus.Quiero);
+
+        if (!hayAlternativa)
+            return;
+
+        c.RemoveAll(a =>
+            (a.Tipo == TipoAccionMus.Ordago && prob < (apurado ? MinimoOrdagoApurado : MinimoOrdago)) ||
+            (ordagoPendiente && a.Tipo == TipoAccionMus.Quiero && prob < (apurado ? MinimoQuererOrdagoApurado : MinimoQuererOrdago)) ||
+            (!apurado && (a.Tipo == TipoAccionMus.Envidar || a.Tipo == TipoAccionMus.Reenvidar) && a.Valor >= EnviteGrande &&
+             prob < MinimoEnviteGrande));
     }
 
     private List<AccionMus> Candidatas(ObservacionMus obs, IReadOnlyList<AccionMus> legales)

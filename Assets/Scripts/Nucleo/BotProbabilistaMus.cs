@@ -136,6 +136,9 @@ public class BotProbabilistaMus : IBotMus
         }
     }
 
+    // Probabilidad de que la pareja gane el lance que se esta jugando (la usa el bot aprendido como freno).
+    public float FuerzaLance(ObservacionMus obs) => ConCompanero(obs, ProbabilidadLance(obs, obs.Fase));
+
     // Lo que ha dicho el companero con las senas sube la probabilidad de la pareja.
     private float ConCompanero(ObservacionMus obs, float propia)
     {
