@@ -207,7 +207,6 @@ public class PartidaOnlineMus : NetworkBehaviour
     private bool pausado;
     private int manoConSenalesBots = -1;
     private RegistroExperienciasMus registro;
-    private int idPartida;
     private int numeroMano;
 
     private EstadoPublicoMus estado = EstadoInicial();
@@ -267,6 +266,17 @@ public class PartidaOnlineMus : NetworkBehaviour
             NetworkManager.OnClientDisconnectCallback -= ClienteDesconectado;
         }
 
+        CerrarRegistro();
+    }
+
+    private void OnApplicationPause(bool pausa)
+    {
+        if (pausa)
+            registro?.Guardar();
+    }
+
+    private void OnApplicationQuit()
+    {
         CerrarRegistro();
     }
 
@@ -695,10 +705,9 @@ public class PartidaOnlineMus : NetworkBehaviour
         partida.SenasRequierenMirada = senasConMirada;
         senasPendientesBots.Clear();
         manoConSenalesBots = -1;
-        idPartida++;
         apuestaPartida = ModoDemo ? 0 : apuestaSala;
         codigoPartida = azarBots.Next(1, int.MaxValue);
-        registro?.EmpezarPartida(idPartida);
+        registro?.EmpezarPartida(codigoPartida);
         partida.IniciarPartida();
         numeroMano++;
         momentoAccionBot = Time.time + EsperaBot;
@@ -1047,7 +1056,7 @@ public class PartidaOnlineMus : NetworkBehaviour
         if (partida.PartidaTerminada)
         {
             finPartidaServidor = Time.time;
-            registro?.TerminarPartida(partida.ParejaGanadora);
+            registro?.TerminarPartida(partida.ParejaGanadora, partida);
             Debug.Log("[MUS ONLINE] Fin de partida. Gana la pareja " + (partida.ParejaGanadora == 0 ? "0-2" : "1-3") +
                       ". " + partida.MotivoVictoria);
         }
@@ -1687,7 +1696,7 @@ public class PartidaOnlineMus : NetworkBehaviour
         try
         {
             string ruta = Path.Combine(Application.persistentDataPath, "decisiones_online.jsonl");
-            registro = new RegistroExperienciasMus(new StreamWriter(ruta, true));
+            registro = new RegistroExperienciasMus(new StreamWriter(ruta, true)) { EscribirPorMano = true };
             Debug.Log("[MUS ONLINE] Registrando decisiones en " + ruta);
         }
         catch (Exception e)
@@ -1699,6 +1708,7 @@ public class PartidaOnlineMus : NetworkBehaviour
 
     private void CerrarRegistro()
     {
+        registro?.Abandonar(partida);
         registro?.Dispose();
         registro = null;
     }

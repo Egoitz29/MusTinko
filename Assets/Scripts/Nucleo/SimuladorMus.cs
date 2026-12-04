@@ -318,8 +318,14 @@ public class RegistroExperienciasMus : IDisposable
     private readonly TextWriter salida;
     private readonly List<Decision> partidaActual = new();
     private int idPartida;
+    private bool hayPartida;
 
     public int LineasEscritas { get; private set; }
+
+    // Si es true, cada mano se escribe en cuanto termina (con "resultadoPartida":0) y al acabar
+    // la partida se anade una linea "tipo":"finPartida". Asi no se pierde nada si se cierra
+    // el juego a mitad. Si es false, todo se escribe junto al final de la partida (simulador).
+    public bool EscribirPorMano { get; set; }
 
     public RegistroExperienciasMus(TextWriter salida)
     {
@@ -328,14 +334,20 @@ public class RegistroExperienciasMus : IDisposable
 
     public void EmpezarPartida(int id)
     {
+        if (hayPartida)
+            Abandonar();
+
         idPartida = id;
         partidaActual.Clear();
+        hayPartida = true;
     }
 
     public void RegistrarDecision(ObservacionMus obs, string bot, IReadOnlyList<AccionMus> legales, AccionMus accion, int mano)
     {
         StringBuilder sb = new();
         sb.Append('{');
+        if (EscribirPorMano)
+            Campo(sb, "tipo", "decision");
         Campo(sb, "partida", idPartida);
         Campo(sb, "mano", mano);
         Campo(sb, "jugador", obs.Jugador);
@@ -388,28 +400,112 @@ public class RegistroExperienciasMus : IDisposable
 
             d.RecompensaMano = d.Pareja == 0 ? ganado0 - ganado1 : ganado1 - ganado0;
         }
+
+        if (!EscribirPorMano)
+            return;
+
+        foreach (Decision d in partidaActual)
+            EscribirDecision(d, true, 0);
+
+        partidaActual.Clear();
+        salida?.Flush();
     }
 
-    public void TerminarPartida(int parejaGanadora)
+    public void TerminarPartida(int parejaGanadora) => TerminarPartida(parejaGanadora, null);
+
+    public void TerminarPartida(int parejaGanadora, PartidaMus partida)
+    {
+        if (!hayPartida)
+            return;
+
+        if (EscribirPorMano)
+        {
+            foreach (Decision d in partidaActual)
+                EscribirDecision(d, false, 0);
+
+            EscribirFinPartida(true, parejaGanadora, partida);
+        }
+        else
+        {
+            foreach (Decision d in partidaActual)
+                EscribirDecision(d, true, parejaGanadora < 0 ? 0 : d.Pareja == parejaGanadora ? 1 : -1);
+        }
+
+        partidaActual.Clear();
+        hayPartida = false;
+        salida?.Flush();
+    }
+
+    // Guarda lo que haya pendiente de una partida que no ha llegado al final.
+    public void Abandonar(PartidaMus partida = null)
+    {
+        if (!hayPartida)
+            return;
+
+        if (EscribirPorMano)
+        {
+            foreach (Decision d in partidaActual)
+                EscribirDecision(d, false, 0);
+
+            EscribirFinPartida(false, -1, partida);
+        }
+        else
+        {
+            foreach (Decision d in partidaActual)
+                EscribirDecision(d, true, 0);
+        }
+
+        partidaActual.Clear();
+        hayPartida = false;
+        salida?.Flush();
+    }
+
+    public void Guardar() => salida?.Flush();
+
+    private void EscribirDecision(Decision d, bool manoTerminada, int resultadoPartida)
     {
         if (salida == null)
             return;
 
-        foreach (Decision d in partidaActual)
+        StringBuilder sb = new(d.Json.ToString());
+        Campo(sb, "recompensaMano", d.RecompensaMano);
+        if (EscribirPorMano)
+            Campo(sb, "manoTerminada", manoTerminada);
+        sb.Append("\"resultadoPartida\":").Append(resultadoPartida).Append('}');
+        salida.WriteLine(sb.ToString());
+        LineasEscritas++;
+    }
+
+    private void EscribirFinPartida(bool terminada, int parejaGanadora, PartidaMus partida)
+    {
+        if (salida == null)
+            return;
+
+        StringBuilder sb = new();
+        sb.Append('{');
+        Campo(sb, "tipo", "finPartida");
+        Campo(sb, "partida", idPartida);
+        Campo(sb, "fecha", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+        Campo(sb, "terminada", terminada);
+        Campo(sb, "parejaGanadora", parejaGanadora);
+
+        if (partida != null)
         {
-            StringBuilder sb = d.Json;
-            Campo(sb, "recompensaMano", d.RecompensaMano);
-            int gano = parejaGanadora < 0 ? 0 : d.Pareja == parejaGanadora ? 1 : -1;
-            sb.Append("\"resultadoPartida\":").Append(gano).Append('}');
-            salida.WriteLine(sb.ToString());
-            LineasEscritas++;
+            Campo(sb, "manosJugadas", partida.ManosJugadas);
+            Campo(sb, "puntosPareja0", partida.Puntos(0));
+            Campo(sb, "puntosPareja1", partida.Puntos(1));
+            Campo(sb, "motivo", partida.MotivoVictoria ?? "");
         }
 
-        partidaActual.Clear();
+        sb.Length--;
+        sb.Append('}');
+        salida.WriteLine(sb.ToString());
+        LineasEscritas++;
     }
 
     public void Dispose()
     {
+        Abandonar();
         salida?.Flush();
         salida?.Dispose();
     }
