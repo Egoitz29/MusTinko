@@ -136,6 +136,8 @@ public class BotProbabilistaMus : IBotMus
         }
     }
 
+    private const float TopeQuererDos = 0.62f;
+
     // Probabilidad de que la pareja gane el lance que se esta jugando (la usa el bot aprendido como freno).
     public float FuerzaLance(ObservacionMus obs) => ConCompanero(obs, ProbabilidadLance(obs, obs.Fase));
 
@@ -203,6 +205,12 @@ public class BotProbabilistaMus : IBotMus
         // Cuanto mas hay en juego, mas seguro hay que estar para querer.
         int tantos = Math.Max(2, obs.TantosApostados);
         float exigencia = p.Querer + p.ExigenciaPorTanto * 0.12f * (float)Math.Log(tantos / 2.0, 2) - urgencia;
+
+        // Tope para el envite de 2: exigia un 75 % y se rajaba casi siempre, asi que un farolero que envida 2
+        // siempre le ganaba. Con 2 tantos rajarse regala 1 y querer arriesga 2: no hace falta tanta mano.
+        // (No se baja mas porque cuando un rival honrado envida suele llevar algo; 0.62 es el equilibrio medido.)
+        if (tantos <= 2)
+            exigencia = Math.Min(exigencia, TopeQuererDos);
 
         if (prob >= p.Ordago - urgencia && Contiene(legales, TipoAccionMus.Ordago))
             return AccionMus.Ordago;

@@ -28,12 +28,13 @@ public static class Program
             case "probabilista": Probabilista(n > 0 ? n : 60, args.Length > 2 ? int.Parse(args[2]) : 800); return 0;
             case "evaluarprob": EvaluarProbabilista(n > 0 ? n : 20000); return 0;
             case "manas": SimulacionManas.Salud(n > 0 ? n : 4000); return 0;
+            case "trampas": Trampas(n > 0 ? n : 2000); return 0;
             default:
                 Console.WriteLine("Uso: pruebas | comparar [partidas] | entrenar [generaciones] [partidasPorGen] | registrar [partidas] [archivo]\n" +
                                   "     basedatos [partidas] [carpeta] [lote inicial]\n" +
                                   "     aprender [epocas] [maxEjemplos] [neuronas] [partidasEvaluacion] | evaluaraprendido [partidas]\n" +
                                   "     tablas [muestrasPorCaso] | probabilista [generaciones] [partidasPorRival] | evaluarprob [partidas]\n" +
-                                  "     manas [partidas]");
+                                  "     manas [partidas] | trampas [partidas]");
                 return 1;
         }
     }
@@ -150,6 +151,42 @@ public static class Program
         r.Add(() => new BotReglasMus("Agresivo", ParametrosBotMus.Agresivo()));
         r.Add(() => new BotReglasMus("Prudente", ParametrosBotMus.Prudente()));
         return r.ToArray();
+    }
+
+    // Enfrenta los bots de verdad (como juegan en Unity) a los bots trampa: un buen bot les gana a todos.
+    private static void Trampas(int partidas)
+    {
+        if (!CargarTablas())
+        {
+            Console.WriteLine("Faltan las tablas de probabilidad: ejecuta primero  tablas");
+            return;
+        }
+
+        ParametrosProbabilistaMus prob = CargarProbabilista();
+        RedMus red = CargarAprendido();
+        List<(string Nombre, Func<IBotMus> Crear)> buenos = new() { ("Probabilista", () => new BotProbabilistaMus("Probabilista", prob)) };
+
+        if (red != null)
+            buenos.Insert(0, ("Aprendido", () => new BotAprendidoMus("Aprendido", red, prob)));
+
+        TrucoTrampaMus[] trucos = (TrucoTrampaMus[])Enum.GetValues(typeof(TrucoTrampaMus));
+
+        foreach ((string nombre, Func<IBotMus> crear) in buenos)
+        {
+            Console.WriteLine();
+            Console.WriteLine($"== {nombre} contra los bots trampa ({partidas} partidas cada uno) ==");
+            ComparacionBotsMus[] r = new ComparacionBotsMus[trucos.Length];
+            Parallel.For(0, trucos.Length, i =>
+            {
+                TrucoTrampaMus t = trucos[i];
+                r[i] = ComparacionBotsMus.Comparar(crear, () => new BotTrampaMus(t, prob), partidas, 777 + i * 1000003);
+            });
+
+            foreach (ComparacionBotsMus c in r)
+                Console.WriteLine(c);
+
+            Console.WriteLine($"Peor resultado: {r.Min(c => c.TasaA) * 100:0.0}%  |  media: {r.Average(c => c.TasaA) * 100:0.0}%");
+        }
     }
 
     private const string ArchivoAnterior = "../../Entrenamiento/BotAprendidoMus_anterior.txt";

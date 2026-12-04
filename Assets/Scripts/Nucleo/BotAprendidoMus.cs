@@ -499,13 +499,14 @@ public class BotAprendidoMus : IBotMus
     }
 
     // FRENO DE SENTIDO COMUN: la red aprendio jugando contra otros bots y a veces echa ordagos (o quiere
-    // ordagos y envites grandes) sin llevar casi nada, porque a esos bots les funcionaba. Contra personas
+    // ordagos y envites enormes) sin llevar casi nada, porque a esos bots les funcionaba. Contra personas
     // queda fatal, asi que esas jugadas solo se permiten si la mano (con lo que dice el companero) lo vale.
     // Si los rivales estan a punto de ganar, se arriesga mas.
     private const float MinimoOrdago = 0.85f, MinimoOrdagoApurado = 0.70f;
     private const float MinimoQuererOrdago = 0.75f, MinimoQuererOrdagoApurado = 0.60f;
     private const float MinimoEnviteGrande = 0.62f;
     private const int EnviteGrande = 6;
+    private const int EnviteEnorme = 10;   // querer 10 tantos o mas es casi como querer un ordago
 
     private void FrenarLocuras(ObservacionMus obs, List<AccionMus> c)
     {
@@ -522,7 +523,8 @@ public class BotAprendidoMus : IBotMus
 
         c.RemoveAll(a =>
             (a.Tipo == TipoAccionMus.Ordago && prob < (apurado ? MinimoOrdagoApurado : MinimoOrdago)) ||
-            (ordagoPendiente && a.Tipo == TipoAccionMus.Quiero && prob < (apurado ? MinimoQuererOrdagoApurado : MinimoQuererOrdago)) ||
+            ((ordagoPendiente || obs.TantosApostados >= EnviteEnorme) && a.Tipo == TipoAccionMus.Quiero &&
+             prob < (apurado ? MinimoQuererOrdagoApurado : MinimoQuererOrdago)) ||
             (!apurado && (a.Tipo == TipoAccionMus.Envidar || a.Tipo == TipoAccionMus.Reenvidar) && a.Valor >= EnviteGrande &&
              prob < MinimoEnviteGrande));
     }
