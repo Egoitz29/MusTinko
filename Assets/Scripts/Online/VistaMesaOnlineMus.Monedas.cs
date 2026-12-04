@@ -99,11 +99,12 @@ public partial class VistaMesaOnlineMus
     private void ActualizarSelectorMesa(int miSitio)
     {
         int apuesta = partida.ApuestaSalaVista;
+        bool soloBots = partida.IsServer && !partida.ApuestasPermitidas;
 
         for (int i = 0; i < botonesMesa.Count; i++)
         {
             bool elegida = entradasBotones[i] == apuesta;
-            botonesMesa[i].interactable = partida.IsServer || elegida;
+            botonesMesa[i].interactable = (partida.IsServer && (!soloBots || entradasBotones[i] == 0)) || elegida;
             botonesMesa[i].transform.localScale = Vector3.one * (elegida ? 1.12f : 0.92f);
             botonesMesa[i].image.color = elegida ? Color.white : new Color(1f, 1f, 1f, 0.55f);
         }
@@ -111,7 +112,9 @@ public partial class VistaMesaOnlineMus
         int saldo = MonederoMus.Saldo;
         string texto;
 
-        if (apuesta <= 0)
+        if (soloBots)
+            texto = "Contra bots se juega gratis: sin monedas en juego.\n<size=85%>Para jugar con entrada hace falta al menos otra persona en la sala.</size>";
+        else if (apuesta <= 0)
             texto = "Mesa gratis: sin monedas en juego.   Tienes <color=#FFD24D>" + MonederoMus.Formato(saldo) + "</color>";
         else
             texto = "Entrada " + MonederoMus.Formato(apuesta) + "  ·  Si ganais cobras <color=#7CD67C>" +

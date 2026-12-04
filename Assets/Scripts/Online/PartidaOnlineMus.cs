@@ -366,9 +366,15 @@ public class PartidaOnlineMus : NetworkBehaviour
     public IReadOnlyList<int> EntradasMesa => entradasMesa;
     public int ApuestaSalaVista { get; private set; }
 
+    // Contra bots (tu solo en la mesa) no se apuesta: hacen falta al menos 2 personas para jugar con entrada.
+    public bool ApuestasPermitidas => HumanosConectados >= 2;
+
     public void CambiarApuesta(int entrada)
     {
         if (!IsServer || PartidaEnCurso || entrada < 0)
+            return;
+
+        if (entrada > 0 && !ApuestasPermitidas)
             return;
 
         apuestaSala = entrada;
@@ -398,7 +404,7 @@ public class PartidaOnlineMus : NetworkBehaviour
 
         int[] pj = ColoresJugadoresMus.Repartir(pedidos);
 
-        SalaRpc(sitiosSala[0], sitiosSala[1], sitiosSala[2], sitiosSala[3], n[0], n[1], n[2], n[3], string.Join(", ", sinSitio), apuestaSala,
+        SalaRpc(sitiosSala[0], sitiosSala[1], sitiosSala[2], sitiosSala[3], n[0], n[1], n[2], n[3], string.Join(", ", sinSitio), ApuestasPermitidas ? apuestaSala : 0,
             AspectoDe(sitiosSala[0]), AspectoDe(sitiosSala[1]), AspectoDe(sitiosSala[2]), AspectoDe(sitiosSala[3]),
             pj[0] * 1000 + pj[1] * 100 + pj[2] * 10 + pj[3], modoManas);
     }
@@ -707,7 +713,14 @@ public class PartidaOnlineMus : NetworkBehaviour
         partida.SenasRequierenMirada = senasConMirada;
         senasPendientesBots.Clear();
         manoConSenalesBots = -1;
-        apuestaPartida = ModoDemo ? 0 : apuestaSala;
+        // Con menos de 2 personas sentadas (solo contra bots) la partida es gratis si o si.
+        int personas = 0;
+
+        for (int p = 0; p < 4; p++)
+            if (clientes[p] != SinCliente)
+                personas++;
+
+        apuestaPartida = ModoDemo || personas < 2 ? 0 : apuestaSala;
         codigoPartida = azarBots.Next(1, int.MaxValue);
         registro?.EmpezarPartida(codigoPartida);
         partida.IniciarPartida();
