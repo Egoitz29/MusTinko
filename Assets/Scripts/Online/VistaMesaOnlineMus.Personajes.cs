@@ -525,6 +525,15 @@ public partial class VistaMesaOnlineMus
                 plantillaComplementos = Instantiate(recurso);
                 plantillaComplementos.name = "PlantillaComplementos";
                 plantillaComplementos.SetActive(false);
+
+                // Unidad del modelo: en Blender la cabeza esta a 1.87 del CONTROL_RAIZ; en Unity sale a 0.0187
+                // (todo va en centesimas). Los ajustes de abajo se escriben en metros de Blender y se pasan con esto.
+                foreach (Transform t in plantillaComplementos.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "ACC_CONTROL_CABEZA" && t.localPosition.sqrMagnitude > 0f)
+                    {
+                        unidadComplementos = t.localPosition.magnitude / 1.87f;
+                        break;
+                    }
             }
         }
 
@@ -581,7 +590,7 @@ public partial class VistaMesaOnlineMus
 
                 GameObject copia = Instantiate(pieza.gameObject, destino, false);
                 copia.name = pieza.name;
-                AjustarComplemento(c.Nombre, copia.transform);
+                AjustarComplemento(c.Nombre, copia.transform, unidadComplementos);
                 copia.SetActive(true);
                 puestos.Add(copia);
                 renders.AddRange(copia.GetComponentsInChildren<Renderer>(true));
@@ -597,24 +606,28 @@ public partial class VistaMesaOnlineMus
         }
     }
 
-    // Con las cabezas tan grandes, la pajarita y la bufanda quedaban debajo de la barbilla y dentro del poncho
-    // (no se veian), y el pendiente era diminuto. Se agrandan y se sacan hacia fuera.
+    private float unidadComplementos = 0.01f;
+
+    // Con las cabezas tan grandes, la pajarita quedaba debajo de la barbilla y el pendiente era diminuto:
+    // se agrandan y se sacan hacia fuera. Las medidas van en metros de Blender (u las pasa a las del modelo).
+    // Antes se aplicaban sin u y mandaban la pajarita, la bufanda y el pendiente a metros del personaje.
     // Ejes de las piezas (como en Blender): -Y hacia delante, +Z hacia arriba (respecto al CONTROL_RAIZ).
-    private static void AjustarComplemento(string nombre, Transform pieza)
+    private static void AjustarComplemento(string nombre, Transform pieza, float u)
     {
         switch (nombre)
         {
             case "Pajarita":
-                Escalar(pieza, new Vector3(0f, -0.43f, 1.37f), 1.9f, new Vector3(0f, -0.14f, -0.12f));
+                Escalar(pieza, new Vector3(0f, -0.43f, 1.37f) * u, 1.9f, new Vector3(0f, -0.14f, -0.12f) * u);
                 break;
             case "Bufanda":
-                Escalar(pieza, new Vector3(0f, -0.07f, 1.27f), 1.22f, new Vector3(0f, -0.04f, -0.02f));
-                pieza.localScale = Vector3.Scale(pieza.localScale, new Vector3(1f, 1f, 1.5f));
+                Escalar(pieza, new Vector3(0f, -0.07f, 1.27f) * u, 1.12f, new Vector3(0f, -0.03f, 0f) * u);
                 break;
             case "Pendiente":
-                // Solo cuelga de un lado: se agranda sobre si mismo y baja un poco de la oreja.
-                pieza.localScale *= 2.4f;
-                pieza.localPosition += new Vector3(0f, 0f, -0.08f);
+                // Cuelga de la oreja: mas grande, un poco mas abajo y girado para que se vea tambien de frente.
+                Vector3 p = pieza.localPosition;
+                pieza.localPosition = new Vector3(p.x * (0.62f / 0.66f), p.y - 0.06f * u, p.z - 0.14f * u);
+                pieza.localRotation = Quaternion.AngleAxis(55f, Vector3.forward) * pieza.localRotation;
+                pieza.localScale *= 3.2f;
                 break;
         }
     }
