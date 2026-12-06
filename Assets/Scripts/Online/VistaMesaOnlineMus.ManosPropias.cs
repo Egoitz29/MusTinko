@@ -12,7 +12,11 @@ public partial class VistaMesaOnlineMus
     [Tooltip("Ver tus manos sujetando tus cartas al mirarlas.")]
     [SerializeField] private bool verTusManos = true;
     [Tooltip("Largo de tus manos comparado con el alto de una de tus cartas.")]
-    [UnityEngine.Range(0.8f, 2.5f)][SerializeField] private float tamanoTusManos = 1.45f;
+    [UnityEngine.Range(0.6f, 2f)][SerializeField] private float largoTusManos = 1.05f;
+
+    // Las manos van detras de las cartas y por debajo: de ellas solo asoman el pulgar y la base de la mano
+    // (con los dedos estirados, que si se cierran se doblan hacia ti y tapan las cartas).
+    private const float AbajoTusManos = 0.2f, DetrasTusManos = 0.14f;
 
     private ManoHumanaMus tuManoD, tuManoI;
     private readonly List<Transform> tusCartasVisibles = new();
@@ -78,7 +82,7 @@ public partial class VistaMesaOnlineMus
             derecha = -derecha;
 
         float anchoAbanico = Mathf.Max(alto * 0.6f, derechaX - izquierdaX);
-        AsegurarTusManos(alto * tamanoTusManos);
+        AsegurarTusManos(alto * largoTusManos);
 
         Transform refe = manoJugador;
         Vector3 L(Vector3 mundo) => refe.InverseTransformPoint(mundo);
@@ -89,18 +93,18 @@ public partial class VistaMesaOnlineMus
 
         if (tuManoI != null)
         {
-            Vector3 pos = abajo - derecha * (anchoAbanico * 0.25f) - arriba * (alto * 0.02f) - haciaTi * (alto * 0.06f);
+            Vector3 pos = abajo - derecha * (anchoAbanico * 0.25f) - arriba * (alto * AbajoTusManos) - haciaTi * (alto * DetrasTusManos);
             Vector3 hombro = bajoCamara - derecha * (alto * 1.3f) + (pos - bajoCamara) * 0.15f;
             tuManoI.Colocar(refe, L(pos), D(arriba * 0.9f + derecha * 0.2f), D(-haciaTi), L(hombro));
-            tuManoI.Postura(0.3f, 0.55f);
+            tuManoI.Postura(0.04f, 0.75f);
         }
 
         if (tuManoD != null)
         {
-            Vector3 pos = abajo + derecha * (anchoAbanico * 0.25f) - arriba * (alto * 0.02f) - haciaTi * (alto * 0.06f);
+            Vector3 pos = abajo + derecha * (anchoAbanico * 0.25f) - arriba * (alto * AbajoTusManos) - haciaTi * (alto * DetrasTusManos);
             Vector3 hombro = bajoCamara + derecha * (alto * 1.3f) + (pos - bajoCamara) * 0.15f;
             tuManoD.Colocar(refe, L(pos), D(arriba * 0.9f - derecha * 0.2f), D(-haciaTi), L(hombro));
-            tuManoD.Postura(0.3f, 0.55f);
+            tuManoD.Postura(0.04f, 0.75f);
         }
     }
 
