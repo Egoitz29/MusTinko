@@ -130,7 +130,7 @@ public partial class VistaMesaOnlineMus
                 if (cartasNuevasMano[i] != null)
                 {
                     MeshRenderer r = cartasNuevasMano[i].GetComponent<MeshRenderer>();
-                    bool ver = mirandoCartas && hayMano;
+                    bool ver = mirandoCartas && hayMano && CartaPropiaLlegada(i);
 
                     if (r.enabled != ver)
                         r.enabled = ver;

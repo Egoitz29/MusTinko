@@ -344,10 +344,13 @@ public partial class VistaMesaOnlineMus
             AjustarBotonZoomMovil(botonZoom);
 
         botonZoom.gameObject.SetActive(false);
+        CrearBotonLevantarCabeza();
     }
 
     private void ActualizarMandoMirada(bool enJuego)
     {
+        ActualizarBotonLevantarCabeza(enJuego);
+
         if (botonZoom == null)
             return;
 
@@ -489,15 +492,13 @@ public partial class VistaMesaOnlineMus
     }
 
     // ---------- Ojeada al repartir ----------
-    // Como en una mesa de verdad: al llegarte las cartas bajas la vista a tu mano, las miras un momento
-    // y luego levantas la cabeza a la mesa. Si mientras tanto miras tu a otro sitio, se respeta.
+    // Como en una mesa de verdad: al repartir bajas la vista a tu mano y ves llegar tus cartas. La cabeza
+    // no se levanta sola: la levantas tu cuando quieras (boton LEVANTA LA CABEZA, deslizar o tocar a alguien).
 
     [Header("Vision: ojeada al repartir")]
     [SerializeField] private bool ojearAlRepartir = true;
-    [Tooltip("Segundos mirando tus cartas al empezar la mano antes de levantar la cabeza.")]
-    [SerializeField] private float segundosOjeada = 2.4f;
 
-    private float finOjeada = -1f;
+    private float finOjeada = -1f;   // >= 0: ojeada en marcha (la vista se queda en tus cartas)
     private bool ojeadaEmpezada;
 
     // Puede llegar justo al salir de la revision: la vista baja en cuanto la mirada libre vuelve a mandar.
@@ -507,7 +508,7 @@ public partial class VistaMesaOnlineMus
         if (!ojearAlRepartir || DemoActiva || tutorialActivo)
             return;
 
-        finOjeada = Time.time + segundosOjeada;
+        finOjeada = Time.time;
         ojeadaEmpezada = false;
     }
 
@@ -519,7 +520,6 @@ public partial class VistaMesaOnlineMus
         if (!ojeadaEmpezada)
         {
             ojeadaEmpezada = true;
-            finOjeada = Mathf.Max(finOjeada, Time.time + segundosOjeada * 0.6f);
             MirarCartasMirada();
         }
 
@@ -530,15 +530,11 @@ public partial class VistaMesaOnlineMus
             return;
         }
 
-        if (Time.time >= finOjeada)
-        {
+        // Mientras se reparten, las cartas se mueven: la vista las sigue. Luego se queda quieta en ellas.
+        if (cartasVolando.Count > 0)
+            MirarCartasMirada();
+        else
             finOjeada = -1f;
-            RecentrarMirada();
-            return;
-        }
-
-        // Mientras se reparten, las cartas se mueven: la vista las sigue.
-        MirarCartasMirada();
     }
 
     private void MirarCartasMirada()

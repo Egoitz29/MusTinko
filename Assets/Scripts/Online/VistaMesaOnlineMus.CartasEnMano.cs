@@ -210,7 +210,7 @@ public partial class VistaMesaOnlineMus
             // En el probador ves tus cartas en la mano de tu personaje (con el reverso que lleves).
             bool probador = taquillaAbierta && a.Modelo == MiModelo();
             // Tu silla no se ve en primera persona (las tuyas ya las ves abajo).
-            bool visible = probador || (hayMano && !(sitio == SillaCamara && PrimeraPersona) && !camaraCerca);
+            bool visible = probador || (hayMano && !(sitio == SillaCamara && PrimeraPersona) && !camaraCerca && SitioConCartas(sitio));
 
             if (a.Raiz.activeSelf != visible)
                 a.Raiz.SetActive(visible);

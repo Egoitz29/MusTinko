@@ -612,6 +612,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
         ProcesarCola();
         ActualizarDemo();
         ActualizarCartasEnMano();
+        ActualizarRepartoAnimado();
         ActualizarCartasEnMesa();
 
         if (lienzoUI != null)
@@ -801,6 +802,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
                 reparto.EstablecerManoExterna(sitio, new[] { "", "", "", "" });
 
             OcultarManosEnMesa();
+            EmpezarRepartoAnimado();
             EmpezarOjeada();
 
             manosEnMesa = false;
