@@ -113,7 +113,7 @@ Reglas para que funcione en el móvil:
 - Está en `VistaMesaOnlineMus.HudMovil.cs`. En el ordenador se sigue usando el HUD grande de siempre.
 - Arriba va una tira fina: el marcador **sin palabras** (cada pareja con los colores de sus dos jugadores, los tuyos a la izquierda y el tuyo con aro dorado) y los lances en pastillas que muestran su detalle al tocarlas.
 - Abajo va una sola tarjeta de papel con la pregunta, la explicación (se abre y cierra tocando la pregunta), el tiempo y los botones.
-- Para verlo en el editor, marca **Probar Hud Movil** en el inspector de `VistaMesaOnlineMus` antes de darle a Play y pon la vista Game en una resolución de iPhone (por ejemplo 2556×1179).
+- En el editor se elige en el menú **Mus TINKO → Probar HUD de móvil**, que viene activado. Se cambia con el juego parado y luego se le da a Play. Para que se vea como en el teléfono, pon la vista Game en una resolución de iPhone (por ejemplo 2556×1179).
 
 ## 7. Respuesta al tocar ("que se sienta bien")
 

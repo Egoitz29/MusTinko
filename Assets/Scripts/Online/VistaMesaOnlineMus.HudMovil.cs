@@ -13,11 +13,22 @@ using UnityEngine.UI;
 //  - Botones de unos 44 pt de alto (lo que pide Apple para tocar con el dedo).
 public partial class VistaMesaOnlineMus
 {
-    [Header("HUD de movil")]
-    [Tooltip("Solo en el editor: ver el HUD del movil sin compilar para iPhone. Cambialo antes de darle a Play.")]
-    [SerializeField] private bool probarHudMovil;
+    // En el editor se elige en el menu "Mus TINKO > Probar HUD de movil" (Assets/Editor/HudMovilMenuMus.cs).
+    public const string ClaveProbarHudMovil = "MusTinko.ProbarHudMovil";
 
-    private bool HudMovil => Application.isMobilePlatform || (Application.isEditor && probarHudMovil);
+    public static bool ProbarHudMovilEnEditor
+    {
+        get
+        {
+#if UNITY_EDITOR
+            return UnityEditor.EditorPrefs.GetBool(ClaveProbarHudMovil, true);
+#else
+            return false;
+#endif
+        }
+    }
+
+    private static bool HudMovil => Application.isMobilePlatform || ProbarHudMovilEnEditor;
 
     private const float AltoFranja = 76f;
     private const float MargenTarjeta = 16f;
