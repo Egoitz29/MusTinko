@@ -989,16 +989,25 @@ public partial class VistaMesaOnlineMus
         float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
         float tanH = tanV * cam.aspect;
 
-        // Lo que tiene que caber: medio alto de cabeza y pecho, y medio ancho de cabeza con margen.
-        float medioAlto = alto * 0.55f, medioAncho = alto * 0.5f;
-        float distancia = Mathf.Max(medioAlto / (tanV * 0.9f), medioAncho / (tanH * anchoLibre * 0.85f));
+        // Como una foto de carnet: de frente, a la altura de los ojos, con la cara y los hombros
+        // (de lo alto del sombrero hasta el pecho) y el personaje mirando a la camara.
+        float medioAlto = alto * 0.46f, medioAncho = alto * 0.42f;
+        float distancia = Mathf.Max(medioAlto / (tanV * 0.92f), medioAncho / (tanH * anchoLibre * 0.9f));
         distancia = Mathf.Clamp(distancia * Mathf.Clamp(distanciaProbador / 1.25f, 0.5f, 2f), alto * 0.8f, alto * 5f);
 
-        // Punto que va al centro del hueco: entre la cara y el pecho (la cabeza es muy grande).
-        Vector3 foco = posCabeza - Vector3.up * (alto * 0.22f);
+        Vector3 foco = posCabeza - Vector3.up * (alto * 0.1f);
         float desplazar = (2f * centroLibre - 1f) * distancia * tanH;
         Vector3 mirar = foco + lado * desplazar;
-        Vector3 destino = mirar + haciaCentro * distancia + Vector3.up * (alto * 0.12f);
+        Vector3 destino = mirar + haciaCentro * distancia + Vector3.up * (alto * 0.04f);
+
+        // Que mire al objetivo (y no a las cartas) mientras esta en la taquilla.
+        GestosMus gestos = GestosDePuesto(MiPuesto());
+
+        if (gestos != null)
+        {
+            gestos.MirandoCartas = false;
+            gestos.MirarA(cam.transform.position, 0.5f);
+        }
 
         float k = 1f - Mathf.Exp(-Time.deltaTime * 4f);
         posCamProbador = Vector3.Lerp(posCamProbador, destino, k);
