@@ -15,6 +15,16 @@ public class HumoPuroMus : MonoBehaviour
 
     public ParticleSystemRenderer RenderHumo { get; private set; }
 
+    private int bocanadaPendiente;
+    private float soltarBocanada;
+
+    // Una calada larga: la brasa se aviva un momento y luego sale una nube de 'cantidad' bolitas.
+    public void Bocanada(int cantidad)
+    {
+        bocanadaPendiente = Mathf.Max(bocanadaPendiente, cantidad);
+        soltarBocanada = Time.time + Random.Range(0.6f, 1.1f);
+    }
+
     private static readonly Color BrasaApagada = new(0.85f, 0.25f, 0.05f);
     private static readonly Color BrasaViva = new(1f, 0.62f, 0.18f);
 
@@ -114,6 +124,19 @@ public class HumoPuroMus : MonoBehaviour
         // Justo antes de la bocanada la brasa se pone al rojo vivo.
         float calada = Mathf.Clamp01(1f - (proximaBocanada - Time.time) / 0.8f);
         viva = Mathf.Max(viva, calada);
+
+        // Calada pedida desde fuera (un ordago): brasa al maximo y, al soltarla, una nube grande.
+        if (bocanadaPendiente > 0)
+        {
+            viva = 1f;
+
+            if (Time.time >= soltarBocanada)
+            {
+                humo.Emit(bocanadaPendiente);
+                bocanadaPendiente = 0;
+                proximaBocanada = Time.time + Random.Range(5f, 9f);
+            }
+        }
 
         if (brasa != null)
         {

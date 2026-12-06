@@ -555,6 +555,11 @@ public partial class VistaMesaOnlineMus
         piezasEscondidas[modelo] = ocultas;
         rendersComplementos[modelo] = renders;
 
+        // Lo que se acaba de poner en la taquilla (para soltar polvo o chispas al estrenarlo).
+        int mascaraAntes = mascarasPuestas.TryGetValue(modelo, out int m0) ? m0 : -1;
+        mascarasPuestas[modelo] = mascara;
+        bool estrenando = mascaraAntes >= 0 && taquillaAbierta && modelo == MiModelo();
+
         if (plantillaComplementos == null || mascara == 0)
             return;
 
@@ -603,6 +608,7 @@ public partial class VistaMesaOnlineMus
             else if (c.Nombre == "Puro")
                 AjustarPuroALaBoca(delModelo, piezasDelComplemento, renders);
 
+            AdornarComplemento(c, piezasDelComplemento, renders, estrenando && (mascaraAntes & (1 << i)) == 0);
             piezasDelComplemento.Clear();
 
             if (c.TapaCabeza)
@@ -617,6 +623,7 @@ public partial class VistaMesaOnlineMus
 
     private float unidadComplementos = 0.01f;
     private readonly List<Transform> piezasDelComplemento = new();
+    private readonly Dictionary<GameObject, int> mascarasPuestas = new();
 
     // Cuanto mas grande que el ojo es cada cristal (1 = justo el blanco del ojo).
     [SerializeField, Range(1f, 2f)] private float tamanoCristalGafas = 1.3f;
@@ -777,6 +784,83 @@ public partial class VistaMesaOnlineMus
             if (humo.RenderHumo != null)
                 renders.Add(humo.RenderHumo);
         }
+    }
+
+    // Particulas de cada complemento: el pendiente y las gafas destellan de vez en cuando; al estrenar
+    // algo en la taquilla, los sombreros sueltan una nubecilla de polvo y lo demas unas chispas.
+    private void AdornarComplemento(ComplementoMus c, List<Transform> piezas, List<Renderer> renders, bool estrenado)
+    {
+        foreach (Transform t in piezas)
+        {
+            bool aro = c.Nombre == "Gafas" && t.name.Contains("Aro_");
+
+            if (c.Nombre != "Pendiente" && !aro)
+                continue;
+
+            if (!t.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null)
+                continue;
+
+            Bounds b = mf.sharedMesh.bounds;
+            float tamano = Vector3.Scale(b.size, t.lossyScale).magnitude * (aro ? 0.35f : 0.8f);
+            // En el cristal, arriba a un lado (donde pegaria la luz); en el pendiente, en el aro.
+            Vector3 donde = aro ? b.center + Vector3.Scale(b.extents, new Vector3(-0.45f, 0.45f, 0.45f)) : b.center + new Vector3(b.extents.x * 0.6f, 0f, 0f);
+            BrilloMus brillo = t.gameObject.AddComponent<BrilloMus>();
+            brillo.Preparar(donde, tamano, aro ? 4f : 2.5f, aro ? 9f : 5f);
+            renders.Add(brillo.Render);
+        }
+
+        if (!estrenado || piezas.Count == 0)
+            return;
+
+        Bounds todo = default;
+        bool primera = true;
+
+        foreach (Transform t in piezas)
+            if (t.TryGetComponent(out Renderer r))
+            {
+                if (primera) { todo = r.bounds; primera = false; }
+                else todo.Encapsulate(r.bounds);
+            }
+
+        if (primera)
+            return;
+
+        float medida = Mathf.Max(todo.size.x, todo.size.y, todo.size.z);
+
+        if (c.Hueco == HuecoComplemento.Cabeza)
+            EfectosMus.Polvo(new Vector3(todo.center.x, todo.min.y + todo.size.y * 0.2f, todo.center.z), medida);
+        else
+            EfectosMus.Chispas(todo.center, Mathf.Max(medida, 0.15f * AltoDe(MiModelo())));
+    }
+
+    // Cuanto mide un personaje de los pies a la cabeza (para dar tamano a los efectos).
+    private float AltoDe(GameObject modelo)
+    {
+        return modelo == null ? 1f : Mathf.Max(0.3f, CabezaDe(modelo).y - CuerpoDe(modelo).y);
+    }
+
+    // Al comprar en la taquilla: chispas de oro sobre tu personaje.
+    private void ChispasDeCompra()
+    {
+        GameObject m = MiModelo();
+
+        if (m == null)
+            return;
+
+        float alto = AltoDe(m);
+        EfectosMus.Chispas(CabezaDe(m) + Vector3.up * alto * 0.25f, alto * 0.45f);
+    }
+
+    // Al echar un ordago todos los que fuman le dan una calada larga (mas dramatico).
+    private void CaladaDeOrdago()
+    {
+        if (modeloDePersonaje == null)
+            return;
+
+        foreach (GameObject m in modeloDePersonaje)
+            if (m != null)
+                foreach (HumoPuroMus h in m.GetComponentsInChildren<HumoPuroMus>())
+                    h.Bocanada(14);
     }
 
     private static int EjeMayor(Vector3 v)

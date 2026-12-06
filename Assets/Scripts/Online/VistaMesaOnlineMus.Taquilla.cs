@@ -338,6 +338,7 @@ public partial class VistaMesaOnlineMus
         }
         else if (TaquillaMus.Comprar(a))
         {
+            ChispasDeCompra();
             MensajeTaquilla("¡Comprado! " + a.Nombre + " (-" + MonederoMus.Formato(a.Precio) + ")" +
                             (cabe ? "" : "\n" + lleno), true);
         }

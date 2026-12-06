@@ -911,7 +911,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
             case TipoAccionMus.Pasar: g.Reaccionar(ReaccionMus.Encoger); break;
             case TipoAccionMus.Envidar:
             case TipoAccionMus.Reenvidar: g.Reaccionar(ReaccionMus.Animarse); break;
-            case TipoAccionMus.Ordago: g.Reaccionar(ReaccionMus.Ordago); break;
+            case TipoAccionMus.Ordago: g.Reaccionar(ReaccionMus.Ordago); CaladaDeOrdago(); break;
         }
     }
 
