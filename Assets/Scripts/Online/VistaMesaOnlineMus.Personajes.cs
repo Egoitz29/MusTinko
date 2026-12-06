@@ -594,6 +594,15 @@ public partial class VistaMesaOnlineMus
                 copia.SetActive(true);
                 puestos.Add(copia);
                 renders.AddRange(copia.GetComponentsInChildren<Renderer>(true));
+
+                if (c.Nombre == "Gafas")
+                    gafasPuestas.Add(copia.transform);
+            }
+
+            if (c.Nombre == "Gafas")
+            {
+                AjustarGafasALosOjos(delModelo, gafasPuestas);
+                gafasPuestas.Clear();
             }
 
             if (c.TapaCabeza)
@@ -607,6 +616,130 @@ public partial class VistaMesaOnlineMus
     }
 
     private float unidadComplementos = 0.01f;
+    private readonly List<Transform> gafasPuestas = new();
+
+    // Cuanto mas grande que el ojo es cada cristal (1 = justo el blanco del ojo).
+    [SerializeField, Range(1f, 2f)] private float tamanoCristalGafas = 1.3f;
+
+    // Las gafas venian hechas a ojo y tapaban media cara. Se encaja cada cristal en su ojo de verdad
+    // (BlancoOjo_D / BlancoOjo_I del personaje), el puente entre los dos y las patillas pegadas al aro.
+    private void AjustarGafasALosOjos(Transform[] delModelo, List<Transform> piezas)
+    {
+        Transform ojoD = null, ojoI = null, aroD = null, aroI = null, puente = null;
+        List<Transform> patillas = new();
+
+        foreach (Transform t in delModelo)
+            if (t.name.EndsWith("BlancoOjo_D")) ojoD = t;
+            else if (t.name.EndsWith("BlancoOjo_I")) ojoI = t;
+
+        foreach (Transform t in piezas)
+            if (t.name.EndsWith("Aro_D")) aroD = t;
+            else if (t.name.EndsWith("Aro_I")) aroI = t;
+            else if (t.name.EndsWith("Puente")) puente = t;
+            else if (t.name.Contains("Patilla")) patillas.Add(t);
+
+        if (ojoD == null || ojoI == null || aroD == null || aroI == null)
+            return;
+
+        // Todo se mide en el espacio del control de la cabeza (de donde cuelgan las gafas).
+        Transform espacio = aroD.parent;
+
+        if (!CajaEn(ojoD, espacio, out Bounds bOjoD) || !CajaEn(ojoI, espacio, out Bounds bOjoI) ||
+            !CajaEn(aroD, espacio, out Bounds bAroD) || !CajaEn(aroI, espacio, out Bounds bAroI))
+            return;
+
+        // El eje mas fino del aro es hacia donde mira la cara; los otros dos dan su diametro.
+        Vector3 e = bAroD.extents;
+        int fondo = e.x <= e.y && e.x <= e.z ? 0 : e.y <= e.z ? 1 : 2;
+        float radioAro = Mathf.Max(e[(fondo + 1) % 3], e[(fondo + 2) % 3]);
+        float radioOjo = 0.5f * (Mathf.Max(bOjoD.extents[(fondo + 1) % 3], bOjoD.extents[(fondo + 2) % 3]) +
+                                 Mathf.Max(bOjoI.extents[(fondo + 1) % 3], bOjoI.extents[(fondo + 2) % 3]));
+
+        if (radioAro <= 0f || radioOjo <= 0f)
+            return;
+
+        float f = Mathf.Clamp(radioOjo * tamanoCristalGafas / radioAro, 0.25f, 1.5f);
+
+        // Cada aro: mismo tamano relativo al ojo, delante de el (justo por fuera del blanco del ojo).
+        float delante = Mathf.Sign(bAroD.center[fondo] - bOjoD.center[fondo]);
+        Vector3 Colocar(Transform aro, Bounds aroCaja, Bounds ojo)
+        {
+            Vector3 destino = ojo.center;
+            destino[fondo] = ojo.center[fondo] + delante * (ojo.extents[fondo] + aroCaja.extents[fondo] * f * 1.5f);
+            aro.localScale *= f;
+            aro.localPosition += destino - aroCaja.center;
+            return destino;
+        }
+
+        Vector3 cD = Colocar(aroD, bAroD, bOjoD);
+        Vector3 cI = Colocar(aroI, bAroI, bOjoI);
+        float radioNuevo = radioAro * f;
+
+        // Puente: entre los dos aros, un poco por encima del centro, ancho justo para tocarlos.
+        if (puente != null && CajaEn(puente, espacio, out Bounds bPuente))
+        {
+            Vector3 eje = cD - cI;
+            int lado = Mathf.Abs(eje.x) >= Mathf.Abs(eje.y) && Mathf.Abs(eje.x) >= Mathf.Abs(eje.z) ? 0
+                     : Mathf.Abs(eje.y) >= Mathf.Abs(eje.z) ? 1 : 2;
+            int alto = 3 - fondo - lado;
+            float hueco = Mathf.Max(radioNuevo * 0.3f, Mathf.Abs(eje[lado]) - 2f * radioNuevo + radioNuevo * 0.25f);
+            float g = bPuente.size[lado] > 0f ? Mathf.Clamp(hueco / bPuente.size[lado], 0.2f, 1.5f) : f;
+            Vector3 destino = (cD + cI) * 0.5f;
+            destino[alto] += Mathf.Sign(bPuente.center[alto] - bAroD.center[alto]) * radioNuevo * 0.3f;
+            puente.localScale *= g;
+            puente.localPosition += destino - bPuente.center;
+        }
+
+        // Patillas: empiezan en el borde de fuera de su aro (hacia atras se meten en la cabeza).
+        foreach (Transform p in patillas)
+        {
+            if (!CajaEn(p, espacio, out Bounds bP))
+                continue;
+
+            bool derecha = p.name.EndsWith("_D");
+            Bounds aroCaja = derecha ? bAroD : bAroI;
+            Vector3 cAro = derecha ? cD : cI;
+            Vector3 eje = cD - cI;
+            int lado = Mathf.Abs(eje.x) >= Mathf.Abs(eje.y) && Mathf.Abs(eje.x) >= Mathf.Abs(eje.z) ? 0
+                     : Mathf.Abs(eje.y) >= Mathf.Abs(eje.z) ? 1 : 2;
+            float fuera = Mathf.Sign(cAro[lado] - (cD[lado] + cI[lado]) * 0.5f);
+            float bordeAntes = aroCaja.center[lado] + fuera * radioAro;
+            float bordeAhora = cAro[lado] + fuera * radioNuevo;
+
+            Vector3 mover = Vector3.zero;
+            mover[lado] = bordeAhora - bordeAntes;
+            mover[fondo] = cAro[fondo] - aroCaja.center[fondo];
+            p.localPosition += mover;
+        }
+    }
+
+    // Caja de la malla de una pieza vista desde otro transform (vale aunque la pieza este desactivada).
+    private static bool CajaEn(Transform pieza, Transform espacio, out Bounds caja)
+    {
+        caja = default;
+        Mesh malla = null;
+
+        if (pieza.TryGetComponent(out MeshFilter mf)) malla = mf.sharedMesh;
+        else if (pieza.TryGetComponent(out SkinnedMeshRenderer smr)) malla = smr.sharedMesh;
+
+        if (malla == null || espacio == null)
+            return false;
+
+        Bounds b = malla.bounds;
+        Matrix4x4 m = espacio.worldToLocalMatrix * pieza.localToWorldMatrix;
+        bool primera = true;
+
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 esquina = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+            Vector3 p = m.MultiplyPoint3x4(esquina);
+
+            if (primera) { caja = new Bounds(p, Vector3.zero); primera = false; }
+            else caja.Encapsulate(p);
+        }
+
+        return true;
+    }
 
     // Con las cabezas tan grandes, la pajarita quedaba debajo de la barbilla y el pendiente era diminuto:
     // se agrandan y se sacan hacia fuera. Las medidas van en metros de Blender (u las pasa a las del modelo).
