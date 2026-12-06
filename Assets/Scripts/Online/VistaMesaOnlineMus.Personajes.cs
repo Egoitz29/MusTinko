@@ -595,15 +595,15 @@ public partial class VistaMesaOnlineMus
                 puestos.Add(copia);
                 renders.AddRange(copia.GetComponentsInChildren<Renderer>(true));
 
-                if (c.Nombre == "Gafas")
-                    gafasPuestas.Add(copia.transform);
+                piezasDelComplemento.Add(copia.transform);
             }
 
             if (c.Nombre == "Gafas")
-            {
-                AjustarGafasALosOjos(delModelo, gafasPuestas);
-                gafasPuestas.Clear();
-            }
+                AjustarGafasALosOjos(delModelo, piezasDelComplemento);
+            else if (c.Nombre == "Puro")
+                AjustarPuroALaBoca(delModelo, piezasDelComplemento, renders);
+
+            piezasDelComplemento.Clear();
 
             if (c.TapaCabeza)
                 foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
@@ -616,7 +616,7 @@ public partial class VistaMesaOnlineMus
     }
 
     private float unidadComplementos = 0.01f;
-    private readonly List<Transform> gafasPuestas = new();
+    private readonly List<Transform> piezasDelComplemento = new();
 
     // Cuanto mas grande que el ojo es cada cristal (1 = justo el blanco del ojo).
     [SerializeField, Range(1f, 2f)] private float tamanoCristalGafas = 1.3f;
@@ -711,6 +711,78 @@ public partial class VistaMesaOnlineMus
             mover[fondo] = cAro[fondo] - aroCaja.center[fondo];
             p.localPosition += mover;
         }
+    }
+
+    // El puro salia de la mejilla. Se lleva su punta de dentro a la comisura de la boca de cada personaje
+    // (la boca se mide con Boca_Mordisco_Labio, que esta escondida pero tiene su malla) y se le enciende
+    // la brasa con humo (HumoPuroMus).
+    private void AjustarPuroALaBoca(Transform[] delModelo, List<Transform> piezas, List<Renderer> renders)
+    {
+        Transform labio = null, nariz = null, ojoD = null, ojoI = null, cuerpo = null, ceniza = null, brasa = null;
+
+        foreach (Transform t in delModelo)
+            if (t.name.EndsWith("Boca_Mordisco_Labio")) labio = t;
+            else if (t.name.EndsWith("Nariz_Boton")) nariz = t;
+            else if (t.name.EndsWith("BlancoOjo_D")) ojoD = t;
+            else if (t.name.EndsWith("BlancoOjo_I")) ojoI = t;
+
+        foreach (Transform t in piezas)
+            if (t.name == "ACC_Puro_Puro") cuerpo = t;
+            else if (t.name.EndsWith("Ceniza")) ceniza = t;
+            else if (t.name.EndsWith("Brasa")) brasa = t;
+
+        if (cuerpo == null)
+            return;
+
+        Transform espacio = cuerpo.parent;
+
+        if (labio != null && nariz != null && ojoD != null && ojoI != null &&
+            CajaEn(labio, espacio, out Bounds bLabio) && CajaEn(nariz, espacio, out Bounds bNariz) &&
+            CajaEn(ojoD, espacio, out Bounds bOjoD) && CajaEn(ojoI, espacio, out Bounds bOjoI) &&
+            CajaEn(cuerpo, espacio, out Bounds bCuerpo) && cuerpo.TryGetComponent(out MeshFilter mf) && mf.sharedMesh != null)
+        {
+            // Ejes de la cara: hacia delante (la nariz), de lado (de un ojo al otro).
+            int delanteEje = EjeMayor(bNariz.center);
+            int ladoEje = EjeMayor(bOjoD.center - bOjoI.center);
+
+            if (delanteEje != ladoEje)
+            {
+                // Las dos puntas del puro: la de dentro es la mas cercana al centro de la cabeza.
+                Bounds m = mf.sharedMesh.bounds;
+                int largoEje = EjeMayor(m.extents);
+                Vector3 mitad = Vector3.zero;
+                mitad[largoEje] = m.extents[largoEje];
+                Matrix4x4 a = espacio.worldToLocalMatrix * cuerpo.localToWorldMatrix;
+                Vector3 p1 = a.MultiplyPoint3x4(m.center + mitad), p2 = a.MultiplyPoint3x4(m.center - mitad);
+                Vector3 dentro = p1.sqrMagnitude < p2.sqrMagnitude ? p1 : p2;
+
+                // Comisura: hacia el lado al que ya apuntaba el puro, metida un pelin en el labio.
+                float lado = Mathf.Sign(bCuerpo.center[ladoEje] - bLabio.center[ladoEje]);
+                Vector3 comisura = bLabio.center;
+                comisura[ladoEje] += lado * bLabio.extents[ladoEje] * 0.55f;
+                comisura[delanteEje] = bLabio.center[delanteEje];
+
+                Vector3 mover = comisura - dentro;
+
+                foreach (Transform t in piezas)
+                    t.localPosition += mover;
+            }
+        }
+
+        if (ceniza != null)
+        {
+            HumoPuroMus humo = ceniza.gameObject.AddComponent<HumoPuroMus>();
+            humo.Preparar(brasa != null ? brasa.GetComponent<Renderer>() : null);
+
+            if (humo.RenderHumo != null)
+                renders.Add(humo.RenderHumo);
+        }
+    }
+
+    private static int EjeMayor(Vector3 v)
+    {
+        v = new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
+        return v.x >= v.y && v.x >= v.z ? 0 : v.y >= v.z ? 1 : 2;
     }
 
     // Caja de la malla de una pieza vista desde otro transform (vale aunque la pieza este desactivada).
