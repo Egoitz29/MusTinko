@@ -296,7 +296,7 @@ public partial class VistaMesaOnlineMus
 
         try
         {
-            TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(fuente);
+            TMP_FontAsset asset = FuentesMus.Crear(fuente);
 
             // Si a la letra le falta algun simbolo, se usa la de TextMeshPro de siempre.
             if (asset != null && TMP_Settings.defaultFontAsset != null)

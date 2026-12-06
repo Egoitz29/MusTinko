@@ -218,7 +218,7 @@ public class PantallaCargaMus : MonoBehaviour
         try
         {
             if (fuente != null)
-                asset = TMP_FontAsset.CreateFontAsset(fuente);
+                asset = FuentesMus.Crear(fuente);
         }
         catch
         {

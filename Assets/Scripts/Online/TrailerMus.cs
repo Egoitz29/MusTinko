@@ -284,7 +284,7 @@ public class TrailerMus : MonoBehaviour
         {
             try
             {
-                pirata = TMP_FontAsset.CreateFontAsset(fuente);
+                pirata = FuentesMus.Crear(fuente);
             }
             catch
             {
