@@ -80,6 +80,7 @@ public partial class VistaMesaOnlineMus
 
         OcultarBotonesDeLaEscena();
         CrearHud();
+        CrearRotuloLance();
         CrearAcciones();
         CrearSelectorEnvite();
         CrearRelojes();
@@ -1538,6 +1539,8 @@ public partial class VistaMesaOnlineMus
 
         bool revision = enRevision && empezada;
         ActualizarChat(enMesa);
+        ActualizarPensando(empezada && !revision);
+        ActualizarRotuloLance(empezada && !revision);
         ActualizarBocadillosUI(empezada && !revision);
         grupoHud.SetActive(empezada && !revision);
         ActualizarHost(enMesa, empezada, revision);

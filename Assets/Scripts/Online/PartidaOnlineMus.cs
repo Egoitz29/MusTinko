@@ -931,12 +931,21 @@ public class PartidaOnlineMus : NetworkBehaviour
 
         int actual = partida.JugadorActual;
 
-        // En la demo los bots esperan a que la mesa termine de ensenar lo anterior.
-        if (ModoDemo && EsperandoAnimaciones)
-            momentoAccionBot = Mathf.Max(momentoAccionBot, Time.time + 0.5f);
+        // Los bots esperan a que la mesa termine de ensenar lo anterior (antes solo en la demo):
+        // si no, las jugadas se amontonan y no da tiempo a enterarse de nada.
+        if (EsperandoAnimaciones)
+            momentoAccionBot = Mathf.Max(momentoAccionBot, Time.time + 0.3f);
 
         if (actual < 0 || bots[actual] == null || Time.time < momentoAccionBot)
             return;
+
+        // Ya pensada: se juega lo que decidio (si nadie ha jugado entretanto).
+        if (botPensando && pensadaPor == actual && pensadaEnDecision == decisiones)
+        {
+            botPensando = false;
+            EjecutarAccion(actual, accionPensada, obsPensada, legalesPensadas, bots[actual].Nombre);
+            return;
+        }
 
         List<AccionMus> legales = partida.AccionesLegales(actual);
 
@@ -950,7 +959,44 @@ public class PartidaOnlineMus : NetworkBehaviour
         if (!partida.EsLegal(actual, accion))
             accion = SimuladorMus.AccionSegura(legales);
 
-        EjecutarAccion(actual, accion, obs, legales, bots[actual].Nombre);
+        // Decide ahora pero lo dice dentro de un rato: mas cuanto mas gorda es la jugada.
+        botPensando = true;
+        pensadaPor = actual;
+        pensadaEnDecision = decisiones;
+        accionPensada = accion;
+        obsPensada = obs;
+        legalesPensadas = legales;
+        momentoAccionBot = Time.time + TiempoPensando(accion);
+    }
+
+    // ---------- Lo que tarda un bot en pensar ----------
+
+    private bool botPensando;
+    private int pensadaPor = -1;
+    private int pensadaEnDecision = -1;
+    private AccionMus accionPensada;
+    private ObservacionMus obsPensada;
+    private List<AccionMus> legalesPensadas;
+
+    // Como una persona: pasar es casi inmediato, contestar a un envite cuesta algo mas y antes de un ordago
+    // hay un silencio. Ese ritmo ya avisa de que viene algo gordo. Va a escala de "Velocidad bots" (1,5 s = 1).
+    private float TiempoPensando(AccionMus a)
+    {
+        float min, max;
+
+        switch (a.Tipo)
+        {
+            case TipoAccionMus.Ordago: min = 3.0f; max = 4.0f; break;
+            case TipoAccionMus.Envidar:
+            case TipoAccionMus.Reenvidar:
+            case TipoAccionMus.QuieroRedoble: min = 1.2f; max = 2.2f; break;
+            case TipoAccionMus.Quiero:
+            case TipoAccionMus.NoQuiero: min = 1.0f; max = 1.8f; break;
+            case TipoAccionMus.Descartar: min = 0.6f; max = 1.2f; break;
+            default: min = 0.3f; max = 0.8f; break;   // paso, mus, no hay mus
+        }
+
+        return UnityEngine.Random.Range(min, max) * (EsperaBot / 1.5f);
     }
 
     // ---------- Reloj de cada turno ----------

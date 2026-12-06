@@ -633,7 +633,8 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
                                    trajeProbador != probadorColoreado || necesitaColorear || aspectoColoreado != TaquillaMus.AspectoPropio))
             ColorearPersonajes();
 
-        partida.EsperandoAnimaciones = cola.Count > 0;
+        // Tambien cuenta la pausa de lo ultimo que se enseno (la cola se vacia en cuanto empieza a ensenarse).
+        partida.EsperandoAnimaciones = cola.Count > 0 || Time.time < proximoVisual;
 
         ActualizarMiMirada();
         AplicarMiradasDeLosDemas();
@@ -951,6 +952,8 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
 
             if (indiceLance >= 0)
                 resultadosLance[indiceLance] = resultado;
+
+            MostrarRotuloLance(e);
 
             Anunciar(e.Fase.ToString().ToUpper() + ": " + resultado);
             return;
