@@ -3,31 +3,36 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // REPARTO ANIMADO
-// Al empezar cada mano, el que reparte (el de antes de la mano) lanza las 16 cartas boca abajo de una en una,
+// Al empezar cada mano aparece el monton delante del que reparte (el de antes de la mano), se baraja y
+// se lanzan las 16 cartas boca abajo de una en una, despacio para que se aprecie,
 // empezando por la mano y dando la vuelta a la mesa. Cada carta vuela en arco desde delante del que reparte
 // hasta las manos de su jugador mientras todos lo miran; cuando todos tienen sus 4, se bajan a mirarlas.
 // Tu vista se queda abajo hasta que la levantes tu (boton LEVANTA LA CABEZA, deslizar hacia arriba o tocar a
 // alguien): asi el que quiera ser rapido puede levantarla enseguida y pasar una sena mientras los demas leen.
 public partial class VistaMesaOnlineMus
 {
+    // Los tiempos (barajar, paso entre cartas y vuelo) estan en PartidaOnlineMus para que los bots miren
+    // repartir lo mismo que dura la animacion.
     [Header("Reparto animado")]
     [SerializeField] private bool animarReparto = true;
-    [Tooltip("Segundos entre carta y carta.")]
-    [SerializeField] private float pasoReparto = 0.09f;
-    [Tooltip("Segundos que tarda cada carta en llegar.")]
-    [SerializeField] private float vueloCartaReparto = 0.42f;
-    [Tooltip("Alto de las cartas que vuelan (en metros de la escena).")]
+    [Tooltip("Alto de las cartas del monton y de las que vuelan (en metros de la escena).")]
     [SerializeField] private float altoCartaReparto = 0.14f;
 
     private sealed class CartaVolando
     {
         public GameObject Go;
-        public int Sitio, Indice;
+        public int Sitio, Indice, EnMonton;   // EnMonton: altura en el monton (15 = la de arriba)
         public float Inicio, Giro;
+        public bool Salida;
         public Vector3 Desde;
     }
 
     private readonly List<CartaVolando> cartasVolando = new();
+    private float inicioBarajar;
+    private int golpesBarajar;
+    private Quaternion rotMonton = Quaternion.identity;
+    private Vector3 ladoMonton = Vector3.right;
+    private const float GrosorCartaMonton = 0.0022f;
     private readonly int[] cartasLlegadas = { 4, 4, 4, 4 };
     private Button botonLevantarCabeza;
 
@@ -59,46 +64,94 @@ public partial class VistaMesaOnlineMus
             desde = Vector3.Lerp(new Vector3(cuerpo.x, centro.y, cuerpo.z), centro, 0.55f);
         }
 
-        desde.y = centro.y + 0.02f;
+        desde.y = centro.y + 0.004f;
+
+        // El monton, boca abajo y mirando al centro, como lo dejaria el que reparte.
+        Vector3 haciaCentro = centro - desde;
+        haciaCentro.y = 0f;
+        haciaCentro = haciaCentro.sqrMagnitude > 0.0001f ? haciaCentro.normalized : Vector3.forward;
+        rotMonton = Quaternion.LookRotation(Vector3.up, haciaCentro);
+        ladoMonton = Vector3.Cross(Vector3.up, haciaCentro);
+        inicioBarajar = Time.time;
+        golpesBarajar = 0;
 
         for (int vuelta = 0; vuelta < 4; vuelta++)
             for (int j = 0; j < 4; j++)
             {
-                int sitio = Relativo((mano + j) % 4);
+                int orden = vuelta * 4 + j;
                 GameObject go = Cartas3DMus.Crear("CartaRepartida", null, altoCartaReparto, null);
 
                 if (go == null)
                     continue;
 
-                go.SetActive(false);
                 cartasVolando.Add(new CartaVolando
                 {
                     Go = go,
-                    Sitio = sitio,
+                    Sitio = Relativo((mano + j) % 4),
                     Indice = vuelta,
-                    Inicio = Time.time + 0.2f + (vuelta * 4 + j) * pasoReparto,
-                    Giro = Random.Range(-200f, 200f),
-                    Desde = desde + new Vector3(Random.Range(-0.01f, 0.01f), 0f, Random.Range(-0.01f, 0.01f))
+                    EnMonton = 15 - orden,   // la primera que sale es la de arriba
+                    Inicio = Time.time + PartidaOnlineMus.BarajarReparto + orden * PartidaOnlineMus.PasoReparto,
+                    Giro = Random.Range(-140f, 140f),
+                    Desde = desde
                 });
             }
+
+        ColocarMonton();
 
         for (int s = 0; s < 4; s++)
             cartasLlegadas[s] = 0;
     }
 
-    // A donde mirar mientras se reparte: la carta que va volando (o el monton, si aun no ha salido ninguna).
+    // A donde mirar mientras se reparte: la carta que va volando (o el monton, mientras se baraja).
     private Vector3 PuntoDelReparto()
     {
         Vector3 punto = cartasVolando.Count > 0 ? cartasVolando[0].Desde : CentroMesa();
 
         foreach (CartaVolando c in cartasVolando)
-            if (c.Go != null && c.Go.activeSelf)
+            if (c.Go != null && Time.time >= c.Inicio)
             {
                 punto = c.Go.transform.position;
                 break;
             }
 
         return punto;
+    }
+
+    // Las cartas que aun no han salido, en el monton. Al principio se baraja: el monton se parte en dos
+    // mitades que se separan y se vuelven a juntar (dos veces), con su ruidito de cartas.
+    private void ColocarMonton()
+    {
+        float f = (Time.time - inicioBarajar) / PartidaOnlineMus.BarajarReparto;
+        float separar = 0f;
+
+        if (f < 1f)
+        {
+            float ciclo = Mathf.Repeat(f * 2f, 1f);
+            separar = Mathf.Sin(ciclo * Mathf.PI);
+
+            // Al juntarse las dos mitades (hacia la mitad y al final), el ruidito.
+            int golpe = Mathf.FloorToInt(f * 2f + 0.1f);
+
+            if (golpe > golpesBarajar)
+            {
+                golpesBarajar = golpe;
+                SonidosUIMus.Tocar(SonidosUIMus.Sonido.Carta, 0.85f);
+            }
+        }
+
+        foreach (CartaVolando c in cartasVolando)
+        {
+            if (c.Go == null || Time.time >= c.Inicio)
+                continue;
+
+            float mitad = c.EnMonton >= 8 ? 1f : -1f;
+            Vector3 pos = c.Desde + Vector3.up * (c.EnMonton * GrosorCartaMonton)
+                        + ladoMonton * (mitad * separar * altoCartaReparto * 0.42f)
+                        + Vector3.up * (mitad > 0f ? separar * altoCartaReparto * 0.12f : 0f);
+            Quaternion rot = rotMonton * Quaternion.Euler(0f, 0f, mitad * separar * 8f);
+            c.Go.transform.SetPositionAndRotation(pos, rot);
+            c.Go.transform.localScale = Vector3.one * altoCartaReparto;
+        }
     }
 
     private void LimpiarReparto()
@@ -125,10 +178,12 @@ public partial class VistaMesaOnlineMus
             return;
         }
 
+        ColocarMonton();
+
         for (int k = cartasVolando.Count - 1; k >= 0; k--)
         {
             CartaVolando c = cartasVolando[k];
-            float t = (Time.time - c.Inicio) / Mathf.Max(0.05f, vueloCartaReparto);
+            float t = (Time.time - c.Inicio) / PartidaOnlineMus.VueloReparto;
 
             if (t < 0f)
                 continue;
@@ -147,24 +202,27 @@ public partial class VistaMesaOnlineMus
                 continue;
             }
 
-            if (!c.Go.activeSelf)
+            if (!c.Salida)
             {
-                c.Go.SetActive(true);
+                c.Salida = true;
                 SonidosUIMus.Tocar(SonidosUIMus.Sonido.Carta, 1.1f);
             }
 
             DestinoCartaRepartida(c.Sitio, c.Indice, out Vector3 destino, out Quaternion rotDestino, out float altoDestino);
 
-            // Vuela en arco, boca abajo y girando, y al final se pone como la tendra en la mano.
-            float e = Mathf.SmoothStep(0f, 1f, t);
-            float distancia = Vector3.Distance(c.Desde, destino);
-            Vector3 pos = Vector3.Lerp(c.Desde, destino, e) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * distancia * 0.18f);
+            // Sale de lo alto del monton, se levanta un poco, vuela en arco boca abajo girando despacio
+            // y al llegar se pone como la tendra en la mano.
+            Vector3 salida = c.Desde + Vector3.up * (c.EnMonton * GrosorCartaMonton);
+            float e = 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 2.2f);   // sale rapida y llega frenando
+            float distancia = Vector3.Distance(salida, destino);
+            Vector3 pos = Vector3.Lerp(salida, destino, e) + Vector3.up * (Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI) * distancia * 0.22f);
 
-            Vector3 rumbo = destino - c.Desde;
+            Vector3 rumbo = destino - salida;
             rumbo.y = 0f;
             Quaternion plana = Quaternion.LookRotation(Vector3.up, rumbo.sqrMagnitude > 0.0001f ? rumbo.normalized : Vector3.forward)
                                * Quaternion.Euler(0f, 0f, c.Giro * (1f - e));
-            float colocar = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1f, t));
+            plana = Quaternion.Slerp(rotMonton, plana, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.25f, t)));
+            float colocar = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, t));
 
             c.Go.transform.SetPositionAndRotation(pos, Quaternion.Slerp(plana, rotDestino, colocar));
             c.Go.transform.localScale = Vector3.one * Mathf.Lerp(altoCartaReparto, altoDestino, colocar);

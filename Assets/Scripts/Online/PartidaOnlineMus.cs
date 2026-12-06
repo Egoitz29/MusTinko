@@ -1341,9 +1341,12 @@ public class PartidaOnlineMus : NetworkBehaviour
     private int momentoCartasNuevas = -1;
     private readonly float[] miraCartasTrasReparto = { -1f, -1f, -1f, -1f };
 
-    // Lo que dura la animacion del reparto en los clientes (VistaMesaOnlineMus.Reparto: 0,2 s de espera,
-    // 16 cartas cada 0,09 s y 0,42 s de vuelo). Los bots miran repartir y luego bajan la vista.
-    public const float DuracionRepartoVisual = 2.0f;
+    // Tiempos del reparto animado (los usa VistaMesaOnlineMus.Reparto): se baraja, se reparten las 16 cartas
+    // de una en una y vuela la ultima. Los bots miran repartir todo ese rato y luego bajan la vista.
+    public const float BarajarReparto = 1.1f;
+    public const float PasoReparto = 0.2f;
+    public const float VueloReparto = 0.6f;
+    public const float DuracionRepartoVisual = BarajarReparto + 15 * PasoReparto + VueloReparto;
 
     private void ActualizarMiradasBots()
     {
