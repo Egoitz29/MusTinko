@@ -42,6 +42,15 @@ public partial class VistaMesaOnlineMus
         public Transform ManoD, ManoI;
         public GameObject Modelo;
         public float Peso;
+
+        // Manos y gestos (VistaMesaOnlineMus.ManosCartas)
+        public readonly Transform[] Pivotes = new Transform[4];
+        public readonly bool[] TiradaHecha = new bool[4];
+        public GestoCartas Gesto;
+        public float InicioGesto, InicioRecolocar, ProximoRecolocar;
+        public bool GolpeDado;
+        public int Descartadas, CartaRecolocar = -1;
+        public Vector3 LibreD, LibreI;
     }
 
     private readonly AbanicoMano[] abanicos = new AbanicoMano[4];
@@ -121,6 +130,7 @@ public partial class VistaMesaOnlineMus
             pivote.transform.SetParent(a.Raiz.transform, false);
             pivote.transform.localRotation = Quaternion.Euler(0f, 0f, (1.5f - c) * aperturaAbanico);
             pivote.transform.localPosition = new Vector3(0f, 0f, -0.002f * c);
+            a.Pivotes[c] = pivote.transform;
 
             // Carta 3D hecha en Blender (si esta): el reverso mira a la mesa para que lo vean los demas.
             GameObject carta3D = Cartas3DMus.Crear("Carta3D", pivote.transform, tamanoCartaEnMano.y, null);
@@ -210,7 +220,7 @@ public partial class VistaMesaOnlineMus
             // En el probador ves tus cartas en la mano de tu personaje (con el reverso que lleves).
             bool probador = taquillaAbierta && a.Modelo == MiModelo();
             // Tu silla no se ve en primera persona (las tuyas ya las ves abajo).
-            bool visible = probador || (hayMano && !(sitio == SillaCamara && PrimeraPersona) && !camaraCerca && SitioConCartas(sitio));
+            bool visible = probador || (hayMano && !(sitio == SillaCamara && PrimeraPersona) && !camaraCerca && cartasLlegadas[sitio] > 0);
 
             if (a.Raiz.activeSelf != visible)
                 a.Raiz.SetActive(visible);
@@ -238,9 +248,19 @@ public partial class VistaMesaOnlineMus
             if (a.ManoD != null && a.ManoI != null)
             {
                 // Las cartas se miden con las manos: asi encajan con el tamano de cada modelo.
-                float entreManos = Mathf.Max(0.05f, Vector3.Distance(a.ManoD.position, a.ManoI.position));
+                // Con las manos "libres" (sin agarrar nada): si no, manos y cartas se perseguirian.
+                a.LibreD = a.ManoD.position;
+                a.LibreI = a.ManoI.position;
+
+                if (g != null && g.ManoLibre(true, out Vector3 libreD) && g.ManoLibre(false, out Vector3 libreI))
+                {
+                    a.LibreD = libreD;
+                    a.LibreI = libreI;
+                }
+
+                float entreManos = Mathf.Max(0.05f, Vector3.Distance(a.LibreD, a.LibreI));
                 escala = entreManos * altoCartaManos / tamanoCartaEnMano.y;
-                ancla = (a.ManoD.position + a.ManoI.position) * 0.5f + haciaCentro * (entreManos * adelanteRespectoManos);
+                ancla = (a.LibreD + a.LibreI) * 0.5f + haciaCentro * (entreManos * adelanteRespectoManos);
             }
             else
             {
@@ -281,7 +301,7 @@ public partial class VistaMesaOnlineMus
             Quaternion mirarMesa = Quaternion.LookRotation(-haciaCentro, Vector3.up);
             Quaternion rot = mirarMesa * Quaternion.Euler(inclinacion, 0f, 0f);
 
-            a.Raiz.transform.SetPositionAndRotation(ancla, rot);
+            PosarManosYCartas(a, sitio, g, ref ancla, ref rot, altoCarta, haciaCentro, w);
         }
     }
 

@@ -310,7 +310,75 @@ public class GestosMus : MonoBehaviour
         AplicarPoseCartas();
         AplicarReaccion();
         AplicarSena();
+        AplicarManosAlPunto();
         Escribir();
+    }
+
+    // ---------- Manos llevadas a un punto (para sujetar y manejar las cartas) ----------
+    // Las manoplas van sueltas (sin brazo): quien maneja las cartas dice cada frame a donde tiene que ir
+    // cada mano en el mundo y con que peso (0 = donde la deje la animacion, 1 = justo en el punto).
+    // El pulgar acompana a su manopla aunque no cuelgue de ella.
+
+    private readonly Vector3[] puntoMano = new Vector3[2];
+    private readonly Quaternion[] giroMano = { Quaternion.identity, Quaternion.identity };
+    private readonly float[] pesoMano = new float[2];
+
+    public void ManoAlPunto(bool derecha, Vector3 mundo, Quaternion giroExtra, float peso)
+    {
+        int i = derecha ? 0 : 1;
+        puntoMano[i] = mundo;
+        giroMano[i] = giroExtra;
+        pesoMano[i] = Mathf.Clamp01(peso);
+    }
+
+    // Donde estaria cada mano sin que nadie la lleve (animacion + respirar + pose de mirar cartas).
+    // Sirve para colocar las cartas sin que manos y cartas se persigan entre si.
+    private readonly Vector3[] manoLibre = new Vector3[2];
+    private readonly bool[] hayManoLibre = new bool[2];
+
+    public bool ManoLibre(bool derecha, out Vector3 mundo)
+    {
+        int i = derecha ? 0 : 1;
+        mundo = manoLibre[i];
+        return hayManoLibre[i];
+    }
+
+    private void AplicarManosAlPunto()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            float peso = pesoMano[i];
+            pesoMano[i] = 0f;   // hay que pedirlo cada frame
+
+            string lado = i == 0 ? "_D" : "_I";
+            Transform mano = P("Manopla" + lado);
+            Acumulado a = A("Manopla" + lado);
+
+            if (mano == null || a == null || mano.parent == null)
+                continue;
+
+            Vector3 baseP = a.Escrito && mano.localPosition == a.UltimaP ? a.BaseP : mano.localPosition;
+            Vector3 ahora = baseP + a.Posicion;
+            manoLibre[i] = mano.parent.TransformPoint(ahora);
+            hayManoLibre[i] = true;
+
+            if (peso <= 0.001f)
+                continue;
+            Vector3 quiero = mano.parent.InverseTransformPoint(puntoMano[i]);
+            Vector3 delta = (quiero - ahora) * peso;
+            a.Posicion += delta;
+            a.Rotacion *= Quaternion.Slerp(Quaternion.identity, giroMano[i], peso);
+
+            // El pulgar: si no es hijo de la manopla, se mueve lo mismo (pasado a su espacio).
+            Transform pulgar = P("Pulgar" + lado);
+
+            if (pulgar != null && pulgar.parent != null && !pulgar.IsChildOf(mano))
+            {
+                Acumulado ap = A("Pulgar" + lado);
+                Vector3 enMundo = mano.parent.TransformVector(delta);
+                ap.Posicion += pulgar.parent.InverseTransformVector(enMundo);
+            }
+        }
     }
 
     private void Vida()

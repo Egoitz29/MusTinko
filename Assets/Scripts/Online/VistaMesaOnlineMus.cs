@@ -900,6 +900,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
             return;
 
         TodosMiranA(e.Jugador, 2.5f);
+        GestoConLasCartas(Relativo(e.Jugador), e.Accion);
 
         if (g == null)
             return;
