@@ -471,14 +471,34 @@ public static partial class PruebasNucleoMus
             new[] { C("SOTA", "OROS"), C("7", "OROS"), C("5", "COPAS"), C("6", "COPAS") },
             new[] { C("4", "COPAS"), C("7", "COPAS"), C("SOTA", "COPAS"), C("CABALLO", "COPAS") });
         mi.SenasRequierenMirada = true;
+        mi.Mirar(0, 2);
         mi.Mirar(2, PartidaMus.MiraCartas);
         mi.Mirar(1, 0);
-        mi.HacerSenal(0, TipoSenalMus.DosReyes);
-        Comprobar(log, mi.Observar(2).SenalesRecibidas.Count == 0, "Con la mirada: si el companero no te mira, no recibe la sena");
-        Comprobar(log, mi.Observar(1).SenalesPilladas.Count == 1 && mi.Observar(3).SenalesPilladas.Count == 0, "El rival que te mira te pilla; el que no mira, no");
+        mi.Mirar(3, PartidaMus.MiraCartas);
+        bool hecha = mi.HacerSenal(0, TipoSenalMus.DosReyes);
+        Comprobar(log, !hecha && mi.Observar(2).SenalesRecibidas.Count == 0 && mi.Observar(1).SenalesPilladas.Count == 0,
+            "Con la mirada: si no os mirais los dos, no hay sena (ni nadie la pilla)");
         mi.Mirar(2, 0);
-        mi.HacerSenal(0, TipoSenalMus.DosReyes);
-        Comprobar(log, mi.Observar(2).SenalesRecibidas.Contains(TipoSenalMus.DosReyes), "Si repites la sena cuando tu companero te mira, le llega");
+        mi.Mirar(1, 3);
+        hecha = mi.HacerSenal(0, TipoSenalMus.DosReyes);
+        Comprobar(log, hecha && mi.Observar(2).SenalesRecibidas.Contains(TipoSenalMus.DosReyes), "Si os mirais los dos, la sena le llega a tu companero");
+        Comprobar(log, mi.Observar(1).SenalesPilladas.Count == 1 && mi.Observar(3).SenalesPilladas.Count == 0,
+            "El rival con la vista en la mesa la pilla (aunque mire a otro); el que mira sus cartas, no");
+
+        PartidaMus mi2 = ManoFija(
+            new[] { C("REY", "OROS"), C("REY", "COPAS"), C("CABALLO", "OROS"), C("4", "OROS") },
+            new[] { C("AS", "OROS"), C("AS", "COPAS"), C("5", "OROS"), C("6", "OROS") },
+            new[] { C("SOTA", "OROS"), C("7", "OROS"), C("5", "COPAS"), C("6", "COPAS") },
+            new[] { C("4", "COPAS"), C("7", "COPAS"), C("SOTA", "COPAS"), C("CABALLO", "COPAS") });
+        mi2.SenasRequierenMirada = true;
+        mi2.Mirar(0, 2);
+        mi2.Mirar(2, 0);
+        mi2.Mirar(1, PartidaMus.MiraCartas);
+        mi2.Mirar(3, PartidaMus.MiraCartas);
+        mi2.HacerSenal(0, TipoSenalMus.DosReyes);
+        Comprobar(log, mi2.Observar(2).SenalesRecibidas.Contains(TipoSenalMus.DosReyes) &&
+                       mi2.Observar(1).SenalesPilladas.Count == 0 && mi2.Observar(3).SenalesPilladas.Count == 0,
+            "Con los dos rivales mirando sus cartas, la sena pasa sin que nadie la pille");
 
         log("== Partidas completas aleatorias ==");
         SimuladorMus sim = new();

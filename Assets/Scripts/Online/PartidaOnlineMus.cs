@@ -918,7 +918,7 @@ public class PartidaOnlineMus : NetworkBehaviour
                 if (bots[p] != null)
                     foreach (TipoSenalMus senal in bots[p].ElegirSenales(partida.Observar(p), azarBots))
                         if (senasConMirada)
-                            senasPendientesBots.Add(new SenaPendiente { Bot = p, Tipo = senal, Limite = Time.time + 9f });
+                            senasPendientesBots.Add(new SenaPendiente { Bot = p, Tipo = senal, Limite = Time.time + 14f });
                         else
                             partida.HacerSenal(p, senal);
         }
@@ -1365,18 +1365,28 @@ public class PartidaOnlineMus : NetworkBehaviour
 
             int companero = (p + 2) % 4;
             bool companeroQuiereSenar = false;
+            bool yoQuieroSenar = false;
 
             foreach (SenaPendiente sp in senasPendientesBots)
+            {
                 companeroQuiereSenar |= sp.Bot == companero;
+                yoQuieroSenar |= sp.Bot == p;
+            }
 
             int actual = partida.JugadorActual;
             double r = azarBots.NextDouble();
             int objetivo;
 
-            if (companeroQuiereSenar && r < 0.6) objetivo = companero;
-            else if (actual >= 0 && actual != p && r < 0.6) objetivo = actual;
-            else if (r < 0.74) objetivo = companero;
-            else if (r < 0.84) objetivo = (p + 1 + 2 * azarBots.Next(2)) % 4;
+            // Como una persona: quien quiere hacer una sena busca a su companero; quien tiene que decidir
+            // baja la vista a sus cartas (ese es el despiste que aprovecha la otra pareja); y si tu companero
+            // te esta mirando, muchas veces le devuelves la mirada.
+            if (yoQuieroSenar && r < 0.85) objetivo = companero;
+            else if (companeroQuiereSenar && r < 0.6) objetivo = companero;
+            else if (actual == p && r < 0.7) objetivo = PartidaMus.MiraCartas;
+            else if (partida.Mirando(companero) == p && r < 0.55) objetivo = companero;
+            else if (actual >= 0 && actual != p && r < 0.5) objetivo = actual;
+            else if (r < 0.62) objetivo = companero;
+            else if (r < 0.72) objetivo = (p + 1 + 2 * azarBots.Next(2)) % 4;
             else objetivo = PartidaMus.MiraCartas;
 
             partida.Mirar(p, objetivo);
@@ -1394,12 +1404,13 @@ public class PartidaOnlineMus : NetworkBehaviour
         for (int i = senasPendientesBots.Count - 1; i >= 0; i--)
         {
             SenaPendiente sp = senasPendientesBots[i];
-            int companero = (sp.Bot + 2) % 4;
-            bool companeroMira = partida.Mirando(companero) == sp.Bot;
-            bool rivalMira = partida.Mirando((sp.Bot + 1) % 4) == sp.Bot || partida.Mirando((sp.Bot + 3) % 4) == sp.Bot;
+            // Solo con los dos mirandose, y a ser posible con los dos rivales mirando sus cartas.
+            // Si se le acaba el rato y se estan mirando, a veces se la juega aunque le puedan pillar.
+            bool seMiran = partida.SeMiranEntreSi(sp.Bot);
+            bool rivalesDespistados = !partida.VeLaMesa((sp.Bot + 1) % 4) && !partida.VeLaMesa((sp.Bot + 3) % 4);
             bool seAcaba = Time.time >= sp.Limite;
 
-            if (!(companeroMira && !rivalMira) && !(seAcaba && companeroMira))
+            if (!seMiran || (!rivalesDespistados && !(seAcaba && azarBots.NextDouble() < 0.35)))
             {
                 if (seAcaba)
                     senasPendientesBots.RemoveAt(i);

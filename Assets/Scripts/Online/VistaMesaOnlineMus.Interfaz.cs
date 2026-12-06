@@ -1723,6 +1723,14 @@ public partial class VistaMesaOnlineMus
         {
             botonSenasMovil.gameObject.SetActive(puedeSenas);
             PintarPestana(botonSenasMovil, senasAbiertasMovil);
+
+            // Os mirais y los rivales miran sus cartas: el boton se pone dorado para avisarte.
+            if (!senasAbiertasMovil && puedeSenas && MomentoPerfectoSena())
+            {
+                botonSenasMovil.image.sprite = SpriteUI("boton_dorado", 22);
+                botonSenasMovil.spriteState = new SpriteState { pressedSprite = SpriteUI("boton_dorado_pulsado", 22) };
+                AjustarTextoBoton(botonSenasMovil, "dorado");
+            }
         }
 
         panelSenasUI.SetActive(puedeSenas && (botonSenasMovil == null || senasAbiertasMovil));
@@ -1737,7 +1745,7 @@ public partial class VistaMesaOnlineMus
         {
             bool puede = !e.MusCorrido && PartidaMus.CumpleSenal(cartasLocalesMostradas, r, par.Key);
             par.Value.gameObject.SetActive(puede);
-            par.Value.interactable = partida.SenasConMirada ? Time.time - ultimaSena > 1.5f : !senasHechas.Contains(par.Key);
+            par.Value.interactable = partida.SenasConMirada ? SenaPosibleLocal() && Time.time - ultimaSena > 1.5f : !senasHechas.Contains(par.Key);
             posibles += puede ? 1 : 0;
         }
 

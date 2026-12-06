@@ -1187,24 +1187,51 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
         int companero = (local + 2) % 4;
         string rivales = "";
 
+        // Te ve cualquier rival con la vista en la mesa (aunque mire a otro); solo no si mira sus cartas.
         for (int p = 0; p < 4; p++)
         {
-            if (p == local || p == companero || partida.MiradaDe(p) != local)
+            if (p == local || p == companero || partida.MiradaDe(p) == PartidaMus.MiraCartas)
                 continue;
 
             rivales += (rivales.Length > 0 ? ", " : "") + ColoresJugadoresMus.Nombre(p);
         }
 
-        string texto = partida.MiradaDe(companero) == local
-            ? "<color=#7CD67C>Tu companero te mira</color>"
-            : "<color=#BBBBBB>Tu companero no te mira</color>";
+        bool tuLeMiras = partida.MiradaDe(local) == companero;
+        bool elTeMira = partida.MiradaDe(companero) == local;
+        string texto = tuLeMiras && elTeMira ? "<color=#7CD67C>Os estáis mirando</color>"
+            : elTeMira ? "<color=#FFD24D>Tu compañero te mira: mírale</color>"
+            : tuLeMiras ? "<color=#BBBBBB>Tu compañero no te mira</color>"
+            : "<color=#BBBBBB>Mira a tu compañero</color>";
 
         if (rivales.Length > 0)
-            texto += "\n<color=#FF6B5E>Te vigilan: </color>" + rivales;
-        else if (partida.MiradaDe((local + 1) % 4) < 0 && partida.MiradaDe((local + 3) % 4) < 0)
-            texto += "\n<color=#FFD24D>Los rivales miran sus cartas: buen momento</color>";
+            texto += "\n<color=#FF6B5E>Te ven: </color>" + rivales;
+        else
+            texto += "\n<color=#FFD24D>Los rivales miran sus cartas</color>";
 
         return texto;
+    }
+
+    // Se puede hacer una sena: tu companero y tu os estais mirando.
+    private bool SenaPosibleLocal()
+    {
+        int local = partida.PuestoLocal;
+
+        if (!partida.SenasConMirada)
+            return true;
+
+        if (local < 0)
+            return false;
+
+        int companero = (local + 2) % 4;
+        return partida.MiradaDe(local) == companero && partida.MiradaDe(companero) == local;
+    }
+
+    // El momento bueno: os mirais y los dos rivales estan mirando sus cartas.
+    private bool MomentoPerfectoSena()
+    {
+        int local = partida.PuestoLocal;
+        return partida.SenasConMirada && SenaPosibleLocal() &&
+               partida.MiradaDe((local + 1) % 4) == PartidaMus.MiraCartas && partida.MiradaDe((local + 3) % 4) == PartidaMus.MiraCartas;
     }
 
     private void ProcesarSenal(int puesto, TipoSenalMus tipo)

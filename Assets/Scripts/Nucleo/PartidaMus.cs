@@ -855,9 +855,22 @@ public partial class PartidaMus
         }
     }
 
+    // Con la mirada, una sena solo se puede hacer si los dos companeros se estan mirando.
+    public bool SeMiranEntreSi(int jugador)
+    {
+        if (!SenasRequierenMirada)
+            return true;
+
+        int companero = (jugador + 2) % Jugadores;
+        return jugador >= 0 && jugador < Jugadores && mirando[jugador] == companero && mirando[companero] == jugador;
+    }
+
+    // Un rival ve la sena si tiene la vista en la mesa (a quien sea, de reojo); solo no la ve si mira sus cartas.
+    public bool VeLaMesa(int rival) => rival >= 0 && rival < Jugadores && mirando[rival] != MiraCartas;
+
     public bool HacerSenal(int jugador, TipoSenalMus tipo)
     {
-        if (!PuedeHacerSenal(jugador, tipo))
+        if (!PuedeHacerSenal(jugador, tipo) || !SeMiranEntreSi(jugador))
             return false;
 
         int companero = (jugador + 2) % Jugadores;
@@ -876,7 +889,8 @@ public partial class PartidaMus
 
         for (int rival = (jugador + 1) % 2; rival < Jugadores; rival += 2)
         {
-            if (mirando[rival] != jugador)
+            // El momento bueno es cuando los dos rivales estan mirando sus cartas.
+            if (!VeLaMesa(rival))
                 continue;
 
             KeyValuePair<int, TipoSenalMus> pillada = new(jugador, tipo);
