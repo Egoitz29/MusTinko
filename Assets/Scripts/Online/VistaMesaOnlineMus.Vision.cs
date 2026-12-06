@@ -134,6 +134,7 @@ public partial class VistaMesaOnlineMus
         }
 
         LeerEntradaMirada(cam);
+        SeguirOjeada();
 
         float k = 1f - Mathf.Exp(-Time.deltaTime * (arrastrandoMirada ? suavidadMirada * 2.5f : suavidadMirada));
         yawActual = Mathf.LerpAngle(yawActual, yawObjetivo, k);
@@ -485,6 +486,59 @@ public partial class VistaMesaOnlineMus
         pitchObjetivo = pitchBase;
         miradaElegida = false;
         posicionMirada = MirarFrente;
+    }
+
+    // ---------- Ojeada al repartir ----------
+    // Como en una mesa de verdad: al llegarte las cartas bajas la vista a tu mano, las miras un momento
+    // y luego levantas la cabeza a la mesa. Si mientras tanto miras tu a otro sitio, se respeta.
+
+    [Header("Vision: ojeada al repartir")]
+    [SerializeField] private bool ojearAlRepartir = true;
+    [Tooltip("Segundos mirando tus cartas al empezar la mano antes de levantar la cabeza.")]
+    [SerializeField] private float segundosOjeada = 2.4f;
+
+    private float finOjeada = -1f;
+    private bool ojeadaEmpezada;
+
+    // Puede llegar justo al salir de la revision: la vista baja en cuanto la mirada libre vuelve a mandar.
+    private void EmpezarOjeada()
+    {
+        // En el tutorial no: alli se te pide que mires tu a las cartas.
+        if (!ojearAlRepartir || DemoActiva || tutorialActivo)
+            return;
+
+        finOjeada = Time.time + segundosOjeada;
+        ojeadaEmpezada = false;
+    }
+
+    private void SeguirOjeada()
+    {
+        if (finOjeada < 0f)
+            return;
+
+        if (!ojeadaEmpezada)
+        {
+            ojeadaEmpezada = true;
+            finOjeada = Mathf.Max(finOjeada, Time.time + segundosOjeada * 0.6f);
+            MirarCartasMirada();
+        }
+
+        // Has movido tu la mirada (arrastrando, tocando a alguien o con las teclas): manda lo tuyo.
+        if (arrastrandoMirada || miradaElegida || posicionMirada != MirarCartas)
+        {
+            finOjeada = -1f;
+            return;
+        }
+
+        if (Time.time >= finOjeada)
+        {
+            finOjeada = -1f;
+            RecentrarMirada();
+            return;
+        }
+
+        // Mientras se reparten, las cartas se mueven: la vista las sigue.
+        MirarCartasMirada();
     }
 
     private void MirarCartasMirada()

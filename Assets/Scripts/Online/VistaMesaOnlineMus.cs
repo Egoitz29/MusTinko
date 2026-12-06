@@ -801,6 +801,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
                 reparto.EstablecerManoExterna(sitio, new[] { "", "", "", "" });
 
             OcultarManosEnMesa();
+            EmpezarOjeada();
 
             manosEnMesa = false;
             OcultarBocadillos();
