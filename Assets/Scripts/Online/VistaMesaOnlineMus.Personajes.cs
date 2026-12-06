@@ -607,6 +607,8 @@ public partial class VistaMesaOnlineMus
                 AjustarGafasALosOjos(delModelo, piezasDelComplemento);
             else if (c.Nombre == "Puro")
                 AjustarPuroALaBoca(delModelo, piezasDelComplemento, renders);
+            else if (c.Nombre == "Pendiente")
+                AjustarPendienteALaOreja(delModelo, piezasDelComplemento);
 
             AdornarComplemento(c, piezasDelComplemento, renders, estrenando && (mascaraAntes & (1 << i)) == 0);
             piezasDelComplemento.Clear();
@@ -627,6 +629,43 @@ public partial class VistaMesaOnlineMus
 
     // Cuanto mas grande que el ojo es cada cristal (1 = justo el blanco del ojo).
     [SerializeField, Range(1f, 2f)] private float tamanoCristalGafas = 1.3f;
+
+    // Alto del aro del pendiente respecto al de la oreja (1 = tan alto como la oreja).
+    [SerializeField, Range(0.2f, 1f)] private float tamanoPendiente = 0.5f;
+
+    // El pendiente iba agrandado a ojo (x3.2) y colgaba casi a la altura de la barbilla. Se mide con la oreja
+    // de verdad del personaje (la de su mismo lado): un aro proporcionado a ella, colgando del lobulo.
+    private void AjustarPendienteALaOreja(Transform[] delModelo, List<Transform> piezas)
+    {
+        foreach (Transform aro in piezas)
+        {
+            Transform espacio = aro.parent;
+            Transform oreja = null;
+
+            foreach (Transform t in delModelo)
+                if (t.name.Contains("_Oreja_") && t.parent == espacio && Mathf.Sign(t.localPosition.x) == Mathf.Sign(aro.localPosition.x))
+                {
+                    oreja = t;
+                    break;
+                }
+
+            if (oreja == null || !CajaEn(oreja, espacio, out Bounds bOreja) || !CajaEn(aro, espacio, out Bounds bAro) || bAro.size.z <= 0f)
+                continue;
+
+            // En el espacio del control de la cabeza +Z es hacia arriba (como en Blender).
+            float f = Mathf.Clamp(bOreja.size.z * tamanoPendiente / bAro.size.z, 0.3f, 4f);
+            float alto = bAro.size.z * f;
+            Vector3 centroEscalado = aro.localPosition + (bAro.center - aro.localPosition) * f;
+
+            // Un poco por fuera de la oreja y con lo alto del aro metido en el lobulo.
+            Vector3 destino = new(bOreja.center.x + Mathf.Sign(bOreja.center.x) * bOreja.extents.x * 0.2f,
+                                  bOreja.center.y,
+                                  bOreja.min.z - alto * 0.5f + alto * 0.15f);
+
+            aro.localScale *= f;
+            aro.localPosition += destino - centroEscalado;
+        }
+    }
 
     // Las gafas venian hechas a ojo y tapaban media cara. Se encaja cada cristal en su ojo de verdad
     // (BlancoOjo_D / BlancoOjo_I del personaje), el puente entre los dos y las patillas pegadas al aro.
@@ -948,11 +987,8 @@ public partial class VistaMesaOnlineMus
                     pieza.localScale = Vector3.Scale(pieza.localScale, new Vector3(1.04f, 1.04f, 1f));
                 break;
             case "Pendiente":
-                // Cuelga de la oreja: mas grande, un poco mas abajo y girado para que se vea tambien de frente.
-                Vector3 p = pieza.localPosition;
-                pieza.localPosition = new Vector3(p.x * (0.62f / 0.66f), p.y - 0.06f * u, p.z - 0.14f * u);
+                // Girado para que se vea tambien de frente; el tamano y el sitio los pone AjustarPendienteALaOreja.
                 pieza.localRotation = Quaternion.AngleAxis(55f, Vector3.forward) * pieza.localRotation;
-                pieza.localScale *= 3.2f;
                 break;
         }
     }
