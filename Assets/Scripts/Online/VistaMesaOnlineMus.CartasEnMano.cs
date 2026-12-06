@@ -51,6 +51,8 @@ public partial class VistaMesaOnlineMus
         public bool GolpeDado;
         public int Descartadas, CartaRecolocar = -1;
         public Vector3 LibreD, LibreI;
+        public Transform PulgarD, PulgarI;
+        public ManoHumanaMus HumanaD, HumanaI;
     }
 
     private readonly AbanicoMano[] abanicos = new AbanicoMano[4];
@@ -121,6 +123,8 @@ public partial class VistaMesaOnlineMus
         {
             if (t.name.EndsWith("_Manopla_D")) a.ManoD = t;
             else if (t.name.EndsWith("_Manopla_I")) a.ManoI = t;
+            else if (t.name.EndsWith("_Pulgar_D")) a.PulgarD = t;
+            else if (t.name.EndsWith("_Pulgar_I")) a.PulgarI = t;
         }
 
         for (int c = 0; c < 4; c++)
@@ -226,7 +230,10 @@ public partial class VistaMesaOnlineMus
                 a.Raiz.SetActive(visible);
 
             if (!visible)
+            {
+                ManosLibres(a);
                 continue;
+            }
 
             int puesto = PuestoDeSitio(sitio);
             GestosMus g = puesto >= 0 ? GestosDePuesto(puesto) : null;

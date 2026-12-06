@@ -12,6 +12,8 @@ public partial class VistaMesaOnlineMus
 {
     [Header("Manos con las cartas")]
     [SerializeField] private bool manosConCartas = true;
+    [Tooltip("Cambia las manoplas por manos con dedos (ManoHumanaMus).")]
+    [SerializeField] private bool manosConDedos = true;
     [Tooltip("Apertura del abanico (grados entre cartas) mirandolas y sin mirarlas.")]
     [SerializeField] private float aperturaMirando = 15f, aperturaCerrado = 4f;
 
@@ -173,6 +175,15 @@ public partial class VistaMesaOnlineMus
         Vector3 arriba = rot * Vector3.up, detras = rot * Vector3.forward;
         Vector3 agarre = ancla + arriba * (altoCarta * 0.12f) - detras * (altoCarta * 0.07f);
         gestos.ManoAlPunto(false, agarre, Quaternion.identity, 1f);
+        AsegurarManosHumanas(a);
+
+        // Dedos hacia arriba por detras de las cartas (un poco hacia fuera), palma hacia las cartas, pulgar
+        // cruzando por delante para pisarlas.
+        if (a.HumanaI != null)
+        {
+            a.HumanaI.Orientar(arriba * 0.9f - haciaDerecha * 0.35f, -detras);
+            a.HumanaI.Postura(0.4f, 0.6f);
+        }
 
         // Mano derecha: apoyada en el borde derecho; recolocando, va arriba de la carta; descartando, la saca.
         Vector3 reposo = ancla + haciaDerecha * (altoCarta * 0.5f) + arriba * (altoCarta * 0.3f) - detras * (altoCarta * 0.04f);
@@ -194,6 +205,71 @@ public partial class VistaMesaOnlineMus
         }
 
         gestos.ManoAlPunto(true, objetivoD, Quaternion.identity, 1f);
+
+        if (a.HumanaD == null)
+            return;
+
+        if (a.Gesto == GestoCartas.Descarte)
+        {
+            // Coge las cartas (pinza), las lleva a la mesa y abre la mano al soltarlas.
+            a.HumanaD.Orientar(sacarCartas < 0.25f ? -arriba : haciaCentro - Vector3.up * 0.5f, sacarCartas < 0.25f ? -detras : Vector3.up);
+            a.HumanaD.Postura(sacarCartas < 0.5f ? 0.55f : 0.1f, sacarCartas < 0.5f ? 0.6f : 0.1f);
+        }
+        else if (a.Gesto == GestoCartas.Golpe || a.Gesto == GestoCartas.Ordago)
+        {
+            a.HumanaD.Orientar(arriba * 0.7f - haciaDerecha * 0.6f, -detras);
+            a.HumanaD.Postura(0.85f, 0.7f);   // puno apretado
+        }
+        else if (a.CartaRecolocar >= 0)
+        {
+            // Pinza por arriba de la carta.
+            a.HumanaD.Orientar(-arriba * 0.6f - detras * 0.4f, Vector3.up);
+            a.HumanaD.Postura(0.5f, 0.55f);
+        }
+        else
+        {
+            // Apoyada en el borde del abanico, los dedos hacia el centro de las cartas.
+            a.HumanaD.Orientar(arriba * 0.7f - haciaDerecha * 0.6f, -detras);
+            a.HumanaD.Postura(0.45f, 0.35f);
+        }
+    }
+
+    // Las manos con dedos se ponen encima de las manoplas la primera vez.
+    private void AsegurarManosHumanas(AbanicoMano a)
+    {
+        if (!manosConDedos)
+            return;
+
+        if (a.HumanaD == null && a.ManoD != null)
+            a.HumanaD = ManoHumanaMus.Poner(a.ManoD, a.PulgarD, false);
+
+        if (a.HumanaI == null && a.ManoI != null)
+            a.HumanaI = ManoHumanaMus.Poner(a.ManoI, a.PulgarI, true);
+    }
+
+    // Sin cartas en la mano: las dos manos relajadas, mirando a la mesa con la palma hacia abajo.
+    private void ManosLibres(AbanicoMano a)
+    {
+        if (a == null || a.Modelo == null || !manosConDedos)
+            return;
+
+        AsegurarManosHumanas(a);
+        Vector3 haciaCentro = CentroMesa() - CuerpoDe(a.Modelo);
+        haciaCentro.y = 0f;
+        haciaCentro = haciaCentro.sqrMagnitude > 0.0001f ? haciaCentro.normalized : Vector3.forward;
+        Vector3 lado = Vector3.Cross(Vector3.up, haciaCentro);
+
+        if (a.HumanaD != null)
+        {
+            a.HumanaD.Orientar(haciaCentro - lado * 0.25f, Vector3.up);
+            a.HumanaD.Postura(0.3f, 0.2f);
+        }
+
+        if (a.HumanaI != null)
+        {
+            a.HumanaI.Orientar(haciaCentro + lado * 0.25f, Vector3.up);
+            a.HumanaI.Postura(0.3f, 0.2f);
+        }
     }
 
     // Mirando las cartas, cada pocos segundos se saca un poco una y se vuelve a meter (como ordenando la mano).
