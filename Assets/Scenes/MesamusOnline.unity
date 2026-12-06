@@ -8550,6 +8550,7 @@ MonoBehaviour:
   alejarCamara: 0.35
   subirCamara: 0.1
   distanciaProbador: 1.25
+  tamanoCristalGafas: 1.3
   miradaLibre: 1
   gradosPorPantalla: 120
   giroMaximoMirada: 75
