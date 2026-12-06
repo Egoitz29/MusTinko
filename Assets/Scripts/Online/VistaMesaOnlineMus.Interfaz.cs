@@ -322,6 +322,7 @@ public partial class VistaMesaOnlineMus
             float b = Mathf.Min(borde, tex.width / 2f - 1, tex.height / 2f - 1);
             sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0,
                 SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+            sprite.name = nombre;   // BotonVivoMus mira el nombre para saber si es el boton dorado
         }
         else
         {
@@ -420,6 +421,8 @@ public partial class VistaMesaOnlineMus
         SpriteState estados = new() { pressedSprite = SpriteUI("boton_" + color + "_pulsado", 22) };
         b.spriteState = estados;
         b.onClick.AddListener(alPulsar);
+        // Que se hunda, rebote, suene y vibre al tocarlo (Docs/ESTILO_UI.md, apartado 7).
+        go.AddComponent<BotonVivoMus>();
 
         TextMeshProUGUI t = Texto(go.transform, texto, tamanoTexto, Color.white);
         t.rectTransform.offsetMin = new Vector2(8, 10);
