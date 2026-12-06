@@ -1,5 +1,9 @@
 # MusTinko — instrucciones para Claude
 
+## Interfaz
+- Antes de crear o cambiar cualquier menú, pantalla o panel, lee `Docs/ESTILO_UI.md` y síguelo (paleta, letras, botones, tamaños para iOS y lista de comprobación).
+- Si algo nuevo no encaja con la guía, actualiza la guía a propósito en vez de improvisar en el código.
+
 ## Git
 - Trabaja siempre directamente en la rama `main`: commitea y haz push a `main`.
 - No crees otras ramas salvo que Egoitz lo pida explícitamente.

@@ -1,0 +1,200 @@
+# Guía de estilo de la interfaz de MusTinko
+
+Referencia obligatoria para cualquier pantalla, menú o panel nuevo o rediseñado.
+Si algo no encaja con esta guía, se cambia la guía a propósito (y se dice por qué), no se improvisa en el código.
+
+## 1. Idea y ambiente
+
+**Una taberna vasca donde se juega al mus con la baraja española.** Cálida, de madera y papel, con humor (los Tinkos, la txapela, el puro) pero sin parecer un casino ni un juego de móvil barato.
+
+- Tres palabras: **taberna, baraja, cercano**.
+- Materiales: madera (paneles), papel/pergamino (naipes, formularios), latón/oro (lo importante y las monedas).
+- Los elementos de juego se tratan como **naipes**: tarjetas de papel con un pequeño giro (±0,6–1,2°) y una pinta en la esquina.
+- Se habla de tú, cercano y con guiños vascos ("¡Kaixo!"), en frases cortas.
+
+Lo que **no** queremos: degradados de neón, brillos de tragaperras, iconos planos genéricos de material design, fondos negros vacíos, más de un botón "gritando" a la vez.
+
+## 2. Paleta
+
+Los valores salen del código actual (`VistaMesaOnlineMus.Interfaz.cs` y `.MenuNuevo.cs`). Usar **solo** estos.
+
+| Nombre | Hex | Uso |
+|---|---|---|
+| Fondo menús | `#170F0A` | Fondo de pantalla completa detrás de los menús |
+| Madera (sprite `panel_madera`) | ≈ `#7A4A28` | Paneles secundarios, tarjetas sobre fondo oscuro |
+| Madera oscura (sprite `panel_madera_oscura`) | ≈ `#3F2615` | Barra lateral, listas, columnas |
+| Pergamino (sprite `panel_pergamino`) | ≈ `#EFE6CF` | Naipes de modo, formularios, avisos |
+| **Crema** | `#FFF2D6` | Texto principal sobre madera |
+| Crema apagada | `#D9C4A1` | Texto secundario sobre madera |
+| **Tinta** | `#382414` | Texto sobre papel y botones `gris` |
+| Tinta suave | `#594533` | Texto secundario sobre papel |
+| **Oro** | `#FFCC4D` | Títulos de pantalla, cifras importantes, monedas |
+| Contorno | `#1E120A` | Contorno del texto claro sobre madera |
+| Verde | `#2E8540` | Victoria, "conectado", acción de aceptar |
+| Rojo oscuro | `#B33B30` | Derrota, avisos, insignias |
+
+Pintas de la baraja (esquina de los naipes): oros `#E3B33D`, copas `#B83329`, espadas `#2B70A6`, bastos `#2E6B3D`.
+
+Colores de jugador (`ColoresJugadoresMus.Hex`): lila `#B88CF0`, mostaza `#D9AE1F`, menta `#74E0A6`, coral `#FF7F6B`. Solo para identificar a personas (caras, sillas), nunca para decorar.
+
+Reglas:
+- Texto claro sobre madera, texto tinta sobre papel. Nunca crema sobre papel ni tinta sobre madera.
+- Contraste mínimo 4,5:1 para texto normal. Crema apagada sobre madera clara no llega: usarla solo sobre madera oscura.
+- Oro es escaso: un título por pantalla y las cifras clave. Si todo es oro, nada destaca.
+
+## 3. Tipografía
+
+| Papel | Fuente | Dónde |
+|---|---|---|
+| Títulos | **Alfa Slab One** (`fuenteTitulos`, parámetro `titulo: true`) | Títulos de pantalla y de tarjeta, cifras grandes, botones |
+| Textos | **Bitter** (`fuenteTextos`) | Todo lo demás |
+| Cartel especial | Pirata One | Solo trailer y momentos muy puntuales (órdago), nunca en menús |
+
+Escala de tamaños (en unidades del marco de 1880×1000). **Solo estos cinco:**
+
+| Rol | Tamaño | Fuente |
+|---|---|---|
+| Título de pantalla | 62 | Alfa Slab, Oro |
+| Título de tarjeta / sección | 44 | Alfa Slab |
+| Botón | 28 | Alfa Slab (lo pone `Boton`) |
+| Texto | 26 | Bitter |
+| Texto pequeño / detalle | 22 | Bitter, color apagado |
+
+Nada por debajo de 22 salvo créditos legales. Ver el apartado 6 sobre lo que estos tamaños significan en un iPhone.
+
+- Mayúsculas solo en botones y chips. Los títulos van en tipo frase ("Salas por Internet").
+- **Siempre con tildes y eñes**: "Clasificación", "Código", "Añadir", "Últimas", "Mínimo", "mañana", "señas". Alfa Slab y Bitter las tienen.
+
+## 4. Espaciado y rejilla
+
+- Marco del menú: 1880×1000, barra lateral 300 y contenido 1560 (`contenidoMenu`).
+- Contenido: columna principal de 1110 + hueco de 20 + columna lateral de 430.
+- Espaciado en múltiplos de **8**: 8, 16, 24, 32, 48. El margen interior de los paneles es 24–28.
+- Hueco entre tarjetas: 16–20. Entre secciones: 32 o más.
+- Alinear al píxel con la rejilla: nada a 14, 22 o 46 "porque cabía".
+
+## 5. Componentes
+
+Todos se construyen con las piezas que ya existen; no crear sprites ni estilos paralelos.
+
+- **Panel**: `Caja(..., "panel_madera" | "panel_madera_oscura" | "panel_pergamino")`. Como máximo dos niveles de panel anidados.
+- **Botón**: `BotonEn(...)`, sprite `boton_<color>` con su `_pulsado`. Significado fijo de los colores:
+  - `dorado`: **la** acción principal de la pantalla (una sola por pantalla).
+  - `verde`: aceptar, entrar, unirse, reclamar.
+  - `rojo`: rechazar, salir, peligro.
+  - `morado`: social y personaje (invitar, taquilla, mi personaje).
+  - `azul`: aprender, información, código.
+  - `gris` (papel): secundario y pestañas sin elegir. `naranja`: pestaña o chip elegido (`PintarPestana`).
+- **Naipe de modo**: `CrearTarjetaModo`, en pergamino, un poco girado y con la pinta del color de su botón.
+- **Chip/filtro**: `Chips` y `PintarChips`; gris sin elegir, naranja elegido.
+- **Cara**: `Circulo` con la inicial y el color del jugador.
+- **Barra de progreso**: `Barra` y `Llenar` (`barra_nosotros` o `barra_ellos`).
+- **Placa**: sprite `placa` teñido para etiquetas (rango, "AMIGO", resultado).
+- **Insignia**: círculo rojo oscuro con número blanco, arriba a la derecha del botón.
+- **Campo de texto**: `Campo` (pergamino con tinta).
+
+## 6. Móvil e iOS (lo más importante)
+
+El marco de 1880×1000 se escala para caber en la zona segura (`ZonaSeguraMus`). En un iPhone en horizontal (unos 390 pt de alto), **1 unidad del marco ≈ 0,37 pt**. Por tanto:
+
+| En el marco | En un iPhone |
+|---|---|
+| botón de 70 de alto | ≈ 26 pt (Apple pide 44 pt) |
+| texto de 22 | ≈ 8 pt (ilegible) |
+| texto de 26 | ≈ 10 pt |
+
+Reglas para que funcione en el móvil:
+- Zona táctil mínima: **118 unidades de alto** (≈ 44 pt). Si el botón se ve más pequeño, ampliar su zona invisible.
+- Texto mínimo en móvil: 40 unidades (≈ 15 pt).
+- Una pantalla de móvil **no** cabe en el diseño de escritorio de tres columnas. Hacer menos cosas por pantalla, no encogerlas.
+- Nada importante en las esquinas (notch, gestos). La zona segura ya está aplicada en `raizUI`.
+
+## 7. Respuesta al tocar ("que se sienta bien")
+
+Cada toque tiene que contestar por tres vías a la vez: **lo que se ve, lo que se oye y lo que se nota en la mano**. Todo suena y se siente a taberna: madera, naipes y amarracos (las piedrecitas o alubias con las que se cuentan los tantos), no pitidos electrónicos.
+
+### Principios
+- **Responder al bajar el dedo**, no al soltarlo, y en menos de 100 ms.
+- **Ninguna animación bloquea**: se puede tocar otra cosa mientras termina.
+- **La intensidad va con la importancia.** Botón normal: toque suave. Acción principal: más cuerpo. Premio: celebración. Si todo celebra, nada celebra.
+- Cortas: de 0,08 a 0,2 s en botones y de 0,15 a 0,25 s entre pantallas. Solo los premios llegan a 1 s.
+- Con `Time.unscaledDeltaTime`, porque el menú funciona aunque el juego esté en pausa.
+
+### Botones
+| Momento | Se ve | Se oye | Se nota (iOS) |
+|---|---|---|---|
+| Bajar el dedo | Se hunde: escala 0,94 y sprite `_pulsado` | — | Impacto ligero |
+| Soltar encima | Rebota 1,04 → 1 (0,12 s) | "Toc" de madera; en `dorado`, clac de amarracos | Impacto medio solo en `dorado` |
+| Arrastrar fuera y soltar | Vuelve a su tamaño sin hacer nada | — | — |
+| Desactivado | Meneo lateral corto, sin hundirse | Golpe sordo | Aviso de error |
+
+Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contador de monedas, y "Ponte un nombre" lleva al campo del nombre.
+
+### Naipes de modo
+- Al pulsar, el naipe **se endereza** (giro → 0°), sube un poco y su sombra crece, como al coger una carta de la mesa. Suena a carta.
+- Al entrar en Inicio se **reparten** desde fuera, escalonados 0,04 s, con un "fsst" de carta cada uno. Solo la primera vez por sesión.
+- "JUGAR YA" **voltea el naipe** y de ahí se pasa a la mesa.
+
+### Navegación
+- La pestaña elegida tiene una marca que **se desliza** hasta la nueva al cambiar, en vez de cambiar de golpe.
+- Cambio de pantalla: la que sale se funde y la que entra llega desplazándose unas 40 unidades.
+
+### Monedas y premios (el momento más satisfactorio)
+- Al reclamar el regalo o el reto, las **monedas vuelan** del botón al contador en arco, en grupos de 5 a 10.
+- Cada moneda que llega suena "tlin" y **cada una un poco más aguda**. Cada moneda da una vibración muy suave.
+- El contador **sube rodando**, no salta al número final, y hace un "pop" (escala 1,15 → 1) al terminar.
+- Reto cumplido: la barra se llena con un brillo que la recorre y cae un **sello** "¡CONSEGUIDO!" con un golpe seco.
+- Subida de rango: la medalla nueva gira y brilla. Es lo único que puede tardar unos 1,5 s.
+
+### Social y pequeños avisos
+- Insignia nueva: aparece con un pop (0 → 1,2 → 1) y late una vez, no sin parar.
+- Amigo conectado: punto verde que "respira" muy despacio.
+- Copiar código: el botón cambia a "¡COPIADO! ✓" durante 1,5 s.
+- Invitación recibida: el aviso de pergamino baja desde arriba con un "fsst" de papel y una vibración de aviso.
+
+### Esperas y errores
+- Buscando salas: en lugar del texto "BUSCANDO...", unas cartas pequeñas que se barajan.
+- Campo con error: meneo, borde rojo oscuro y el motivo debajo.
+- Nada se queda "muerto": si algo tarda más de 0,3 s, se ve que está trabajando.
+
+### Guiar sin explicar
+- Si el jugador lleva unos 4 s sin tocar en Inicio, el botón dorado da **un pulso suave** (escala 1 → 1,05 → 1) cada 3 s. Se apaga en cuanto toca algo.
+- Es la forma de decir "empieza por aquí" sin escribir un tutorial.
+
+### Ajustes y accesibilidad
+- Interruptores de **sonido** y **vibración** en el perfil, guardados en `PlayerPrefs`.
+- Respetar el modo silencio del iPhone y "Reducir movimiento" de iOS: sin rebotes ni vuelos, solo fundidos.
+
+### Cómo se monta (para mantenerlo uniforme)
+- Un solo componente para todos los botones (por ejemplo `BotonVivoMus`, con `IPointerDownHandler`/`IPointerUpHandler`) que se añada dentro de `Boton()`. Así cualquier botón nuevo ya responde sin hacer nada más.
+- Un servicio de sonidos de interfaz (`SonidosUIMus`) con pocos sonidos: madera, carta, moneda, amarracos, sordo y éxito. Volúmenes y variaciones de tono pequeñas (±5 %) para que no canse.
+- Vibración en iOS con un plugin nativo pequeño (`UIImpactFeedbackGenerator` / `UINotificationFeedbackGenerator`). `Handheld.Vibrate` es demasiado brusco y no se usa.
+- Animaciones con corrutinas propias y curvas suaves: no hace falta ninguna librería.
+- Ya hechos: `BotonVivoMus`, `SonidosUIMus`, `VibracionMus` y `Assets/Plugins/iOS/VibracionMus.mm`.
+- Faltan los **audios**: van en `Assets/Resources/UI_Tinko/Sonidos/` con los nombres `madera`, `carta`, `moneda`, `amarracos`, `sordo` y `exito`. Mientras no estén, no suena nada y no da error. Tienen que tener licencia libre (CC0) y su crédito, igual que la baraja.
+
+## 8. Textos
+
+- Cortos. Un naipe de modo: título de 1–3 palabras y una frase de máximo unas 12 palabras.
+- Los botones dicen la acción: "JUGAR YA", "VER SALAS", "UNIRSE". Nada de "ACEPTAR" ni "OK" sin contexto.
+- Los estados vacíos explican qué hacer: "No hay salas abiertas. ¡Crea la tuya!".
+
+## 9. Lista de comprobación antes de dar algo por bueno
+
+1. ¿Hay **una** acción principal clara (dorada) y se ve en menos de un segundo?
+2. ¿Todos los colores y tamaños de letra salen de esta guía?
+3. ¿Texto claro sobre madera y tinta sobre papel, con buen contraste?
+4. ¿Tildes y eñes correctas?
+5. ¿Se ha probado en 16:9, en iPhone (≈ 2,16:1) y en iPad (4:3)? ¿Algún texto se encoge por el autoajuste?
+6. ¿Zonas táctiles de 44 pt o más en el iPhone?
+7. ¿Estados vacío, cargando y error diseñados, no solo el estado "lleno"?
+8. ¿Responde todo lo pulsable?
+9. ¿Se ve como la taberna o como una aplicación genérica?
+
+## 10. Deudas conocidas (diciembre 2026)
+
+- `Crema` y `Oro` están definidos tres veces con valores algo distintos (`Interfaz.cs`, `ColoresJugadoresMus.cs`, `PantallaCargaMus.cs`). Hay que unificarlos.
+- En `ColorPinta`, "morado" devuelve un verde (bastos), aunque el botón es morado.
+- El menú usa más de 20 tamaños de letra distintos.
+- Muchos textos van sin tildes.
+- El fondo del menú es un color liso: no se ve nada de la taberna.
