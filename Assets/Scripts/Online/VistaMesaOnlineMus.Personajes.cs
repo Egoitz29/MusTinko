@@ -938,7 +938,14 @@ public partial class VistaMesaOnlineMus
                 Escalar(pieza, new Vector3(0f, -0.43f, 1.37f) * u, 1.9f, new Vector3(0f, -0.14f, -0.12f) * u);
                 break;
             case "Bufanda":
-                Escalar(pieza, new Vector3(0f, -0.07f, 1.27f) * u, 1.12f, new Vector3(0f, -0.03f, 0f) * u);
+                Escalar(pieza, new Vector3(0f, -0.07f, 1.27f) * u, 1.12f, new Vector3(0f, -0.03f, -0.04f) * u);
+
+                // De frente era una tira finisima bajo la barbilla y del mismo tono que el poncho: mas gruesa,
+                // y la raya crema un pelin por fuera (estaba justo en la superficie y parpadeaba).
+                if (!pieza.name.EndsWith("_Cola"))
+                    pieza.localScale = Vector3.Scale(pieza.localScale, new Vector3(1f, 1f, 1.6f));
+                if (pieza.name.EndsWith("_Raya"))
+                    pieza.localScale = Vector3.Scale(pieza.localScale, new Vector3(1.04f, 1.04f, 1f));
                 break;
             case "Pendiente":
                 // Cuelga de la oreja: mas grande, un poco mas abajo y girado para que se vea tambien de frente.
