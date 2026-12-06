@@ -51,7 +51,7 @@ public partial class VistaMesaOnlineMus
         public bool GolpeDado;
         public int Descartadas, CartaRecolocar = -1;
         public Vector3 LibreD, LibreI;
-        public Transform PulgarD, PulgarI;
+        public Transform PulgarD, PulgarI, MangaD, MangaI;
         public ManoHumanaMus HumanaD, HumanaI;
     }
 
@@ -125,6 +125,8 @@ public partial class VistaMesaOnlineMus
             else if (t.name.EndsWith("_Manopla_I")) a.ManoI = t;
             else if (t.name.EndsWith("_Pulgar_D")) a.PulgarD = t;
             else if (t.name.EndsWith("_Pulgar_I")) a.PulgarI = t;
+            else if (t.name.EndsWith("_Manga_D")) a.MangaD = t;
+            else if (t.name.EndsWith("_Manga_I")) a.MangaI = t;
         }
 
         for (int c = 0; c < 4; c++)

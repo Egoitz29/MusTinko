@@ -241,10 +241,10 @@ public partial class VistaMesaOnlineMus
             return;
 
         if (a.HumanaD == null && a.ManoD != null)
-            a.HumanaD = ManoHumanaMus.Poner(a.ManoD, a.PulgarD, false);
+            a.HumanaD = ManoHumanaMus.Poner(a.ManoD, a.PulgarD, false, a.MangaD);
 
         if (a.HumanaI == null && a.ManoI != null)
-            a.HumanaI = ManoHumanaMus.Poner(a.ManoI, a.PulgarI, true);
+            a.HumanaI = ManoHumanaMus.Poner(a.ManoI, a.PulgarI, true, a.MangaI);
     }
 
     // Sin cartas en la mano: las dos manos relajadas, mirando a la mesa con la palma hacia abajo.
