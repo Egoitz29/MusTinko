@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // REPARTO ANIMADO
 // Al empezar cada mano, el que reparte (el de antes de la mano) lanza las 16 cartas boca abajo de una en una,
 // empezando por la mano y dando la vuelta a la mesa. Cada carta vuela en arco desde delante del que reparte
-// hasta las manos de su jugador; las tuyas llegan delante de tu camara (que se baja a mirarlas) y se ven al caer.
+// hasta las manos de su jugador mientras todos lo miran; cuando todos tienen sus 4, se bajan a mirarlas.
 // Tu vista se queda abajo hasta que la levantes tu (boton LEVANTA LA CABEZA, deslizar hacia arriba o tocar a
 // alguien): asi el que quiera ser rapido puede levantarla enseguida y pasar una sena mientras los demas leen.
 public partial class VistaMesaOnlineMus
@@ -84,6 +84,21 @@ public partial class VistaMesaOnlineMus
 
         for (int s = 0; s < 4; s++)
             cartasLlegadas[s] = 0;
+    }
+
+    // A donde mirar mientras se reparte: la carta que va volando (o el monton, si aun no ha salido ninguna).
+    private Vector3 PuntoDelReparto()
+    {
+        Vector3 punto = cartasVolando.Count > 0 ? cartasVolando[0].Desde : CentroMesa();
+
+        foreach (CartaVolando c in cartasVolando)
+            if (c.Go != null && c.Go.activeSelf)
+            {
+                punto = c.Go.transform.position;
+                break;
+            }
+
+        return punto;
     }
 
     private void LimpiarReparto()

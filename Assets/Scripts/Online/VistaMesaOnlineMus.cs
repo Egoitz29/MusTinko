@@ -635,7 +635,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
             ColorearPersonajes();
 
         // Tambien cuenta la pausa de lo ultimo que se enseno (la cola se vacia en cuanto empieza a ensenarse).
-        partida.EsperandoAnimaciones = cola.Count > 0 || Time.time < proximoVisual;
+        partida.EsperandoAnimaciones = cola.Count > 0 || Time.time < proximoVisual || cartasVolando.Count > 0;
 
         ActualizarMiMirada();
         AplicarMiradasDeLosDemas();
@@ -1166,6 +1166,14 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
 
             if (g == null)
                 continue;
+
+            // Mientras se reparte, todos siguen con la vista las cartas que vuelan (sin cartas en la mano aun).
+            if (cartasVolando.Count > 0)
+            {
+                g.MirandoCartas = false;
+                g.MirarA(PuntoDelReparto(), 0.3f);
+                continue;
+            }
 
             int objetivo = partida.MiradaDe(p);
             bool cartas = objetivo < 0 && partida.Estado.EnCurso && !enRevision;

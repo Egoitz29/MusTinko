@@ -936,6 +936,10 @@ public class PartidaOnlineMus : NetworkBehaviour
         if (EsperandoAnimaciones)
             momentoAccionBot = Mathf.Max(momentoAccionBot, Time.time + 0.3f);
 
+        // Recien repartido: el bot no habla hasta haber mirado sus cartas un momento.
+        if (actual >= 0 && actual < 4 && miraCartasTrasReparto[actual] >= 0f)
+            momentoAccionBot = Mathf.Max(momentoAccionBot, miraCartasTrasReparto[actual] + 0.8f);
+
         if (actual < 0 || bots[actual] == null || Time.time < momentoAccionBot)
             return;
 
@@ -1335,6 +1339,11 @@ public class PartidaOnlineMus : NetworkBehaviour
     }
 
     private int momentoCartasNuevas = -1;
+    private readonly float[] miraCartasTrasReparto = { -1f, -1f, -1f, -1f };
+
+    // Lo que dura la animacion del reparto en los clientes (VistaMesaOnlineMus.Reparto: 0,2 s de espera,
+    // 16 cartas cada 0,09 s y 0,42 s de vuelo). Los bots miran repartir y luego bajan la vista.
+    public const float DuracionRepartoVisual = 2.0f;
 
     private void ActualizarMiradasBots()
     {
@@ -1345,21 +1354,43 @@ public class PartidaOnlineMus : NetworkBehaviour
 
         if (momentoCartas != momentoCartasNuevas)
         {
+            // Mano nueva: primero se mira repartir (al que reparte) y, cuando todos tienen sus 4 cartas,
+            // se bajan a mirarlas. En el descarte se miran enseguida.
+            bool manoNueva = momentoCartasNuevas < 0 || momentoCartas / 100 != momentoCartasNuevas / 100;
             momentoCartasNuevas = momentoCartas;
+            int repartidor = (partida.Mano + 3) % 4;
 
             for (int p = 0; p < 4; p++)
             {
                 if (bots[p] == null)
                     continue;
 
-                partida.Mirar(p, PartidaMus.MiraCartas);
-                proximoCambioMirada[p] = Time.time + 1.5f + (float)azarBots.NextDouble() * 2.5f;
+                if (manoNueva)
+                {
+                    partida.Mirar(p, repartidor != p ? repartidor : (p + 2) % 4);
+                    miraCartasTrasReparto[p] = Time.time + DuracionRepartoVisual + (float)azarBots.NextDouble() * 0.3f;
+                    proximoCambioMirada[p] = miraCartasTrasReparto[p] + 1.5f + (float)azarBots.NextDouble() * 2.5f;
+                }
+                else
+                {
+                    partida.Mirar(p, PartidaMus.MiraCartas);
+                    miraCartasTrasReparto[p] = -1f;
+                    proximoCambioMirada[p] = Time.time + 1.5f + (float)azarBots.NextDouble() * 2.5f;
+                }
+
                 cambio = true;
             }
         }
 
         for (int p = 0; p < 4; p++)
         {
+            if (bots[p] != null && miraCartasTrasReparto[p] >= 0f && Time.time >= miraCartasTrasReparto[p])
+            {
+                miraCartasTrasReparto[p] = -1f;
+                partida.Mirar(p, PartidaMus.MiraCartas);
+                cambio = true;
+            }
+
             if (bots[p] == null || Time.time < proximoCambioMirada[p])
                 continue;
 

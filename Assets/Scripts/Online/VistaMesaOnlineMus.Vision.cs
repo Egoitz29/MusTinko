@@ -517,24 +517,18 @@ public partial class VistaMesaOnlineMus
         if (finOjeada < 0f)
             return;
 
+        // Primero se ve repartir (con la cabeza alta); cuando todos tienen sus 4 cartas, la vista baja a las tuyas
+        // y alli se queda hasta que la levantes tu.
+        if (cartasVolando.Count > 0)
+            return;
+
+        finOjeada = -1f;
+
         if (!ojeadaEmpezada)
         {
             ojeadaEmpezada = true;
             MirarCartasMirada();
         }
-
-        // Has movido tu la mirada (arrastrando, tocando a alguien o con las teclas): manda lo tuyo.
-        if (arrastrandoMirada || miradaElegida || posicionMirada != MirarCartas)
-        {
-            finOjeada = -1f;
-            return;
-        }
-
-        // Mientras se reparten, las cartas se mueven: la vista las sigue. Luego se queda quieta en ellas.
-        if (cartasVolando.Count > 0)
-            MirarCartasMirada();
-        else
-            finOjeada = -1f;
     }
 
     private void MirarCartasMirada()
