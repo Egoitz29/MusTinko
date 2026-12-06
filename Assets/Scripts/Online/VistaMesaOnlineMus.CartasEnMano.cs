@@ -266,6 +266,11 @@ public partial class VistaMesaOnlineMus
 
             // Y por debajo de la barbilla: se las ve mirar sin taparse la cara.
             float techo = cabeza.y - altoPersonaje * 0.18f - altoCarta * 0.5f;
+
+            // Probándote extras, el abanico baja a la tripa: a la altura del pecho tapaba la pajarita y la bufanda.
+            if (probador && (creadorAbierto || categoriaTaquilla == CategoriaTaquilla.Complemento))
+                techo = cabeza.y - altoPersonaje * 0.52f - altoCarta * 0.5f;
+
             if (ancla.y > techo)
                 ancla.y = techo;
 
