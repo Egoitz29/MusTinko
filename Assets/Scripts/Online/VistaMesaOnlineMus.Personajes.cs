@@ -973,9 +973,32 @@ public partial class VistaMesaOnlineMus
         haciaCentro = haciaCentro.sqrMagnitude > 0.0001f ? haciaCentro.normalized : Vector3.forward;
         Vector3 lado = Vector3.Cross(Vector3.up, haciaCentro);
 
-        // La taquilla tapa la parte izquierda: se apunta un poco a un lado para que el personaje salga a la derecha.
-        Vector3 mirar = posCabeza - Vector3.up * (alto * 0.35f) + lado * (alto * 0.45f);
-        Vector3 destino = posCabeza + haciaCentro * (alto * distanciaProbador) + lado * (alto * 0.45f) + Vector3.up * (alto * 0.1f);
+        // La taquilla tapa la izquierda: el personaje se centra en el hueco libre de la derecha y la camara
+        // se aleja lo justo para que quepa entero de la cabeza (con sombrero) al pecho, sea cual sea la pantalla.
+        float bordeLibre = 0f;   // 0..1: donde acaba el panel de la taquilla por la derecha
+
+        if (panelTaquilla != null && panelTaquilla.activeInHierarchy)
+        {
+            Vector3[] esquinas = new Vector3[4];
+            panelTaquilla.GetComponent<RectTransform>().GetWorldCorners(esquinas);
+            bordeLibre = Mathf.Clamp01((esquinas[2].x - cam.pixelRect.xMin) / Mathf.Max(1f, cam.pixelRect.width));
+        }
+
+        float anchoLibre = Mathf.Max(0.25f, 1f - bordeLibre);
+        float centroLibre = Mathf.Clamp(1f - anchoLibre * 0.5f, 0.5f, 0.85f);
+        float tanV = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float tanH = tanV * cam.aspect;
+
+        // Lo que tiene que caber: medio alto de cabeza y pecho, y medio ancho de cabeza con margen.
+        float medioAlto = alto * 0.55f, medioAncho = alto * 0.5f;
+        float distancia = Mathf.Max(medioAlto / (tanV * 0.9f), medioAncho / (tanH * anchoLibre * 0.85f));
+        distancia = Mathf.Clamp(distancia * Mathf.Clamp(distanciaProbador / 1.25f, 0.5f, 2f), alto * 0.8f, alto * 5f);
+
+        // Punto que va al centro del hueco: entre la cara y el pecho (la cabeza es muy grande).
+        Vector3 foco = posCabeza - Vector3.up * (alto * 0.22f);
+        float desplazar = (2f * centroLibre - 1f) * distancia * tanH;
+        Vector3 mirar = foco + lado * desplazar;
+        Vector3 destino = mirar + haciaCentro * distancia + Vector3.up * (alto * 0.12f);
 
         float k = 1f - Mathf.Exp(-Time.deltaTime * 4f);
         posCamProbador = Vector3.Lerp(posCamProbador, destino, k);
