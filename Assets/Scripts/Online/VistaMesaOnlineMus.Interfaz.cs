@@ -1577,7 +1577,10 @@ public partial class VistaMesaOnlineMus
     private void ActualizarHost(bool enMesa, bool empezada, bool revision)
     {
         bool esHost = enMesa && partida.IsServer;
-        panelHostUI.SetActive(esHost && !revision && empezada);
+        // Con la mano en juego el panel solo decia "Conectados: 1 (el resto, bots)" y tapaba el marcador:
+        // sale solo cuando hace falta un boton suyo (EMPEZAR, o PAUSA si esta activada).
+        bool hacePanel = !partida.Estado.EnCurso || HistorialYPausa;
+        panelHostUI.SetActive(esHost && !revision && empezada && hacePanel);
 
         if (!esHost)
             return;
