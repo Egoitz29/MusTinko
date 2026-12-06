@@ -38,7 +38,7 @@ public class ManoHumanaMus : MonoBehaviour
     private float cerrarDedos = 0.25f, cerrarPulgar = 0.2f, cerrarAhora = 0.25f, pulgarAhora = 0.2f;
     private float ultimaOrden = -10f;
     private float proximoColor;
-    private readonly MaterialPropertyBlock bloque = new();
+    private MaterialPropertyBlock bloque;   // se crean en Construir: Unity no deja hacerlo en el constructor
 
     // Brazo de goma
     private Renderer manga;
@@ -46,7 +46,7 @@ public class ManoHumanaMus : MonoBehaviour
     private MeshRenderer brazoRender;
     private Mesh brazoMalla;
     private Vector3[] brazoPuntos, brazoNormales;
-    private readonly MaterialPropertyBlock bloqueBrazo = new();
+    private MaterialPropertyBlock bloqueBrazo;
 
     public static ManoHumanaMus Poner(Transform manoplaModelo, Transform pulgar, bool esIzquierda, Transform mangaModelo = null)
     {
@@ -93,6 +93,8 @@ public class ManoHumanaMus : MonoBehaviour
     private void Construir(Transform pulgar, bool esIzquierda, Transform mangaModelo)
     {
         izquierda = esIzquierda;
+        bloque = new MaterialPropertyBlock();
+        bloqueBrazo = new MaterialPropertyBlock();
         manopla = GetComponent<Renderer>();
         pulgarModelo = pulgar != null ? pulgar.GetComponent<Renderer>() : null;
 
