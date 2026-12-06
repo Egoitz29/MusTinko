@@ -15,8 +15,9 @@ public partial class VistaMesaOnlineMus
     [UnityEngine.Range(0.6f, 2f)][SerializeField] private float largoTusManos = 1.05f;
 
     // Las manos van detras de las cartas y por debajo: de ellas solo asoman el pulgar y la base de la mano
-    // (con los dedos estirados, que si se cierran se doblan hacia ti y tapan las cartas).
-    private const float AbajoTusManos = 0.2f, DetrasTusManos = 0.14f;
+    // (con los dedos estirados y un poco abiertos hacia fuera, que asomen por los lados; si se cierran se
+    // doblan hacia ti y atraviesan las cartas). El pulgar, poco cerrado, queda pegado encima de la carta.
+    private const float AbajoTusManos = 0.08f, DetrasTusManos = 0.09f;
 
     private ManoHumanaMus tuManoD, tuManoI;
     private readonly List<Transform> tusCartasVisibles = new();
@@ -93,18 +94,18 @@ public partial class VistaMesaOnlineMus
 
         if (tuManoI != null)
         {
-            Vector3 pos = abajo - derecha * (anchoAbanico * 0.25f) - arriba * (alto * AbajoTusManos) - haciaTi * (alto * DetrasTusManos);
+            Vector3 pos = abajo - derecha * (anchoAbanico * 0.28f) - arriba * (alto * AbajoTusManos) - haciaTi * (alto * DetrasTusManos);
             Vector3 hombro = bajoCamara - derecha * (alto * 1.3f) + (pos - bajoCamara) * 0.15f;
-            tuManoI.Colocar(refe, L(pos), D(arriba * 0.9f + derecha * 0.2f), D(-haciaTi), L(hombro));
-            tuManoI.Postura(0.04f, 0.75f);
+            tuManoI.Colocar(refe, L(pos), D(arriba * 0.85f - derecha * 0.35f), D(-haciaTi), L(hombro));
+            tuManoI.Postura(0f, 0.35f);
         }
 
         if (tuManoD != null)
         {
-            Vector3 pos = abajo + derecha * (anchoAbanico * 0.25f) - arriba * (alto * AbajoTusManos) - haciaTi * (alto * DetrasTusManos);
+            Vector3 pos = abajo + derecha * (anchoAbanico * 0.28f) - arriba * (alto * AbajoTusManos) - haciaTi * (alto * DetrasTusManos);
             Vector3 hombro = bajoCamara + derecha * (alto * 1.3f) + (pos - bajoCamara) * 0.15f;
-            tuManoD.Colocar(refe, L(pos), D(arriba * 0.9f - derecha * 0.2f), D(-haciaTi), L(hombro));
-            tuManoD.Postura(0.04f, 0.75f);
+            tuManoD.Colocar(refe, L(pos), D(arriba * 0.85f + derecha * 0.35f), D(-haciaTi), L(hombro));
+            tuManoD.Postura(0f, 0.35f);
         }
     }
 
