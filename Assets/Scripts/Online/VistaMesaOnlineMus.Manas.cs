@@ -42,7 +42,7 @@ public partial class VistaMesaOnlineMus
     private void CrearInterfazManas()
     {
         // Quiero y redoblo: va con los demas botones de accion (se ensena solo cuando es legal).
-        botonesAccion[TipoAccionMus.QuieroRedoble] = Boton(barraAcciones.transform, "dorado", "Quiero y redoblo", new Vector2(250, 88),
+        botonesAccion[TipoAccionMus.QuieroRedoble] = Boton(barraAcciones.transform, "dorado", "Quiero y redoblo", new Vector2(250, HudMovil ? 110 : 88),
             () => Pedir(AccionMus.QuieroRedoble), 30);
         botonesAccion[TipoAccionMus.QuieroRedoble].gameObject.SetActive(false);
 

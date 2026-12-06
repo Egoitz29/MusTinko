@@ -73,7 +73,7 @@ public partial class VistaMesaOnlineMus
         lienzoUI.sortingOrder = 50;
         CanvasScaler escala = go.GetComponent<CanvasScaler>();
         escala.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        escala.referenceResolution = Application.isMobilePlatform ? new Vector2(1920, 1080) : new Vector2(2560, 1440);
+        escala.referenceResolution = HudMovil ? new Vector2(1920, 1080) : new Vector2(2560, 1440);
         escala.matchWidthOrHeight = 0.5f;
         // Todo el interfaz va dentro de la zona segura (notch del iPhone, esquinas redondeadas...).
         raizUI = ZonaSeguraMus.Crear(lienzoUI);
@@ -83,6 +83,7 @@ public partial class VistaMesaOnlineMus
         CrearAcciones();
         CrearSelectorEnvite();
         CrearRelojes();
+        if (HudMovil) MontarTarjetaTurno();
         CrearMinimapa();
         CrearPanelSenas();
         CrearMandoMirada();
@@ -451,6 +452,13 @@ public partial class VistaMesaOnlineMus
 
     private void CrearHud()
     {
+        // En el movil, la tira fina de arriba y la tarjeta de abajo (VistaMesaOnlineMus.HudMovil.cs).
+        if (HudMovil)
+        {
+            CrearHudMovil();
+            return;
+        }
+
         grupoHud = new GameObject("HUD", typeof(RectTransform));
         Rect(grupoHud, raizUI, new Vector2(0.5f, 1f), new Vector2(0, -12), new Vector2(1102, 150));
 
@@ -526,7 +534,8 @@ public partial class VistaMesaOnlineMus
         barraAcciones.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         // Tinta = lo principal, papel = lo secundario, ocre = envidar, rojo = solo el ordago.
-        Vector2 t = new(200, 88);
+        // En el movil, 110 de alto: unos 44 pt, lo minimo para tocar con el dedo.
+        Vector2 t = HudMovil ? new Vector2(230, 110) : new Vector2(200, 88);
         botonesAccion[TipoAccionMus.Mus] = Boton(barraAcciones.transform, "verde", "Mus", t, () => Pedir(AccionMus.Mus), 34);
         botonesAccion[TipoAccionMus.NoHayMus] = Boton(barraAcciones.transform, "gris", "No hay mus", t, () => Pedir(AccionMus.NoHayMus));
         botonesAccion[TipoAccionMus.Descartar] = Boton(barraAcciones.transform, "verde", "Descartar", t, Descartar);
@@ -536,7 +545,7 @@ public partial class VistaMesaOnlineMus
         botonesAccion[TipoAccionMus.Reenvidar] = Boton(barraAcciones.transform, "naranja", "Subir...", t, () => AbrirSelectorEnvite(true));
         botonesAccion[TipoAccionMus.Quiero] = Boton(barraAcciones.transform, "verde", "Quiero", t, () => Pedir(AccionMus.Quiero), 34);
         botonesAccion[TipoAccionMus.NoQuiero] = Boton(barraAcciones.transform, "gris", "No quiero", t, () => Pedir(AccionMus.NoQuiero));
-        botonesAccion[TipoAccionMus.Ordago] = Boton(barraAcciones.transform, "rojo", "Órdago", new Vector2(240, 88), () => Pedir(AccionMus.Ordago), 38);
+        botonesAccion[TipoAccionMus.Ordago] = Boton(barraAcciones.transform, "rojo", "Órdago", new Vector2(240, t.y), () => Pedir(AccionMus.Ordago), 38);
 
         // El ordago, separado del resto y con la letra de cartel.
         Button ordago = botonesAccion[TipoAccionMus.Ordago];
@@ -1552,12 +1561,14 @@ public partial class VistaMesaOnlineMus
             botonHistorialUI.gameObject.SetActive(false);
             panelTanteoUI.SetActive(false);
             botonesMesaUI.SetActive(false);
+            ActualizarTarjetaTurno();
             return;
         }
 
         ActualizarHud(revision);
         ActualizarAcciones(revision);
         ActualizarRelojes(empezada, revision);
+        ActualizarTarjetaTurno();
         ActualizarSenasUI(revision);
         ActualizarHistorialUI(revision);
         ActualizarTanteoUI(revision);
@@ -1615,23 +1626,30 @@ public partial class VistaMesaOnlineMus
         int suyos = pareja == 0 ? puntosVistos1 : puntosVistos0;
         int limite = Mathf.Max(1, e.Limite);
 
-        txtNos.text = "NOSOTROS  " + nuestros;
-        txtEllos.text = "ELLOS  " + suyos;
-        barraNos.rectTransform.sizeDelta = new Vector2(210 * Mathf.Clamp01(nuestros / (float)limite), 0);
-        barraEllos.rectTransform.sizeDelta = new Vector2(210 * Mathf.Clamp01(suyos / (float)limite), 0);
-
         FaseMus fase = cola.Count > 0 ? faseMostrada : e.FaseActual;
         int activa = fase == FaseMus.Mus || fase == FaseMus.Descarte ? 0 : IndiceLance(fase) + 1;
-        titulosCelda[4].text = modoUltimoLance ?? "JUEGO";
         bool corrido = cola.Count > 0 ? corridoVisual : e.MusCorrido;
 
-        for (int i = 0; i < 5; i++)
+        if (HudMovil)
         {
-            bool esActiva = i == activa && e.EnCurso && fase != FaseMus.FinMano;
-            celdas[i].sprite = SpriteUI(esActiva ? "boton_dorado" : "panel_madera", esActiva ? 22 : 30);
-            detallesCelda[i].text = i == 0
-                ? (corrido ? "MUS CORRIDO\nel que corte\nsera mano" : activa == 0 ? "Ronda " + e.RondaMus + "\nMano: " + Nombre(e.Mano) : "Mano:\n" + Nombre(e.Mano))
-                : resultadosLance[i - 1] ?? "";
+            ActualizarFranjaMovil(e, fase, local, nuestros, suyos, limite, activa, corrido);
+        }
+        else
+        {
+            txtNos.text = "NOSOTROS  " + nuestros;
+            txtEllos.text = "ELLOS  " + suyos;
+            barraNos.rectTransform.sizeDelta = new Vector2(210 * Mathf.Clamp01(nuestros / (float)limite), 0);
+            barraEllos.rectTransform.sizeDelta = new Vector2(210 * Mathf.Clamp01(suyos / (float)limite), 0);
+            titulosCelda[4].text = modoUltimoLance ?? "JUEGO";
+
+            for (int i = 0; i < 5; i++)
+            {
+                bool esActiva = i == activa && e.EnCurso && fase != FaseMus.FinMano;
+                celdas[i].sprite = SpriteUI(esActiva ? "boton_dorado" : "panel_madera", esActiva ? 22 : 30);
+                detallesCelda[i].text = i == 0
+                    ? (corrido ? "MUS CORRIDO\nel que corte\nsera mano" : activa == 0 ? "Ronda " + e.RondaMus + "\nMano: " + Nombre(e.Mano) : "Mano:\n" + Nombre(e.Mano))
+                    : resultadosLance[i - 1] ?? "";
+            }
         }
 
         string banner = TextoBanner(e, local, out string ayuda);
@@ -1642,11 +1660,18 @@ public partial class VistaMesaOnlineMus
             ayuda = avisoAyuda;
         }
 
+        txtAvisoSena.text = avisoSena != null && Time.time < finAvisoSena ? avisoSena : "";
+
+        if (HudMovil)
+        {
+            PonerPreguntaMovil(banner, ayuda);
+            return;
+        }
+
         cajaBanner.SetActive(!string.IsNullOrEmpty(banner));
         txtBanner.text = banner ?? "";
         cajaAyuda.SetActive(!string.IsNullOrEmpty(ayuda));
         txtAyuda.text = ayuda ?? "";
-        txtAvisoSena.text = avisoSena != null && Time.time < finAvisoSena ? avisoSena : "";
     }
 
     private void ActualizarAcciones(bool revision)

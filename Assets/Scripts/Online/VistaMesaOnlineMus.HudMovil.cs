@@ -1,0 +1,310 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+// HUD DE LA PARTIDA EN EL MOVIL (Docs/ESTILO_UI.md, apartado 6). En el ordenador sigue el de siempre.
+//  - Arriba, una tira fina:
+//      · marcador sin "NOSOTROS / ELLOS": cada pareja con los colores de sus dos jugadores
+//        (los tuyos primero, y el tuyo con un aro dorado) y sus tantos;
+//      · los cinco lances en pastillas: el que se juega en oro y los ya jugados con un punto verde.
+//        Al tocar una pastilla sale su detalle (quien es mano, que se llevo cada pareja...).
+//  - Abajo, una sola tarjeta de papel con la pregunta ("TE TOCA: MUS?"), el tiempo y los botones,
+//    para que lo que lees este justo encima de lo que pulsas. La explicacion larga sale al tocar la pregunta.
+//  - Botones de unos 44 pt de alto (lo que pide Apple para tocar con el dedo).
+public partial class VistaMesaOnlineMus
+{
+    [Header("HUD de movil")]
+    [Tooltip("Solo en el editor: ver el HUD del movil sin compilar para iPhone. Cambialo antes de darle a Play.")]
+    [SerializeField] private bool probarHudMovil;
+
+    private bool HudMovil => Application.isMobilePlatform || (Application.isEditor && probarHudMovil);
+
+    private const float AltoFranja = 76f;
+    private const float MargenTarjeta = 16f;
+    private const string ClaveAyudaMovil = "MusTinko.AyudaMovil";
+    private static readonly Color TintaSuave = new(0.35f, 0.27f, 0.2f);
+    private static readonly string[] NombresLances = { "MUS", "GRANDE", "CHICA", "PARES", "JUEGO" };
+    private static readonly float[] AnchosPastilla = { 130, 190, 170, 170, 175 };
+
+    // Marcador: 0 y 1 tu pareja (0 = tu), 2 y 3 la otra.
+    private readonly Image[] puntosPareja = new Image[4];
+    private TextMeshProUGUI txtNuestrosMovil, txtSuyosMovil, txtLimiteMovil;
+
+    private readonly Image[] pastillas = new Image[5];
+    private readonly TextMeshProUGUI[] txtPastillas = new TextMeshProUGUI[5];
+    private readonly GameObject[] hechoPastillas = new GameObject[5];
+    private readonly string[] detallesLanceMovil = new string[5];
+    private GameObject cajaDetalleLance;
+    private TextMeshProUGUI txtDetalleLance;
+    private float finDetalleLance;
+    private int lanceDetalle = -1;
+
+    private GameObject tarjetaTurno;
+    private GameObject marcaAyuda;
+
+    private bool AyudaAbiertaMovil
+    {
+        get => PlayerPrefs.GetInt(ClaveAyudaMovil, 1) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(ClaveAyudaMovil, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
+    // ------------------------------------------------------------------ crear
+
+    private void CrearHudMovil()
+    {
+        grupoHud = new GameObject("HUD", typeof(RectTransform));
+        RectTransform hud = grupoHud.GetComponent<RectTransform>();
+        hud.SetParent(raizUI, false);
+        hud.anchorMin = new Vector2(0f, 1f);
+        hud.anchorMax = new Vector2(1f, 1f);
+        hud.pivot = new Vector2(0.5f, 1f);
+        hud.anchoredPosition = new Vector2(0f, -14f);
+        hud.sizeDelta = new Vector2(0f, AltoFranja);
+
+        CrearMarcadorMovil();
+        CrearPastillasLances();
+
+        // La pregunta y su explicacion: se meten en la tarjeta de abajo en MontarTarjetaTurno.
+        cajaBanner = new GameObject("Pregunta", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+        cajaBanner.transform.SetParent(raizUI, false);
+        Image toque = cajaBanner.GetComponent<Image>();
+        toque.color = new Color(1f, 1f, 1f, 0f);   // invisible, solo para poder tocarla
+        Button abrirAyuda = cajaBanner.GetComponent<Button>();
+        abrirAyuda.transition = Selectable.Transition.None;
+        abrirAyuda.onClick.AddListener(() =>
+        {
+            AyudaAbiertaMovil = !AyudaAbiertaMovil;
+            SonidosUIMus.Tocar(SonidosUIMus.Sonido.Carta);
+            VibracionMus.Seleccion();
+        });
+        LayoutElement le = cajaBanner.GetComponent<LayoutElement>();
+        le.preferredHeight = 60;
+        le.minWidth = 600;
+        txtBanner = Texto(cajaBanner.transform, "", 44, Tinta, true, TextAlignmentOptions.MidlineLeft, false);
+        txtBanner.rectTransform.offsetMax = new Vector2(-56, txtBanner.rectTransform.offsetMax.y);
+        GameObject marca = new("MarcaAyuda", typeof(RectTransform));
+        Rect(marca, cajaBanner.transform, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(50, 50));
+        Texto(marca.transform, "?", 38, TintaSuave, true, TextAlignmentOptions.Center, false);
+        marcaAyuda = marca;
+
+        cajaAyuda = new GameObject("Ayuda", typeof(RectTransform), typeof(LayoutElement));
+        cajaAyuda.transform.SetParent(raizUI, false);
+        cajaAyuda.GetComponent<LayoutElement>().preferredHeight = 48;
+        txtAyuda = Texto(cajaAyuda.transform, "", 30, TintaSuave, false, TextAlignmentOptions.MidlineLeft, false);
+
+        // Aviso de senas: corto y arriba, debajo de la tira.
+        GameObject sena = new("AvisoSena", typeof(RectTransform));
+        Rect(sena, raizUI, new Vector2(0.5f, 1f), new Vector2(0, -(14 + AltoFranja + 12)), new Vector2(1000, 48));
+        txtAvisoSena = Texto(sena.transform, "", 32, new Color(1f, 0.85f, 0.45f));
+    }
+
+    private void CrearMarcadorMovil()
+    {
+        GameObject chip = Panel("Marcador", grupoHud.transform, "panel_madera_oscura", new Vector2(0f, 1f), new Vector2(20, 0), new Vector2(330, AltoFranja));
+        HorizontalLayoutGroup h = chip.AddComponent<HorizontalLayoutGroup>();
+        h.padding = new RectOffset(18, 18, 8, 8);
+        h.spacing = 8;
+        h.childAlignment = TextAnchor.MiddleCenter;
+        h.childControlWidth = h.childControlHeight = true;
+        h.childForceExpandWidth = h.childForceExpandHeight = false;
+        chip.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        puntosPareja[0] = PuntoPareja(chip.transform, true);
+        puntosPareja[1] = PuntoPareja(chip.transform, false);
+        txtNuestrosMovil = Texto(Hueco(chip.transform, "Nuestros", 66, 60), "0", 50, Oro, true);
+        txtLimiteMovil = Texto(Hueco(chip.transform, "Limite", 62, 60), "", 24, CremaApagada);
+        txtSuyosMovil = Texto(Hueco(chip.transform, "Suyos", 66, 60), "0", 50, Oro, true);
+        puntosPareja[2] = PuntoPareja(chip.transform, false);
+        puntosPareja[3] = PuntoPareja(chip.transform, false);
+    }
+
+    // Un circulo del color de un jugador; el tuyo lleva un aro dorado.
+    private Image PuntoPareja(Transform padre, bool tuyo)
+    {
+        Transform hueco = Hueco(padre, "Punto", 32, 32);
+        GameObject go = new("Color", typeof(RectTransform), typeof(Image));
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.SetParent(hueco, false);
+        Estirar(rt, 0);
+        Image img = go.GetComponent<Image>();
+        img.sprite = SpriteUI("circulo", 0);
+        img.raycastTarget = false;
+
+        if (tuyo)
+        {
+            GameObject aro = new("Aro", typeof(RectTransform), typeof(Image));
+            RectTransform ra = aro.GetComponent<RectTransform>();
+            ra.SetParent(hueco, false);
+            Estirar(ra, -5);
+            Image a = aro.GetComponent<Image>();
+            a.sprite = SpriteUI("anillo", 0);
+            a.color = Oro;
+            a.raycastTarget = false;
+        }
+
+        return img;
+    }
+
+    private void CrearPastillasLances()
+    {
+        GameObject fila = new("Lances", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+        Rect(fila, grupoHud.transform, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(900, AltoFranja));
+        HorizontalLayoutGroup h = fila.GetComponent<HorizontalLayoutGroup>();
+        h.spacing = 10;
+        h.childAlignment = TextAnchor.MiddleCenter;
+        h.childControlWidth = h.childControlHeight = true;
+        h.childForceExpandWidth = h.childForceExpandHeight = false;
+        fila.GetComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        for (int i = 0; i < 5; i++)
+        {
+            int indice = i;
+            GameObject p = new("Lance_" + NombresLances[i], typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+            p.transform.SetParent(fila.transform, false);
+            LayoutElement le = p.GetComponent<LayoutElement>();
+            le.preferredWidth = AnchosPastilla[i];
+            le.preferredHeight = AltoFranja;
+            pastillas[i] = p.GetComponent<Image>();
+            pastillas[i].sprite = SpriteUI("panel_madera", 30);
+            pastillas[i].type = Image.Type.Sliced;
+            Button b = p.GetComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() => MostrarDetalleLance(indice));
+            p.AddComponent<BotonVivoMus>();
+            txtPastillas[i] = Texto(p.transform, NombresLances[i], 34, Crema, true);
+
+            // Lance ya jugado: un punto verde en la esquina.
+            GameObject hecho = new("Hecho", typeof(RectTransform), typeof(Image));
+            Rect(hecho, p.transform, new Vector2(1f, 1f), new Vector2(-6, -6), new Vector2(20, 20));
+            Image ih = hecho.GetComponent<Image>();
+            ih.sprite = SpriteUI("circulo", 0);
+            ih.color = Verde;
+            ih.raycastTarget = false;
+            hechoPastillas[i] = hecho;
+            hecho.SetActive(false);
+        }
+
+        cajaDetalleLance = Panel("DetalleLance", grupoHud.transform, "panel_pergamino", new Vector2(0.5f, 1f), new Vector2(0, -(AltoFranja + 10)), new Vector2(620, 110));
+        txtDetalleLance = Texto(cajaDetalleLance.transform, "", 32, Tinta, false, TextAlignmentOptions.Center, false);
+        txtDetalleLance.rectTransform.offsetMin = new Vector2(20, 10);
+        txtDetalleLance.rectTransform.offsetMax = new Vector2(-20, -10);
+        cajaDetalleLance.SetActive(false);
+    }
+
+    private void MostrarDetalleLance(int i)
+    {
+        bool cerrar = lanceDetalle == i && Time.unscaledTime < finDetalleLance;
+        lanceDetalle = cerrar ? -1 : i;
+        finDetalleLance = cerrar ? 0f : Time.unscaledTime + 3.5f;
+    }
+
+    private static Transform Hueco(Transform padre, string nombre, float ancho, float alto)
+    {
+        GameObject go = new(nombre, typeof(RectTransform), typeof(LayoutElement));
+        go.transform.SetParent(padre, false);
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.preferredWidth = le.minWidth = ancho;
+        le.preferredHeight = alto;
+        return go.transform;
+    }
+
+    // La tarjeta de abajo junta pregunta, explicacion, tiempo y botones (se llama cuando ya existen todos).
+    private void MontarTarjetaTurno()
+    {
+        tarjetaTurno = Panel("TarjetaTurno", raizUI, "panel_pergamino", new Vector2(0.5f, 0f), new Vector2(0, MargenTarjeta), new Vector2(700, 200));
+        VerticalLayoutGroup v = tarjetaTurno.AddComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(22, 22, 8, 14);
+        v.spacing = 6;
+        v.childAlignment = TextAnchor.UpperCenter;
+        v.childControlWidth = v.childControlHeight = true;
+        v.childForceExpandWidth = true;
+        v.childForceExpandHeight = false;
+        ContentSizeFitter f = tarjetaTurno.AddComponent<ContentSizeFitter>();
+        f.horizontalFit = f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        cajaBanner.transform.SetParent(tarjetaTurno.transform, false);
+        cajaAyuda.transform.SetParent(tarjetaTurno.transform, false);
+
+        relojPropio.transform.SetParent(tarjetaTurno.transform, false);
+        relojPropio.AddComponent<LayoutElement>().preferredHeight = 34;
+
+        // Los botones van sobre el papel de la tarjeta: la barra pierde su propio fondo.
+        barraAcciones.transform.SetParent(tarjetaTurno.transform, false);
+        barraAcciones.GetComponent<Image>().enabled = false;
+        DestroyImmediate(barraAcciones.GetComponent<ContentSizeFitter>());
+        HorizontalLayoutGroup h = barraAcciones.GetComponent<HorizontalLayoutGroup>();
+        h.padding = new RectOffset(0, 0, 6, 0);
+        h.childForceExpandWidth = false;
+
+        tarjetaTurno.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------ actualizar
+
+    private void ActualizarFranjaMovil(EstadoPublicoMus e, FaseMus fase, int local, int nuestros, int suyos, int limite, int activa, bool corrido)
+    {
+        int yo = local >= 0 ? local : 0;
+        int[] sillas = { yo, (yo + 2) % 4, (yo + 1) % 4, (yo + 3) % 4 };
+
+        for (int k = 0; k < 4; k++)
+            puntosPareja[k].color = ColoresJugadoresMus.ColorDe(sillas[k]);
+
+        txtNuestrosMovil.text = nuestros.ToString();
+        txtSuyosMovil.text = suyos.ToString();
+        txtLimiteMovil.text = "a " + limite;
+        txtPastillas[4].text = modoUltimoLance ?? "JUEGO";
+
+        for (int i = 0; i < 5; i++)
+        {
+            bool esActiva = i == activa && e.EnCurso && fase != FaseMus.FinMano;
+            pastillas[i].sprite = SpriteUI(esActiva ? "boton_dorado" : "panel_madera", esActiva ? 22 : 30);
+            txtPastillas[i].color = esActiva ? Tinta : Crema;
+            txtPastillas[i].outlineWidth = esActiva ? 0f : 0.18f;
+            string resultado = i > 0 ? resultadosLance[i - 1] : null;
+            hechoPastillas[i].SetActive(!esActiva && !string.IsNullOrEmpty(resultado));
+
+            detallesLanceMovil[i] = i == 0
+                ? (corrido ? "Mus corrido: el que corte será mano" : "Ronda " + e.RondaMus + " · Mano: " + Nombre(e.Mano))
+                : string.IsNullOrEmpty(resultado) ? "Aún no se ha jugado" : resultado.Replace("\n", " ");
+        }
+
+        bool verDetalle = lanceDetalle >= 0 && Time.unscaledTime < finDetalleLance;
+        cajaDetalleLance.SetActive(verDetalle);
+
+        if (verDetalle)
+            txtDetalleLance.text = "<b>" + NombresLances[lanceDetalle] + "</b>  " + detallesLanceMovil[lanceDetalle];
+    }
+
+    private void PonerPreguntaMovil(string banner, string ayuda)
+    {
+        bool hayAyuda = !string.IsNullOrEmpty(ayuda);
+        cajaBanner.SetActive(!string.IsNullOrEmpty(banner));
+        txtBanner.text = banner ?? "";
+        marcaAyuda.SetActive(hayAyuda && !AyudaAbiertaMovil);
+        cajaAyuda.SetActive(hayAyuda && AyudaAbiertaMovil);
+        txtAyuda.text = ayuda ?? "";
+    }
+
+    // La tarjeta se ve si tiene algo dentro; y el selector de envite se pone encima de ella.
+    private void ActualizarTarjetaTurno()
+    {
+        if (tarjetaTurno == null)
+            return;
+
+        bool ver = grupoHud.activeSelf && (cajaBanner.activeSelf || barraAcciones.activeSelf || relojPropio.activeSelf);
+
+        if (tarjetaTurno.activeSelf != ver)
+            tarjetaTurno.SetActive(ver);
+
+        if (panelEnviteUI != null && panelEnviteUI.activeSelf)
+        {
+            float alto = ver ? ((RectTransform)tarjetaTurno.transform).rect.height : 0f;
+            RectTransform re = (RectTransform)panelEnviteUI.transform;
+            re.anchoredPosition = new Vector2(re.anchoredPosition.x, MargenTarjeta + alto + 12f);
+        }
+    }
+}

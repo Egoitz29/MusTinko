@@ -79,7 +79,7 @@ public partial class VistaMesaOnlineMus
             new Vector2(TamMapa, AltoCabeceraMapa + TamMapa + AltoPieMapa));
 
         // En el movil la pantalla es mas pequena: un poco mas chico para no pisar las senas.
-        if (Application.isMobilePlatform)
+        if (HudMovil)
             panelMapa.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
         else
             panelMapa.transform.localScale = new Vector3(1.12f, 1.12f, 1f);
