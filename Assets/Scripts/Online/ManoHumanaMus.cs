@@ -48,6 +48,12 @@ public class ManoHumanaMus : MonoBehaviour
     private Vector3[] brazoPuntos, brazoNormales;
     private MaterialPropertyBlock bloqueBrazo;
 
+    // Mano suelta (tus manos en primera persona): no va encima de ninguna manopla, se coloca con Colocar.
+    private bool suelta, verSuelta;
+    private Renderer fuenteColor;
+    private Transform referencia;
+    private Vector3 posLocal, dedosLocal, dorsoLocal, hombroLocal;
+
     public static ManoHumanaMus Poner(Transform manoplaModelo, Transform pulgar, bool esIzquierda, Transform mangaModelo = null)
     {
         if (manoplaModelo == null)
@@ -63,6 +69,33 @@ public class ManoHumanaMus : MonoBehaviour
 
         return m;
     }
+
+    // Una mano que no sigue a ninguna manopla (la tuya en primera persona). Toma el color de colorMano
+    // y, si hay colorBrazo, lleva brazo de ese color hasta el punto "hombro" que se le diga en Colocar.
+    public static ManoHumanaMus CrearSuelta(string nombre, float largoMano, bool esIzquierda, Renderer colorMano, Renderer colorBrazo)
+    {
+        GameObject go = new(nombre);
+        ManoHumanaMus m = go.AddComponent<ManoHumanaMus>();
+        m.suelta = true;
+        m.largo = largoMano;
+        m.fuenteColor = colorMano;
+        m.Construir(null, esIzquierda, colorBrazo != null ? colorBrazo.transform : null);
+        return m;
+    }
+
+    // Pose de la mano suelta, en el espacio de "ref" (asi va pegada a lo que sujeta aunque se mueva).
+    public void Colocar(Transform ref_, Vector3 posicion, Vector3 dedos, Vector3 dorso, Vector3 hombro)
+    {
+        referencia = ref_;
+        posLocal = posicion;
+        dedosLocal = dedos;
+        dorsoLocal = dorso;
+        hombroLocal = hombro;
+        verSuelta = true;
+        ultimaOrden = Time.time;
+    }
+
+    public void Esconder() => verSuelta = false;
 
     // Hacia donde apuntan los dedos y hacia donde mira el dorso, en el mundo.
     public void Orientar(Vector3 dedos, Vector3 dorso)
@@ -95,19 +128,24 @@ public class ManoHumanaMus : MonoBehaviour
         izquierda = esIzquierda;
         bloque = new MaterialPropertyBlock();
         bloqueBrazo = new MaterialPropertyBlock();
-        manopla = GetComponent<Renderer>();
+        manopla = suelta ? null : GetComponent<Renderer>();
         pulgarModelo = pulgar != null ? pulgar.GetComponent<Renderer>() : null;
 
+        if (!suelta)
+            fuenteColor = manopla;
+
         // Del tamano de la manopla (un pelin mas larga, que los dedos estiran la mano).
-        largo = 0.05f;
-        MeshFilter mf = GetComponent<MeshFilter>();
+        MeshFilter mf = suelta ? null : GetComponent<MeshFilter>();
+
+        if (!suelta)
+            largo = 0.05f;
 
         if (mf != null && mf.sharedMesh != null)
         {
             Vector3 s = Vector3.Scale(mf.sharedMesh.bounds.size, transform.lossyScale);
             largo = Mathf.Max(s.x, s.y, s.z) * 1.15f;
         }
-        else if (manopla != null)
+        else if (manopla != null && !suelta)
         {
             largo = manopla.bounds.size.magnitude * 0.7f;
         }
@@ -367,7 +405,8 @@ public class ManoHumanaMus : MonoBehaviour
         if (brazo == null)
             return;
 
-        bool mostrar = ver && manga != null && manga.enabled && manga.gameObject.activeInHierarchy;
+        // La suelta lleva brazo aunque tu personaje este escondido (primera persona): solo coge el color de la manga.
+        bool mostrar = ver && manga != null && (suelta ? referencia != null : manga.enabled && manga.gameObject.activeInHierarchy);
 
         if (brazoRender.enabled != mostrar)
             brazoRender.enabled = mostrar;
@@ -377,7 +416,7 @@ public class ManoHumanaMus : MonoBehaviour
 
         Bounds caja = manga.bounds;
         Vector3 fin = Muneca;
-        Vector3 inicio = Vector3.Lerp(caja.center, caja.ClosestPoint(fin), 0.6f);
+        Vector3 inicio = suelta ? referencia.TransformPoint(hombroLocal) : Vector3.Lerp(caja.center, caja.ClosestPoint(fin), 0.6f);
         float distancia = Vector3.Distance(inicio, fin);
 
         if (distancia < 1e-4f)
@@ -387,7 +426,7 @@ public class ManoHumanaMus : MonoBehaviour
         }
 
         Vector3 e = caja.extents;
-        float rInicio = Mathf.Clamp(Mathf.Min(e.x, e.y, e.z) * 0.7f, 0.12f * largo, 0.28f * largo);
+        float rInicio = suelta ? 0.2f * largo : Mathf.Clamp(Mathf.Min(e.x, e.y, e.z) * 0.7f, 0.12f * largo, 0.28f * largo);
         float rFin = 0.14f * largo;
         Vector3 codo = (inicio + fin) * 0.5f + Vector3.down * distancia * 0.18f;
 
@@ -444,11 +483,11 @@ public class ManoHumanaMus : MonoBehaviour
     // Mismo material y color que la manopla (el traje de la taquilla tambien la tine).
     private void CopiarColor()
     {
-        if (manopla == null || propios == null)
+        if (fuenteColor == null || propios == null)
             return;
 
-        Material m = manopla.sharedMaterial;
-        manopla.GetPropertyBlock(bloque, 0);
+        Material m = fuenteColor.sharedMaterial;
+        fuenteColor.GetPropertyBlock(bloque, 0);
 
         foreach (Renderer r in propios)
         {
@@ -471,8 +510,11 @@ public class ManoHumanaMus : MonoBehaviour
         if (manopla != null) manopla.forceRenderingOff = true;
         if (pulgarModelo != null) pulgarModelo.forceRenderingOff = true;
 
-        // Si se esconde la manopla (primera persona), la mano tambien.
-        bool ver = manopla == null || manopla.enabled;
+        // Si se esconde la manopla (primera persona), la mano tambien. La suelta se ve mientras la colocan.
+        if (suelta && Time.time - ultimaOrden > 0.1f)
+            verSuelta = false;
+
+        bool ver = suelta ? verSuelta && referencia != null : manopla == null || manopla.enabled;
 
         foreach (Renderer r in propios)
             if (r != null && r.enabled != ver)
@@ -486,7 +528,13 @@ public class ManoHumanaMus : MonoBehaviour
         }
 
         // Sin ordenes recientes: mano relajada, girada como la manopla.
-        if (Time.time - ultimaOrden > 0.25f)
+        if (!ver && suelta)
+        {
+            ActualizarBrazo(false);
+            return;
+        }
+
+        if (Time.time - ultimaOrden > 0.25f && !suelta)
         {
             cerrarDedos = 0.3f;
             cerrarPulgar = 0.2f;
@@ -494,16 +542,23 @@ public class ManoHumanaMus : MonoBehaviour
         }
 
         float k = 1f - Mathf.Exp(-Time.deltaTime * 12f);
-        raiz.position = transform.TransformPoint(centroLocal);
+        if (suelta)
+        {
+            // Pegada a lo que sujeta (sin suavizar el sitio, que si no se queda atras al mover la cabeza).
+            raiz.SetPositionAndRotation(referencia.TransformPoint(posLocal),
+                Quaternion.LookRotation(referencia.TransformDirection(dedosLocal), referencia.TransformDirection(dorsoLocal)));
+        }
+        else
+            raiz.position = transform.TransformPoint(centroLocal);
 
-        if (hayGiro)
+        if (!suelta && hayGiro)
         {
             giroAhora = Quaternion.Slerp(giroAhora, giroQuiero, k);
             raiz.rotation = giroAhora;
             // Por si deja de recibir ordenes: se queda girada asi respecto a la manopla.
             giroLibre = Quaternion.Inverse(transform.rotation) * giroAhora;
         }
-        else
+        else if (!suelta)
         {
             raiz.rotation = transform.rotation * giroLibre;
         }

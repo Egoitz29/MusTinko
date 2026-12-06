@@ -622,6 +622,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
 
         ActualizarPersonajes();
         ActualizarManoPropia();
+        ActualizarTusManos();
         ActualizarTamanoOjos();
 
         bool enJuegoVision = partida.IsSpawned && partida.Estado.EnCurso;

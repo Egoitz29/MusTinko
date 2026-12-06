@@ -303,10 +303,23 @@ public partial class VistaMesaOnlineMus
             if (ancla.y > techo)
                 ancla.y = techo;
 
+            // Con manos: las cartas se sujetan contra el pecho, como se juega de verdad (no estiradas
+            // hacia la mesa ni a la altura de la tripa), asi los brazos quedan cortos y doblados.
+            if (manosConCartas && a.ManoD != null && a.ManoI != null && !probador)
+            {
+                Vector3 pecho = cabeza + haciaCentro * (minimo + altoCarta * 0.08f);
+                ancla.x = pecho.x;
+                ancla.z = pecho.z;
+                ancla.y = techo - altoCarta * 0.08f;
+            }
+
             a.Raiz.transform.localScale = Vector3.one * escala;
 
             // El reverso mira hacia la mesa; inclinado hacia atras para que se vea desde las otras sillas.
-            float inclinacion = Mathf.Lerp(inclinacionCartasBajadas, inclinacionCartasMirando, w);
+            // Contra el pecho van casi de pie (tumbadas parecia que las dejaban sobre la mesa).
+            bool dePie = manosConCartas && a.ManoD != null && !probador;
+            float inclinacion = Mathf.Lerp(dePie ? Mathf.Min(inclinacionCartasBajadas, 26f) : inclinacionCartasBajadas,
+                                           dePie ? Mathf.Min(inclinacionCartasMirando, 12f) : inclinacionCartasMirando, w);
             Quaternion mirarMesa = Quaternion.LookRotation(-haciaCentro, Vector3.up);
             Quaternion rot = mirarMesa * Quaternion.Euler(inclinacion, 0f, 0f);
 

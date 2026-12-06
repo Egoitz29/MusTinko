@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// TUS MANOS (primera persona): al mirar abajo a tus cartas, las ves sujetas por tus manos.
+//  - Cada mano sujeta su mitad de las cartas por abajo: la palma hacia ti por detras de las cartas,
+//    los dedos escondidos detras y el pulgar pisandolas por delante.
+//  - De cada muneca sale el brazo hacia abajo, hacia ti, fuera de la vista.
+// Llevan el color de las manoplas y de las mangas de tu personaje.
+public partial class VistaMesaOnlineMus
+{
+    [Header("Tus manos (primera persona)")]
+    [Tooltip("Ver tus manos sujetando tus cartas al mirarlas.")]
+    [SerializeField] private bool verTusManos = true;
+    [Tooltip("Largo de tus manos comparado con el alto de una de tus cartas.")]
+    [UnityEngine.Range(0.8f, 2.5f)][SerializeField] private float tamanoTusManos = 1.45f;
+
+    private ManoHumanaMus tuManoD, tuManoI;
+    private readonly List<Transform> tusCartasVisibles = new();
+
+    private void ActualizarTusManos()
+    {
+        if (!verTusManos || !manosConDedos || manoJugador == null)
+            return;
+
+        Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
+        tusCartasVisibles.Clear();
+
+        if (cam != null && PrimeraPersona)
+        {
+            int i = 0;
+
+            foreach (Transform t in CartasDeTuMano())
+            {
+                // Con las cartas nuevas de Blender, las que se ven son esas (las de la escena van escondidas).
+                GameObject nueva = manoPropiaPreparada && cartasNuevasMano != null && i < cartasNuevasMano.Length ? cartasNuevasMano[i] : null;
+                i++;
+
+                // La carta se ve si se ve cualquier trozo (el dibujo va en piezas hijas).
+                if (t.gameObject.activeInHierarchy && AlgoSeVe(nueva != null ? nueva.transform : t))
+                    tusCartasVisibles.Add(t);
+            }
+        }
+
+        if (tusCartasVisibles.Count == 0)
+        {
+            if (tuManoD != null) tuManoD.Esconder();
+            if (tuManoI != null) tuManoI.Esconder();
+            return;
+        }
+
+        // Como es el abanico: de donde salen las cartas (abajo), hacia donde suben, y hacia donde quedas tu.
+        Vector3 abajo = Vector3.zero, arriba = Vector3.zero, haciaTi = Vector3.zero;
+        float alto = 0f;
+        float izquierdaX = float.MaxValue, derechaX = float.MinValue;
+        Vector3 derecha = cam.transform.right;
+
+        foreach (Transform c in tusCartasVisibles)
+        {
+            Vector3 tam = TamanoCarta(c);
+            alto += tam.y;
+            abajo += c.position - c.up * (tam.y * 0.5f);
+            arriba += c.up;
+            Vector3 n = c.forward;
+            haciaTi += Vector3.Dot(n, cam.transform.position - c.position) >= 0f ? n : -n;
+            float x = Vector3.Dot(c.position, derecha);
+            izquierdaX = Mathf.Min(izquierdaX, x - tam.x * 0.5f);
+            derechaX = Mathf.Max(derechaX, x + tam.x * 0.5f);
+        }
+
+        int cuantas = tusCartasVisibles.Count;
+        abajo /= cuantas;
+        alto /= cuantas;
+        arriba = arriba.normalized;
+        haciaTi = Vector3.ProjectOnPlane(haciaTi, arriba).normalized;
+        derecha = Vector3.Cross(arriba, haciaTi).normalized;   // con "arriba" y "hacia ti", la derecha de tu vista
+
+        if (Vector3.Dot(derecha, cam.transform.right) < 0f)
+            derecha = -derecha;
+
+        float anchoAbanico = Mathf.Max(alto * 0.6f, derechaX - izquierdaX);
+        AsegurarTusManos(alto * tamanoTusManos);
+
+        Transform refe = manoJugador;
+        Vector3 L(Vector3 mundo) => refe.InverseTransformPoint(mundo);
+        Vector3 D(Vector3 mundo) => refe.InverseTransformDirection(mundo);
+
+        // Los hombros: por debajo de la camara, un poco a cada lado y hacia ti (fuera de la vista).
+        Vector3 bajoCamara = cam.transform.position - Vector3.up * (alto * 1.6f);
+
+        if (tuManoI != null)
+        {
+            Vector3 pos = abajo - derecha * (anchoAbanico * 0.25f) - arriba * (alto * 0.02f) - haciaTi * (alto * 0.06f);
+            Vector3 hombro = bajoCamara - derecha * (alto * 1.3f) + (pos - bajoCamara) * 0.15f;
+            tuManoI.Colocar(refe, L(pos), D(arriba * 0.9f + derecha * 0.2f), D(-haciaTi), L(hombro));
+            tuManoI.Postura(0.3f, 0.55f);
+        }
+
+        if (tuManoD != null)
+        {
+            Vector3 pos = abajo + derecha * (anchoAbanico * 0.25f) - arriba * (alto * 0.02f) - haciaTi * (alto * 0.06f);
+            Vector3 hombro = bajoCamara + derecha * (alto * 1.3f) + (pos - bajoCamara) * 0.15f;
+            tuManoD.Colocar(refe, L(pos), D(arriba * 0.9f - derecha * 0.2f), D(-haciaTi), L(hombro));
+            tuManoD.Postura(0.3f, 0.55f);
+        }
+    }
+
+    private void AsegurarTusManos(float largo)
+    {
+        if (tuManoD != null && tuManoI != null)
+            return;
+
+        // El color, de las manoplas y las mangas de tu personaje (aunque no se vea en primera persona).
+        AbanicoMano tuyo = abanicos[SillaCamara];
+        Renderer manoplaD = tuyo != null && tuyo.ManoD != null ? tuyo.ManoD.GetComponent<Renderer>() : null;
+        Renderer manoplaI = tuyo != null && tuyo.ManoI != null ? tuyo.ManoI.GetComponent<Renderer>() : null;
+        Renderer mangaD = tuyo != null && tuyo.MangaD != null ? tuyo.MangaD.GetComponent<Renderer>() : null;
+        Renderer mangaI = tuyo != null && tuyo.MangaI != null ? tuyo.MangaI.GetComponent<Renderer>() : null;
+
+        if (tuManoD == null)
+            tuManoD = ManoHumanaMus.CrearSuelta("TuManoDerecha", largo, false, manoplaD, mangaD);
+
+        if (tuManoI == null)
+            tuManoI = ManoHumanaMus.CrearSuelta("TuManoIzquierda", largo, true, manoplaI ?? manoplaD, mangaI ?? mangaD);
+    }
+
+    // Tus cartas de la escena (las que se tocan para descartar).
+    private IEnumerable<Transform> CartasDeTuMano()
+    {
+        if (cartasDeTuEscena != null)
+        {
+            foreach (Transform t in cartasDeTuEscena)
+                if (t != null)
+                    yield return t;
+
+            yield break;
+        }
+
+        foreach (Transform t in manoJugador)
+            if (t.GetComponent<Collider>() != null)
+                yield return t;
+    }
+
+    private static bool AlgoSeVe(Transform t)
+    {
+        foreach (Renderer r in t.GetComponentsInChildren<Renderer>())
+            if (r.enabled && !(r is ParticleSystemRenderer))
+                return true;
+
+        return false;
+    }
+
+    // Ancho, alto y grosor de una carta en el mundo (son cubos escalados).
+    private static Vector3 TamanoCarta(Transform carta)
+    {
+        MeshFilter mf = carta.GetComponent<MeshFilter>();
+        Vector3 malla = mf != null && mf.sharedMesh != null ? mf.sharedMesh.bounds.size : Vector3.one;
+        return Vector3.Scale(malla, carta.lossyScale);
+    }
+}
