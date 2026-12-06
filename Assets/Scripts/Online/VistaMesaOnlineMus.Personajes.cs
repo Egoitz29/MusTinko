@@ -721,7 +721,7 @@ public partial class VistaMesaOnlineMus
     }
 
     // El puro salia de la mejilla. Se lleva su punta de dentro a la comisura de la boca de cada personaje
-    // (la boca se mide con Boca_Mordisco_Labio, que esta escondida pero tiene su malla) y se le enciende
+    // (la sonrisa del personaje), mirando hacia delante y un poco caido como si lo mordiera, y se le enciende
     // la brasa con humo (HumoPuroMus).
     private void AjustarPuroALaBoca(Transform[] delModelo, List<Transform> piezas, List<Renderer> renders)
     {
@@ -763,11 +763,40 @@ public partial class VistaMesaOnlineMus
                 Vector3 p1 = a.MultiplyPoint3x4(m.center + mitad), p2 = a.MultiplyPoint3x4(m.center - mitad);
                 Vector3 dentro = p1.sqrMagnitude < p2.sqrMagnitude ? p1 : p2;
 
-                // Comisura: hacia el lado al que ya apuntaba el puro, metida un pelin en el labio.
+                Vector3 fuera = p1.sqrMagnitude < p2.sqrMagnitude ? p2 : p1;
+                float largo = (fuera - dentro).magnitude;
+                int altoEje = 3 - delanteEje - ladoEje;
                 float lado = Mathf.Sign(bCuerpo.center[ladoEje] - bLabio.center[ladoEje]);
-                Vector3 comisura = bLabio.center;
-                comisura[ladoEje] += lado * bLabio.extents[ladoEje] * 0.55f;
-                comisura[delanteEje] = bLabio.center[delanteEje];
+                float delanteSigno = Mathf.Sign(bNariz.center[delanteEje]);
+                float arribaSigno = Mathf.Sign(bOjoD.center[altoEje] - bLabio.center[altoEje]);
+
+                // Que salga de la boca hacia delante y un poco caido, no de lado como antes.
+                Vector3 quiero = Vector3.zero;
+                quiero[delanteEje] = delanteSigno * 0.85f;
+                quiero[ladoEje] = lado * 0.3f;
+                quiero[altoEje] = -arribaSigno * 0.38f;
+                Quaternion giro = Quaternion.FromToRotation((fuera - dentro).normalized, quiero.normalized);
+
+                foreach (Transform t in piezas)
+                {
+                    t.localPosition = dentro + giro * (t.localPosition - dentro);
+                    t.localRotation = giro * t.localRotation;
+                }
+
+                // Boca de verdad: la sonrisa (la del mordisco solo sale en la sena). La punta va metida en la
+                // comisura, hundida un poco hacia dentro para que parezca que lo muerde.
+                Bounds boca = bLabio;
+
+                foreach (Transform t in delModelo)
+                    if (t.name.EndsWith("_Sonrisa") && CajaEn(t, espacio, out Bounds bSonrisa))
+                    {
+                        boca = bSonrisa;
+                        break;
+                    }
+
+                Vector3 comisura = boca.center;
+                comisura[ladoEje] += lado * boca.extents[ladoEje] * 0.6f;
+                comisura[delanteEje] -= delanteSigno * largo * 0.18f;
 
                 Vector3 mover = comisura - dentro;
 
