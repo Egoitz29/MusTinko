@@ -338,6 +338,10 @@ public partial class VistaMesaOnlineMus
         botonZoom = Boton(raizUI, "gris", "ZOOM: NO", new Vector2(200, 60), () => ZoomActivado = !ZoomActivado, 24);
         Rect(botonZoom.gameObject, raizUI, new Vector2(1f, 1f), new Vector2(-20, -20), new Vector2(200, 60));
         txtBotonZoom = botonZoom.GetComponentInChildren<TextMeshProUGUI>(true);
+
+        if (HudMovil)
+            AjustarBotonZoomMovil(botonZoom);
+
         botonZoom.gameObject.SetActive(false);
     }
 
@@ -350,7 +354,9 @@ public partial class VistaMesaOnlineMus
         bool ver = enJuego && MiradaLibreActiva && !tapado;
         botonZoom.gameObject.SetActive(ver);
 
-        if (ver)
+        if (ver && HudMovil)
+            PintarPestana(botonZoom, ZoomActivado);
+        else if (ver)
             txtBotonZoom.text = ZoomActivado ? "ZOOM: SI" : "ZOOM: NO";
     }
 

@@ -52,6 +52,10 @@ public partial class VistaMesaOnlineMus
 
     private GameObject tarjetaTurno;
     private GameObject marcaAyuda;
+    private TextMeshProUGUI txtSegundosMovil;
+
+    private Button botonSenasMovil;
+    private bool senasAbiertasMovil;
 
     private bool AyudaAbiertaMovil
     {
@@ -96,9 +100,15 @@ public partial class VistaMesaOnlineMus
         le.preferredHeight = 60;
         le.minWidth = 600;
         txtBanner = Texto(cajaBanner.transform, "", 44, Tinta, true, TextAlignmentOptions.MidlineLeft, false);
-        txtBanner.rectTransform.offsetMax = new Vector2(-56, txtBanner.rectTransform.offsetMax.y);
+        txtBanner.rectTransform.offsetMax = new Vector2(-150, txtBanner.rectTransform.offsetMax.y);
+
+        // Los segundos que te quedan, en la misma linea que la pregunta (la barra de debajo es fina).
+        GameObject seg = new("Segundos", typeof(RectTransform));
+        Rect(seg, cajaBanner.transform, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(96, 56));
+        txtSegundosMovil = Texto(seg.transform, "", 36, Tinta, true, TextAlignmentOptions.MidlineRight, false);
+
         GameObject marca = new("MarcaAyuda", typeof(RectTransform));
-        Rect(marca, cajaBanner.transform, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(50, 50));
+        Rect(marca, cajaBanner.transform, new Vector2(1f, 0.5f), new Vector2(-100, 0), new Vector2(50, 50));
         Texto(marca.transform, "?", 38, TintaSuave, true, TextAlignmentOptions.Center, false);
         marcaAyuda = marca;
 
@@ -213,6 +223,34 @@ public partial class VistaMesaOnlineMus
         finDetalleLance = cerrar ? 0f : Time.unscaledTime + 3.5f;
     }
 
+    // Boton SENAS encima del minimapa: abre y cierra el panel de senas.
+    private void CrearBotonSenasMovil()
+    {
+        float ancho = TamMapa * EscalaMapaMovil;
+        float y = 20 + (TamMapa + AltoPieMapa) * EscalaMapaMovil + 14;
+        botonSenasMovil = Boton(raizUI, "gris", "SEÑAS", new Vector2(ancho, 96), () => senasAbiertasMovil = !senasAbiertasMovil, 32);
+        Rect(botonSenasMovil.gameObject, raizUI, Vector2.zero, new Vector2(20, y), new Vector2(ancho, 96));
+        botonSenasMovil.gameObject.SetActive(false);
+    }
+
+    // ZOOM en el movil: un boton con el ojo (naranja cuando esta puesto), en vez de "ZOOM: NO".
+    private void AjustarBotonZoomMovil(Button zoom)
+    {
+        RectTransform rt = (RectTransform)zoom.transform;
+        rt.sizeDelta = new Vector2(110, 90);
+        rt.anchoredPosition = new Vector2(-20, -14);
+        TextMeshProUGUI t = zoom.GetComponentInChildren<TextMeshProUGUI>(true);
+        t.gameObject.SetActive(false);
+
+        GameObject ojo = new("Ojo", typeof(RectTransform), typeof(Image));
+        Rect(ojo, zoom.transform, new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(60, 60)).pivot = new Vector2(0.5f, 0.5f);
+        Image img = ojo.GetComponent<Image>();
+        img.sprite = SpriteUI("ojo", 0);
+        img.preserveAspect = true;
+        img.color = Tinta;
+        img.raycastTarget = false;
+    }
+
     private static Transform Hueco(Transform padre, string nombre, float ancho, float alto)
     {
         GameObject go = new(nombre, typeof(RectTransform), typeof(LayoutElement));
@@ -240,8 +278,15 @@ public partial class VistaMesaOnlineMus
         cajaBanner.transform.SetParent(tarjetaTurno.transform, false);
         cajaAyuda.transform.SetParent(tarjetaTurno.transform, false);
 
+        // El reloj queda en una barra fina: los segundos se leen en la linea de la pregunta.
         relojPropio.transform.SetParent(tarjetaTurno.transform, false);
-        relojPropio.AddComponent<LayoutElement>().preferredHeight = 34;
+        relojPropio.AddComponent<LayoutElement>().preferredHeight = 14;
+        Image fondoReloj = relojPropio.GetComponent<Image>();
+        fondoReloj.sprite = SpriteUI("barra_fondo", 6);
+        RectTransform barraReloj = (RectTransform)relojPropio.transform.Find("Barra");
+        barraReloj.offsetMin = new Vector2(3, 3);
+        barraReloj.offsetMax = new Vector2(-3, -3);
+        relojPropio.transform.Find("Segundos").gameObject.SetActive(false);
 
         // Los botones van sobre el papel de la tarjeta: la barra pierde su propio fondo.
         barraAcciones.transform.SetParent(tarjetaTurno.transform, false);
@@ -290,8 +335,34 @@ public partial class VistaMesaOnlineMus
             txtDetalleLance.text = "<b>" + NombresLances[lanceDetalle] + "</b>  " + detallesLanceMovil[lanceDetalle];
     }
 
-    private void PonerPreguntaMovil(string banner, string ayuda)
+    private void PonerPreguntaMovil(EstadoPublicoMus e, int local, string banner, string ayuda)
     {
+        // Cuando te toca en un lance, en grande lo que pasa ("Te envidan 2 a GRANDE") en vez de
+        // "TE TOCA RESPONDER" con lo importante en letra pequena debajo.
+        bool temporal = avisoTemporal != null && Time.time < finAvisoTemporal;
+        bool miTurno = local >= 0 && e.JugadorActual == local && cola.Count == 0;
+
+        if (!temporal && miTurno && e.EnCurso && PartidaMus.EsLance(e.FaseActual))
+        {
+            string lance = e.FaseActual == FaseMus.JuegoPunto ? modoUltimoLance ?? "JUEGO" : NombreLanceMapa(e.FaseActual);
+
+            if (e.EstadoEnvite == (int)MotorEnvitesMus.EstadoEnvite.OrdagoPendiente)
+            {
+                banner = "¡Órdago a " + lance + "!";
+                ayuda = "Si lo quieres, se acaba la partida";
+            }
+            else if (e.EstadoEnvite == (int)MotorEnvitesMus.EstadoEnvite.PendienteRespuesta)
+            {
+                banner = "Te envidan " + e.TantosApostados + " a " + lance;
+                ayuda = null;
+            }
+            else
+            {
+                banner = "Te toca hablar: " + lance;
+                ayuda = "Paso, envido u órdago";
+            }
+        }
+
         bool hayAyuda = !string.IsNullOrEmpty(ayuda);
         cajaBanner.SetActive(!string.IsNullOrEmpty(banner));
         txtBanner.text = banner ?? "";
@@ -310,6 +381,8 @@ public partial class VistaMesaOnlineMus
 
         if (tarjetaTurno.activeSelf != ver)
             tarjetaTurno.SetActive(ver);
+
+        txtSegundosMovil.text = relojPropio.activeSelf ? txtRelojPropio.text : "";
 
         if (panelEnviteUI != null && panelEnviteUI.activeSelf)
         {

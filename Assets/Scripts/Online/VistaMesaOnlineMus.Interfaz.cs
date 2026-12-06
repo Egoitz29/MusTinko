@@ -571,8 +571,15 @@ public partial class VistaMesaOnlineMus
 
     private void CrearPanelSenas()
     {
-        panelSenasUI = Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0f, 0.5f), new Vector2(20, 0), new Vector2(270, 200));
-        panelSenasUI.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+        // En el movil va cerrado detras de un boton SENAS (encima del minimapa) y se abre a su derecha,
+        // con letra que se pueda leer. En el ordenador, siempre abierto a la izquierda como antes.
+        bool movil = HudMovil;
+        panelSenasUI = movil
+            ? Panel("Senas", raizUI, "panel_madera_oscura", Vector2.zero, new Vector2(20 + TamMapa * EscalaMapaMovil + 16, 20), new Vector2(280, 200))
+            : Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0f, 0.5f), new Vector2(20, 0), new Vector2(270, 200));
+
+        if (movil)
+            CrearBotonSenasMovil();
         VerticalLayoutGroup v = panelSenasUI.AddComponent<VerticalLayoutGroup>();
         v.padding = new RectOffset(18, 18, 14, 18);
         v.spacing = 8;
@@ -584,24 +591,25 @@ public partial class VistaMesaOnlineMus
 
         GameObject titulo = new("Titulo", typeof(RectTransform), typeof(LayoutElement));
         titulo.transform.SetParent(panelSenasUI.transform, false);
-        titulo.GetComponent<LayoutElement>().preferredHeight = 36;
-        Texto(titulo.transform, "Señas", 30, Oro, true);
+        titulo.GetComponent<LayoutElement>().preferredHeight = movil ? 44 : 36;
+        Texto(titulo.transform, "Señas", movil ? 36 : 30, Oro, true);
 
         GameObject info = new("Info", typeof(RectTransform), typeof(LayoutElement));
         info.transform.SetParent(panelSenasUI.transform, false);
-        info.GetComponent<LayoutElement>().preferredHeight = 58;
-        txtSenasInfo = Texto(info.transform, "a tu companero", 18, Crema);
+        info.GetComponent<LayoutElement>().preferredHeight = movil ? 96 : 58;
+        txtSenasInfo = Texto(info.transform, "a tu compañero", movil ? 26 : 18, Crema);
 
         foreach (TipoSenalMus tipo in (TipoSenalMus[])Enum.GetValues(typeof(TipoSenalMus)))
         {
             TipoSenalMus t = tipo;
-            botonesSenaUI[t] = Boton(panelSenasUI.transform, "morado", SenalesMus.Nombre(t), new Vector2(234, 50), () =>
+            botonesSenaUI[t] = Boton(panelSenasUI.transform, "morado", SenalesMus.Nombre(t), movil ? new Vector2(244, 84) : new Vector2(234, 50), () =>
             {
                 senasHechas.Add(t);
                 ultimaSena = Time.time;
                 partida.SolicitarSenal(t);
                 PerfilMus.RegistrarSena();
-            }, 22);
+                senasAbiertasMovil = false;   // hecha la sena, se cierra para volver a ver la mesa
+            }, movil ? 28 : 22);
         }
     }
 
@@ -1557,6 +1565,7 @@ public partial class VistaMesaOnlineMus
             txtAvisoSena.text = "";
             barraAcciones.SetActive(false);
             panelSenasUI.SetActive(false);
+            if (botonSenasMovil != null) botonSenasMovil.gameObject.SetActive(false);
 
             if (relojPropio != null) relojPropio.SetActive(false);
             if (panelEnviteUI != null) panelEnviteUI.SetActive(false);
@@ -1670,7 +1679,7 @@ public partial class VistaMesaOnlineMus
 
         if (HudMovil)
         {
-            PonerPreguntaMovil(banner, ayuda);
+            PonerPreguntaMovil(e, local, banner, ayuda);
             return;
         }
 
@@ -1708,7 +1717,15 @@ public partial class VistaMesaOnlineMus
         EstadoPublicoMus e = partida.Estado;
         int local = partida.PuestoLocal;
         bool hayMano = !revision && local >= 0 && cartasLocalesMostradas[0] >= 0 && e.EnCurso && e.FaseActual != FaseMus.FinMano;
-        panelSenasUI.SetActive(hayMano && mostrarBotonesSenas);
+        bool puedeSenas = hayMano && mostrarBotonesSenas;
+
+        if (botonSenasMovil != null)
+        {
+            botonSenasMovil.gameObject.SetActive(puedeSenas);
+            PintarPestana(botonSenasMovil, senasAbiertasMovil);
+        }
+
+        panelSenasUI.SetActive(puedeSenas && (botonSenasMovil == null || senasAbiertasMovil));
 
         if (!panelSenasUI.activeSelf)
             return;

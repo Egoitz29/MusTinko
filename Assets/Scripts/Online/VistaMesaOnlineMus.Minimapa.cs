@@ -61,6 +61,7 @@ public partial class VistaMesaOnlineMus
     private const float TamMapa = 360f;
     private const float AltoPieMapa = 62f;
     private const float AltoCabeceraMapa = 42f;
+    private const float EscalaMapaMovil = 0.7f;
     private const float RadioSitiosMapa = 112f;
     private const float TamCaraMapa = 92f;
     private static readonly Vector2[] DireccionMapa = { new(0, -1), new(1, 0), new(0, 1), new(-1, 0) };
@@ -75,17 +76,20 @@ public partial class VistaMesaOnlineMus
 
     private void CrearMinimapa()
     {
+        // En el movil sin cabecera: el lance ya esta en la tira de arriba.
+        float cabecera = HudMovil ? 0f : AltoCabeceraMapa;
         panelMapa = Panel("Minimapa", raizUI, "panel_madera_oscura", new Vector2(0f, 0f), new Vector2(20, 20),
-            new Vector2(TamMapa, AltoCabeceraMapa + TamMapa + AltoPieMapa));
+            new Vector2(TamMapa, cabecera + TamMapa + AltoPieMapa));
 
-        // En el movil la pantalla es mas pequena: un poco mas chico para no pisar las senas.
+        // En el movil la pantalla es mas pequena: mas chico para dejar ver la mesa.
         if (HudMovil)
-            panelMapa.transform.localScale = new Vector3(0.8f, 0.8f, 1f);
+            panelMapa.transform.localScale = new Vector3(EscalaMapaMovil, EscalaMapaMovil, 1f);
         else
             panelMapa.transform.localScale = new Vector3(1.12f, 1.12f, 1f);
 
         // Cabecera: el lance y lo que hay en juego.
         GameObject lance = new("Lance", typeof(RectTransform));
+        lance.SetActive(!HudMovil);
         Rect(lance, panelMapa.transform, new Vector2(0.5f, 1f), new Vector2(0, -8), new Vector2(TamMapa - 36, AltoCabeceraMapa));
         txtLanceMapa = Texto(lance.transform, "", 32, Oro, true);
         txtLanceMapa.enableAutoSizing = true;
@@ -95,7 +99,7 @@ public partial class VistaMesaOnlineMus
         txtLanceMapa.rectTransform.offsetMin = txtLanceMapa.rectTransform.offsetMax = Vector2.zero;
 
         GameObject c = new("Centro", typeof(RectTransform));
-        centroMapa = Rect(c, panelMapa.transform, new Vector2(0.5f, 1f), new Vector2(0, -AltoCabeceraMapa - TamMapa * 0.5f), Vector2.zero);
+        centroMapa = Rect(c, panelMapa.transform, new Vector2(0.5f, 1f), new Vector2(0, -cabecera - TamMapa * 0.5f), Vector2.zero);
         centroMapa.pivot = new Vector2(0.5f, 0.5f);
 
         GameObject mesa = new("Mesa", typeof(RectTransform), typeof(Image));
