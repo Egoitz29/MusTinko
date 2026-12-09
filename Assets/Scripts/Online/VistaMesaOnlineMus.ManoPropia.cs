@@ -427,7 +427,7 @@ public partial class VistaMesaOnlineMus
 
         // Entre tus ojos y las cartas, un poco por encima: alumbra las cartas y poco mas.
         Vector3 ojos = cam.transform.position;
-        Vector3 cartas = manoJugador.position;
+        Vector3 cartas = hayReposoMano ? reposoManoPos : manoJugador.position;
         float distancia = Vector3.Distance(ojos, cartas);
         luzCartas.transform.position = Vector3.Lerp(ojos, cartas, 0.45f) + Vector3.up * (distancia * 0.25f);
         luzCartas.range = distancia * 1.3f;

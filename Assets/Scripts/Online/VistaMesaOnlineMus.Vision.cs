@@ -543,7 +543,9 @@ public partial class VistaMesaOnlineMus
 
         if (manoJugador != null && cam != null)
         {
-            Vector3 e = Quaternion.LookRotation(manoJugador.position - cam.transform.position, Vector3.up).eulerAngles;
+            // Al sitio donde quedan con las cartas levantadas (mientras suben o bajan, ManoJugador3D esta mas abajo).
+            Vector3 cartas = hayReposoMano ? reposoManoPos : manoJugador.position;
+            Vector3 e = Quaternion.LookRotation(cartas - cam.transform.position, Vector3.up).eulerAngles;
             yawObjetivo = e.y;
             pitchObjetivo = Mathf.DeltaAngle(0f, e.x);
         }
