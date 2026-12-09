@@ -13,9 +13,10 @@ public partial class VistaMesaOnlineMus
 
     public static bool InterfazNuevaActiva { get; private set; }
 
-    private static readonly Color Crema = new(1f, 0.95f, 0.84f);
-    private static readonly Color Tinta = new(0.22f, 0.14f, 0.08f);
-    private static readonly Color Oro = new(1f, 0.8f, 0.3f);
+    // Colores de la guía (PaletaMus), con nombre corto para todo VistaMesaOnlineMus.
+    private static readonly Color Crema = PaletaMus.Crema;
+    private static readonly Color Tinta = PaletaMus.Tinta;
+    private static readonly Color Oro = PaletaMus.Oro;
 
     private Canvas lienzoUI;
     private RectTransform raizUI;
@@ -398,7 +399,7 @@ public partial class VistaMesaOnlineMus
         if (contorno)
         {
             t.outlineWidth = 0.18f;
-            t.outlineColor = new Color32(30, 18, 10, 255);
+            t.outlineColor = PaletaMus.Contorno;
         }
 
         return t;
@@ -881,7 +882,7 @@ public partial class VistaMesaOnlineMus
     private TextMeshProUGUI txtSinSitioUI;
 
     // Color del fondo de los menus (opaco, para que no se vea la partida detrás).
-    private static readonly Color FondoMenus = new(0.09f, 0.06f, 0.04f, 1f);
+    private static readonly Color FondoMenus = PaletaMus.FondoMenus;
     private GameObject fondoSalaUI;
 
     private void CrearSala()
@@ -1073,7 +1074,7 @@ public partial class VistaMesaOnlineMus
         int parejaLocal = local % 2;
         int nuestros = parejaLocal == 0 ? e.Puntos0 : e.Puntos1;
         int suyos = parejaLocal == 0 ? e.Puntos1 : e.Puntos0;
-        const string Verde = "#2E7D32", Rojo = "#B23A2E";
+        const string Verde = PaletaMus.HexVerde, Rojo = PaletaMus.HexRojoOscuro;
 
         Etiqueta(h, new Vector2(0, -18), new Vector2(1100, 72), e.EnCurso ? "TANTEO DE LA MANO" : TextoFase(e, false), 58, true, TextAlignmentOptions.Center, new Vector2(0.5f, 1f));
 
@@ -1173,7 +1174,7 @@ public partial class VistaMesaOnlineMus
         int parejaLocal = local % 2;
         int nuestros = parejaLocal == 0 ? e.Puntos0 : e.Puntos1;
         int suyos = parejaLocal == 0 ? e.Puntos1 : e.Puntos0;
-        const string Verde = "#2E7D32", Rojo = "#B23A2E";
+        const string Verde = PaletaMus.HexVerde, Rojo = PaletaMus.HexRojoOscuro;
 
         Etiqueta(h, new Vector2(0, -18), new Vector2(1600, 72), e.EnCurso ? "TANTEO DE LA MANO" : TextoFase(e, false), 58, true, TextAlignmentOptions.Center, new Vector2(0.5f, 1f));
         Etiqueta(h, new Vector2(0, -90), new Vector2(1600, 40),

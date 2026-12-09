@@ -33,7 +33,7 @@ public partial class VistaMesaOnlineMus
     private const float AltoFranja = 76f;
     private const float MargenTarjeta = 16f;
     private const string ClaveAyudaMovil = "MusTinko.AyudaMovil";
-    private static readonly Color TintaSuave = new(0.35f, 0.27f, 0.2f);
+    private static readonly Color TintaSuave = PaletaMus.TintaSuave;
     private static readonly string[] NombresLances = { "MUS", "GRANDE", "CHICA", "PARES", "JUEGO" };
     private static readonly float[] AnchosPastilla = { 130, 190, 170, 170, 175 };
 

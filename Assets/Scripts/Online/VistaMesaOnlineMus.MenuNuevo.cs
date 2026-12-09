@@ -27,9 +27,9 @@ public partial class VistaMesaOnlineMus
     private GameObject insigniaAmigos;
     private TextMeshProUGUI txtInsigniaAmigos;
 
-    private static readonly Color CremaApagada = new(0.85f, 0.77f, 0.63f);
-    private static readonly Color Verde = new(0.18f, 0.52f, 0.25f);
-    private static readonly Color RojoOscuro = new(0.7f, 0.23f, 0.19f);
+    private static readonly Color CremaApagada = PaletaMus.CremaApagada;
+    private static readonly Color Verde = PaletaMus.Verde;
+    private static readonly Color RojoOscuro = PaletaMus.RojoOscuro;
 
     // ------------------------------------------------------------------ piezas
 
@@ -396,25 +396,16 @@ public partial class VistaMesaOnlineMus
         RectTransform c = Caja("Modo_" + titulo, padre, x, y, ancho, 250, "panel_pergamino");
         float giro = ancho > 600f ? -0.6f : (x < 100f ? -1.2f : 1.2f) * (y < 300f ? 1f : -1f);
         c.localRotation = Quaternion.Euler(0f, 0f, giro);
-        Color tintaSuave = new(0.35f, 0.27f, 0.2f);
+        Color tintaSuave = PaletaMus.TintaSuave;
         Letra(c, 28, 20, ancho - 100, 60, titulo, 44, Tinta, true, TextAlignmentOptions.TopLeft, false);
         Letra(c, 28, 80, ancho - 56, 72, texto, 24, tintaSuave, false, TextAlignmentOptions.TopLeft, false);
         BotonEn(c, 28, 158, 290, 70, color, boton, accion, 28);
         extra = Letra(c, 330, 168, 190, 50, "", 22, Tinta, false, TextAlignmentOptions.MidlineLeft, false);
 
-        // Esquina del naipe: una pinta del color del boton (oros, copas, espadas o bastos).
-        Image pinta = Imagen("Pinta", c, "circulo", 34, ColorPinta(color));
+        // Esquina del naipe: la pinta del palo que va con su botón (oros, copas, espadas o bastos).
+        Image pinta = Imagen("Pinta", c, "circulo", 34, PaletaMus.PintaDeBoton(color));
         Rect(pinta.gameObject, c, new Vector2(1f, 1f), new Vector2(-24, -24), new Vector2(34, 34));
     }
-
-    private static Color ColorPinta(string color) => color switch
-    {
-        "dorado" => new Color(0.89f, 0.70f, 0.24f),
-        "rojo" => new Color(0.72f, 0.2f, 0.16f),
-        "azul" => new Color(0.17f, 0.44f, 0.65f),
-        "morado" => new Color(0.18f, 0.42f, 0.24f),
-        _ => new Color(0.17f, 0.11f, 0.08f)
-    };
 
     private FilaAmigo CrearFilaAmigo(Transform padre, float x, float y, float ancho, float tamCara, float tamTexto, float anchoBoton)
     {

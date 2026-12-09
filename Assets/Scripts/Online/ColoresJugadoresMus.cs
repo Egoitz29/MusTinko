@@ -116,8 +116,8 @@ public static class ColoresJugadoresMus
     }
 
     private static readonly Color Piel = new(1f, 0.85f, 0.72f);
-    private static readonly Color Crema = new(0.97f, 0.94f, 0.86f);
-    private static readonly Color Oro = new(0.95f, 0.76f, 0.28f);
+    private static readonly Color Crema = PaletaMus.Crema;
+    private static readonly Color Oro = PaletaMus.Oro;
 
     private static readonly Color[] Pelo =
     {

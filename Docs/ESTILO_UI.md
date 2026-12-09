@@ -16,7 +16,7 @@ Lo que **no** queremos: degradados de neón, brillos de tragaperras, iconos plan
 
 ## 2. Paleta
 
-Los valores salen del código actual (`VistaMesaOnlineMus.Interfaz.cs` y `.MenuNuevo.cs`). Usar **solo** estos.
+Todos están en `PaletaMus` (`Assets/Scripts/PaletaMus.cs`): se cogen siempre de ahí, nunca con un `new Color(...)` suelto. Usar **solo** estos.
 
 | Nombre | Hex | Uso |
 |---|---|---|
@@ -33,7 +33,7 @@ Los valores salen del código actual (`VistaMesaOnlineMus.Interfaz.cs` y `.MenuN
 | Verde | `#2E8540` | Victoria, "conectado", acción de aceptar |
 | Rojo oscuro | `#B33B30` | Derrota, avisos, insignias |
 
-Pintas de la baraja (esquina de los naipes): oros `#E3B33D`, copas `#B83329`, espadas `#2B70A6`, bastos `#2E6B3D`.
+Pintas de la baraja (esquina de los naipes): oros `#E3B33D`, copas `#B83329`, espadas `#2B70A6`, bastos `#2E6B3D`. Solo hay cuatro palos, así que cada naipe lleva el del color de su botón (`PaletaMus.PintaDeBoton`): dorado = oros, rojo = copas, azul = espadas, morado o verde = bastos.
 
 Colores de jugador (`ColoresJugadoresMus.Hex`): lila `#B88CF0`, mostaza `#D9AE1F`, menta `#74E0A6`, coral `#FF7F6B`. Solo para identificar a personas (caras, sillas), nunca para decorar.
 
@@ -199,8 +199,6 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 
 ## 10. Deudas conocidas (diciembre 2026)
 
-- `Crema` y `Oro` están definidos tres veces con valores algo distintos (`Interfaz.cs`, `ColoresJugadoresMus.cs`, `PantallaCargaMus.cs`). Hay que unificarlos.
-- En `ColorPinta`, "morado" devuelve un verde (bastos), aunque el botón es morado.
 - El menú usa más de 20 tamaños de letra distintos.
 - Muchos textos van sin tildes.
 - El fondo del menú es un color liso: no se ve nada de la taberna.

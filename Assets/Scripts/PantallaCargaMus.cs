@@ -13,9 +13,9 @@ public class PantallaCargaMus : MonoBehaviour
     [SerializeField] private string escenaJuego = "MesamusOnline";
     [SerializeField] private float tiempoMinimo = 1.6f;
 
-    private static readonly Color Fondo = new(0.16f, 0.10f, 0.06f);
-    private static readonly Color Oro = new(1f, 0.78f, 0.25f);
-    private static readonly Color Crema = new(0.96f, 0.9f, 0.78f);
+    private static readonly Color Fondo = PaletaMus.FondoMenus;
+    private static readonly Color Oro = PaletaMus.Oro;
+    private static readonly Color Crema = PaletaMus.Crema;
 
     private static readonly string[] Consejos =
     {
