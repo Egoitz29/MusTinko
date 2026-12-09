@@ -153,7 +153,7 @@ public partial class VistaMesaOnlineMus
     // una detras de otra, como cuando miras tu mano de verdad. Al levantar la vista se cierran y bajan.
     // Solo se mueven las cartas que se ven (las nuevas); tus cartas de la escena se quedan quietas para tocarlas.
     // Tus manos siguen a las que se ven, asi que suben y bajan con ellas.
-    private const float TiempoAbrirCartas = 0.45f, TiempoCerrarCartas = 0.25f;
+    private const float TiempoAbrirCartas = 0.9f, TiempoCerrarCartas = 0.5f;
 
     private void AbrirCartasAlMirar(bool mirandoCartas)
     {
