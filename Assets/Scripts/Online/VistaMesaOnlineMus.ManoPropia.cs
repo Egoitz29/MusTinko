@@ -314,6 +314,16 @@ public partial class VistaMesaOnlineMus
         Vector3 pivote = Vector3.zero, arriba = Vector3.zero, normal = Vector3.zero;
         float alto = 0f;
         int n = 0;
+        Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
+
+        // Como en tus manos: "arriba" es la parte de arriba de las cartas en tu pantalla (el eje Y puede ir al reves).
+        Vector3 ejeCartas = Vector3.zero;
+
+        foreach (Transform t in cartasDeTuEscena)
+            if (t != null)
+                ejeCartas += aReposo * t.up;
+
+        float signo = cam == null || Vector3.Dot(ejeCartas, cam.transform.up) >= 0f ? 1f : -1f;
 
         foreach (Transform t in cartasDeTuEscena)
         {
@@ -321,8 +331,8 @@ public partial class VistaMesaOnlineMus
                 continue;
 
             float altoCarta = TamanoCarta(t).y;
-            pivote += Reposo(t.position - t.up * (altoCarta * 0.5f));
-            arriba += aReposo * t.up;
+            pivote += Reposo(t.position - t.up * (signo * altoCarta * 0.5f));
+            arriba += aReposo * t.up * signo;
             normal += aReposo * t.forward;
             alto += altoCarta;
             n++;
@@ -335,7 +345,6 @@ public partial class VistaMesaOnlineMus
         alto /= n;
         arriba = arriba.normalized;
         normal = Vector3.ProjectOnPlane(normal, arriba).normalized;
-        Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
         Vector3 haciaTi = cam != null ? Vector3.ProjectOnPlane(cam.transform.position - pivote, arriba).normalized : -normal;
         Vector3 lado = Vector3.Cross(arriba, -haciaTi).normalized;   // girando sobre este eje, la punta se aleja de ti
 
@@ -347,7 +356,7 @@ public partial class VistaMesaOnlineMus
         for (int i = 0; i < 4; i++)
         {
             Transform t = cartasDeTuEscena[i];
-            angulosCartasEscena[i] = t != null ? Vector3.SignedAngle(arriba, Vector3.ProjectOnPlane(aReposo * t.up, normal), normal) : 0f;
+            angulosCartasEscena[i] = t != null ? Vector3.SignedAngle(arriba, Vector3.ProjectOnPlane(aReposo * t.up * signo, normal), normal) : 0f;
         }
 
         manoJugador.SetPositionAndRotation(pivote + bajar + inclinar * (reposoManoPos - pivote), inclinar * reposoManoRot);

@@ -65,13 +65,23 @@ public partial class VistaMesaOnlineMus
         float izquierdaX = float.MaxValue, derechaX = float.MinValue;
         Vector3 derecha = cam.transform.right;
 
+        // "Arriba" es hacia donde va la parte de arriba de tus cartas EN TU PANTALLA. El eje Y de cada carta puede ir
+        // al reves (depende de como este montada en la escena): si apunta hacia ti, la pose sale dada la vuelta.
+        Vector3 arribaCartas = Vector3.zero;
+
+        foreach (Transform c in tusCartasVista)
+            arribaCartas += c.up;
+
+        float signoArriba = Vector3.Dot(arribaCartas, cam.transform.up) >= 0f ? 1f : -1f;
+
         for (int k = 0; k < tusCartasVisibles.Count; k++)
         {
             Vector3 tam = TamanoCarta(tusCartasVisibles[k]);
             Transform c = tusCartasVista[k];   // el tamaño es el de tu carta; el sitio, el de la que se ve
+            Vector3 arribaCarta = c.up * signoArriba;
             alto += tam.y;
-            abajo += c.position - c.up * (tam.y * 0.5f);
-            arriba += c.up;
+            abajo += c.position - arribaCarta * (tam.y * 0.5f);
+            arriba += arribaCarta;
             Vector3 n = c.forward;
             haciaTi += Vector3.Dot(n, cam.transform.position - c.position) >= 0f ? n : -n;
             float x = Vector3.Dot(c.position, derecha);
