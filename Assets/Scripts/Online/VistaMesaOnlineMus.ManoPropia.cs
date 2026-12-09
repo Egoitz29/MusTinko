@@ -29,6 +29,16 @@ public partial class VistaMesaOnlineMus
     private MonoBehaviour visibilidadVieja;
     private float cartasAbiertas;   // 0 = bajadas y juntas, 1 = levantadas y abiertas en abanico (al mirarlas)
 
+    // Con las cartas de tu escena: se mueve ManoJugador3D entera (sube y se endereza) y cada carta gira hacia el centro.
+    private bool cartasEscenaPreparadas;
+    private bool[] rendersEscenaOriginal;
+    private bool? cartasEscenaVisibles;
+    private Quaternion[] giroReposoCartas;
+    private readonly float[] angulosCartasEscena = new float[4];
+    private bool hayReposoMano;
+    private Vector3 reposoManoPos;     // donde va ManoJugador3D con las cartas levantadas (lo pone Personajes.cs)
+    private Quaternion reposoManoRot;
+
     private Renderer[] rendersEscena;
     private float proximoRepasoEscena;
     private readonly HashSet<Renderer> estorbosOcultos = new();
@@ -43,40 +53,10 @@ public partial class VistaMesaOnlineMus
 
         manoPropiaPreparada = true;
 
-        // Las cuatro cartas de tu escena, en el orden de la mano (las de CartasMano3D).
-        MonoBehaviour cartasMano = manoJugador.GetComponent("CartasMano3D") as MonoBehaviour;
-        cartasDeTuEscena = cartasMano != null ? Leer<Transform[]>(cartasMano, "cartas3D") : null;
-
-        if (cartasDeTuEscena == null || cartasDeTuEscena.Length != 4)
-        {
-            List<Transform> encontradas = new();
-
-            foreach (Transform t in manoJugador)
-                if (t.GetComponent<Collider>() != null)
-                    encontradas.Add(t);
-
-            cartasDeTuEscena = encontradas.Count == 4 ? encontradas.ToArray() : null;
-        }
-
-        if (cartasDeTuEscena == null)
-        {
-            Debug.LogWarning("[MANO 3D] No se encontraron tus 4 cartas en ManoJugador3D: se quedan las de siempre.");
+        if (!BuscarTusCartasEscena())
             return;
-        }
 
-        // Tu script de visibilidad se apaga (al apagarse deja todo como estaba) y la visibilidad la llevamos aqui.
-        visibilidadVieja = manoJugador.GetComponent("VisibilidadMano3DMus") as MonoBehaviour;
-
-        if (visibilidadVieja != null)
-        {
-            FieldInfo campo = visibilidadVieja.GetType().GetField("inclinacionMinima", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-
-            if (campo != null && campo.GetValue(visibilidadVieja) is float valor)
-                inclinacionVerCartas = valor;
-
-            visibilidadVieja.enabled = false;
-        }
-
+        ApagarVisibilidadVieja();
         rendersManoVieja.AddRange(manoJugador.GetComponentsInChildren<Renderer>(true));
         cartasNuevasMano = new GameObject[4];
 
@@ -98,11 +78,84 @@ public partial class VistaMesaOnlineMus
         }
     }
 
+    // Con las cartas de tu escena (sin las nuevas de Blender): son esas las que suben y se abren al mirarlas.
+    private void PrepararCartasEscena()
+    {
+        if (cartasEscenaPreparadas || manoJugador == null || usarCartasNuevasEnMano)
+            return;
+
+        cartasEscenaPreparadas = true;
+
+        if (!BuscarTusCartasEscena())
+            return;
+
+        // La visibilidad la llevamos aqui para que se vean mientras bajan. Al apagarse, tu script deja cada pieza
+        // como estaba: eso es lo que se apunta como su estado normal.
+        ApagarVisibilidadVieja();
+        rendersManoVieja.AddRange(manoJugador.GetComponentsInChildren<Renderer>(true));
+        rendersEscenaOriginal = new bool[rendersManoVieja.Count];
+
+        for (int i = 0; i < rendersManoVieja.Count; i++)
+            rendersEscenaOriginal[i] = rendersManoVieja[i] != null && rendersManoVieja[i].enabled;
+
+        giroReposoCartas = new Quaternion[4];
+
+        for (int i = 0; i < 4; i++)
+            giroReposoCartas[i] = cartasDeTuEscena[i].localRotation;
+
+        if (!hayReposoMano)
+        {
+            reposoManoPos = manoJugador.position;
+            reposoManoRot = manoJugador.rotation;
+            hayReposoMano = true;
+        }
+    }
+
+    private bool BuscarTusCartasEscena()
+    {
+        // Las cuatro cartas de tu escena, en el orden de la mano (las de CartasMano3D).
+        MonoBehaviour cartasMano = manoJugador.GetComponent("CartasMano3D") as MonoBehaviour;
+        cartasDeTuEscena = cartasMano != null ? Leer<Transform[]>(cartasMano, "cartas3D") : null;
+
+        if (cartasDeTuEscena == null || cartasDeTuEscena.Length != 4)
+        {
+            List<Transform> encontradas = new();
+
+            foreach (Transform t in manoJugador)
+                if (t.GetComponent<Collider>() != null)
+                    encontradas.Add(t);
+
+            cartasDeTuEscena = encontradas.Count == 4 ? encontradas.ToArray() : null;
+        }
+
+        if (cartasDeTuEscena == null)
+            Debug.LogWarning("[MANO 3D] No se encontraron tus 4 cartas en ManoJugador3D: se quedan las de siempre.");
+
+        return cartasDeTuEscena != null;
+    }
+
+    private void ApagarVisibilidadVieja()
+    {
+        // Tu script de visibilidad se apaga (al apagarse deja todo como estaba) y la visibilidad la llevamos aqui.
+        visibilidadVieja = manoJugador.GetComponent("VisibilidadMano3DMus") as MonoBehaviour;
+
+        if (visibilidadVieja != null)
+        {
+            FieldInfo campo = visibilidadVieja.GetType().GetField("inclinacionMinima", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+            if (campo != null && campo.GetValue(visibilidadVieja) is float valor)
+                inclinacionVerCartas = valor;
+
+            visibilidadVieja.enabled = false;
+        }
+    }
+
     // ---------- Cada frame ----------
 
     private void ActualizarManoPropia()
     {
         PrepararManoPropia();
+        PrepararCartasEscena();
 
         Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
         float inclinacion = cam != null ? Mathf.Asin(Mathf.Clamp(-cam.transform.forward.y, -1f, 1f)) * Mathf.Rad2Deg : 0f;
@@ -137,7 +190,25 @@ public partial class VistaMesaOnlineMus
                         r.enabled = ver;
                 }
 
-            AbrirCartasAlMirar(mirandoCartas);
+            AvanzarCartasAbiertas(mirandoCartas);
+            AbrirCartasAlMirar();
+        }
+        else if (cartasEscenaPreparadas && cartasDeTuEscena != null)
+        {
+            // Se ven mientras las miras y mientras bajan al levantar la vista.
+            bool ver = mirandoCartas || cartasAbiertas > 0.01f;
+
+            if (cartasEscenaVisibles != ver)
+            {
+                cartasEscenaVisibles = ver;
+
+                for (int i = 0; i < rendersManoVieja.Count; i++)
+                    if (rendersManoVieja[i] != null)
+                        rendersManoVieja[i].enabled = ver && rendersEscenaOriginal[i];
+            }
+
+            AvanzarCartasAbiertas(mirandoCartas);
+            AbrirCartasEscena();
         }
 
         DespejarVistaCartas(cam, mirandoCartas && despejarVistaCartas);
@@ -155,14 +226,17 @@ public partial class VistaMesaOnlineMus
     // Tus manos siguen a las que se ven, asi que suben y bajan con ellas.
     private const float TiempoAbrirCartas = 0.9f, TiempoCerrarCartas = 0.5f;
 
-    private void AbrirCartasAlMirar(bool mirandoCartas)
+    private void AvanzarCartasAbiertas(bool mirandoCartas)
     {
         if (VibracionMus.ReducirMovimiento)
             cartasAbiertas = mirandoCartas ? 1f : 0f;
         else
             cartasAbiertas = Mathf.MoveTowards(cartasAbiertas, mirandoCartas ? 1f : 0f,
                 Time.deltaTime / (mirandoCartas ? TiempoAbrirCartas : TiempoCerrarCartas));
+    }
 
+    private void AbrirCartasAlMirar()
+    {
         // Como es el abanico abierto: el punto de abajo del que salen, hacia donde suben y hacia donde miran.
         Vector3 pivote = Vector3.zero, arriba = Vector3.zero, normal = Vector3.zero;
         float alto = 0f;
@@ -218,6 +292,79 @@ public partial class VistaMesaOnlineMus
             Quaternion giro = inclinar * juntar;
 
             nueva.transform.SetPositionAndRotation(pivote + bajar + giro * (t.position - pivote), giro * t.rotation);
+        }
+    }
+
+    // Lo mismo con las cartas de tu escena. Sus posiciones son de CartasMano3D (las mueve al seleccionarlas), asi que
+    // no se tocan: se mueve ManoJugador3D entera (baja y se tumba) y cada carta solo gira hacia la del medio.
+    private void AbrirCartasEscena()
+    {
+        if (!hayReposoMano)
+            return;
+
+        for (int i = 0; i < 4; i++)
+            if (cartasDeTuEscena[i] != null)
+                cartasDeTuEscena[i].localRotation = giroReposoCartas[i];
+
+        // El abanico tal y como queda con las cartas levantadas (ManoJugador3D en su sitio de reposo).
+        Quaternion aReposo = reposoManoRot * Quaternion.Inverse(manoJugador.rotation);
+        Vector3 posAhora = manoJugador.position;
+        Vector3 Reposo(Vector3 mundo) => reposoManoPos + aReposo * (mundo - posAhora);
+
+        Vector3 pivote = Vector3.zero, arriba = Vector3.zero, normal = Vector3.zero;
+        float alto = 0f;
+        int n = 0;
+
+        foreach (Transform t in cartasDeTuEscena)
+        {
+            if (t == null)
+                continue;
+
+            float altoCarta = TamanoCarta(t).y;
+            pivote += Reposo(t.position - t.up * (altoCarta * 0.5f));
+            arriba += aReposo * t.up;
+            normal += aReposo * t.forward;
+            alto += altoCarta;
+            n++;
+        }
+
+        if (n == 0)
+            return;
+
+        pivote /= n;
+        alto /= n;
+        arriba = arriba.normalized;
+        normal = Vector3.ProjectOnPlane(normal, arriba).normalized;
+        Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
+        Vector3 haciaTi = cam != null ? Vector3.ProjectOnPlane(cam.transform.position - pivote, arriba).normalized : -normal;
+        Vector3 lado = Vector3.Cross(arriba, -haciaTi).normalized;   // girando sobre este eje, la punta se aleja de ti
+
+        float subir = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(cartasAbiertas * 1.5f));
+        Quaternion inclinar = Quaternion.AngleAxis((1f - subir) * 35f, lado);
+        Vector3 bajar = -arriba * (alto * 0.9f * (1f - subir));
+
+        // El angulo de cada carta en el abanico abierto, medido antes de mover nada.
+        for (int i = 0; i < 4; i++)
+        {
+            Transform t = cartasDeTuEscena[i];
+            angulosCartasEscena[i] = t != null ? Vector3.SignedAngle(arriba, Vector3.ProjectOnPlane(aReposo * t.up, normal), normal) : 0f;
+        }
+
+        manoJugador.SetPositionAndRotation(pivote + bajar + inclinar * (reposoManoPos - pivote), inclinar * reposoManoRot);
+
+        Vector3 normalAhora = inclinar * normal;
+        int k = 0;
+
+        for (int i = 0; i < 4; i++)
+        {
+            Transform t = cartasDeTuEscena[i];
+
+            if (t == null)
+                continue;
+
+            float abrir = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((cartasAbiertas - 0.45f - k * 0.08f) / 0.35f));
+            k++;
+            t.rotation = Quaternion.AngleAxis(-angulosCartasEscena[i] * 0.85f * (1f - abrir), normalAhora) * t.rotation;
         }
     }
 

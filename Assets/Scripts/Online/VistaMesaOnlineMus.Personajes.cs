@@ -238,7 +238,12 @@ public partial class VistaMesaOnlineMus
 
         // Tus cartas 3D van delante de la camara de tu silla.
         if (manoJugador != null)
+        {
             manoJugador.SetPositionAndRotation(pos + rot * manoRelPos, rot * manoRelRot);
+            reposoManoPos = manoJugador.position;   // ManoPropia.cs la sube y baja desde aqui al mirar tus cartas
+            reposoManoRot = manoJugador.rotation;
+            hayReposoMano = true;
+        }
 
         // Si ahora mismo manda otra camara (revision, probador, demo), se cambia el sitio al que vuelve.
         if (camaraMovida)
