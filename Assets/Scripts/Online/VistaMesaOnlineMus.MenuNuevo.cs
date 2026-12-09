@@ -244,7 +244,11 @@ public partial class VistaMesaOnlineMus
         botonRegaloMenu = BotonEn(caja, 16, 140, 232, 76, "dorado", "REGALO +" + MonederoMus.RegaloDiario, () =>
         {
             if (MonederoMus.ReclamarRegalo())
+            {
                 MostrarAvisoMonedas("+" + MonederoMus.RegaloDiario + " monedas de regalo. ¡Vuelve mañana!");
+                ParticulasUIMus.Chispas((RectTransform)botonRegaloMenu.transform);
+                ParticulasUIMus.Destellos(moneda.rectTransform, 2);
+            }
         });
     }
 
@@ -375,7 +379,11 @@ public partial class VistaMesaOnlineMus
         botonReto = BotonEn(reto, 864, 20, 220, 72, "verde", "RECLAMAR", () =>
         {
             if (PerfilMus.ReclamarReto())
+            {
                 MostrarAvisoMonedas("¡Reto cumplido! +" + PerfilMus.PremioReto + " monedas");
+                ParticulasUIMus.Confeti(reto);
+                ParticulasUIMus.Chispas((RectTransform)botonReto.transform);
+            }
         });
 
         txtNombreFalta = Letra(p, 0, 870, 1110, 44, "<color=" + PaletaMus.HexOro + ">Ponte un nombre en tu PERFIL para que te reconozcan.</color>", TamTexto, Crema);

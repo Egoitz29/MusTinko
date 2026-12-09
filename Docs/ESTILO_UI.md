@@ -152,6 +152,20 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Reto cumplido: la barra se llena con un brillo que la recorre y cae un **sello** "¡CONSEGUIDO!" con un golpe seco.
 - Subida de rango: la medalla nueva gira y brilla. Es lo único que puede tardar unos 1,5 s.
 
+### Partículas en los menús
+- Se hacen con `ParticulasUIMus` (`Assets/Scripts/Online/ParticulasUIMus.cs`), que pinta encima de cualquier panel y no bloquea los toques. Los `ParticleSystem` (`EfectosMus`) son solo para el mundo 3D: la mesa, los personajes y la taquilla.
+- Cuatro efectos, siempre con los colores de la taberna (oro, crema y las pintas), nunca de neón:
+
+| Efecto | Cuándo |
+|---|---|
+| `Destellos` | Algo valioso o recién ganado: la moneda al cobrar, una medalla nueva |
+| `Chispas` | Reclamar o comprar: salen del botón pulsado |
+| `Polvo` | Algo que cae o golpea: un sello, un naipe sobre la mesa |
+| `Confeti` | Solo los premios gordos: reto cumplido, subida de rango, partida ganada |
+
+- La intensidad va con la importancia: un regalo diario lleva chispas; el confeti se reserva para lo que pasa pocas veces. Como mucho, dos efectos a la vez.
+- Con "Reducir movimiento" no vuela nada: salen menos partículas y se funden en su sitio.
+
 ### Social y pequeños avisos
 - Insignia nueva: aparece con un pop (0 → 1,2 → 1) y late una vez, no sin parar.
 - Amigo conectado: punto verde que "respira" muy despacio.

@@ -26,7 +26,7 @@ Deudas de la guía (apartado 10) que se arreglan por el camino: colores duplicad
 1. ✅ **Paleta y letras únicas** — Un `PaletaMus` estático con los colores de la guía; `Interfaz.cs`, `ColoresJugadoresMus.cs` y `PantallaCargaMus.cs` lo usan. Arreglar `ColorPinta("morado")`. *Commit: "Paleta única de colores para toda la interfaz"*.
 2. ✅ **Cinco tamaños de letra** — Constantes `TamTitulo/TamTarjeta/TamBoton/TamTexto/TamDetalle` y repaso del menú para quitar los otros tamaños; tildes y eñes de paso. *Commit: "Solo cinco tamaños de letra y textos con tildes"*.
 3. ✅ **Animador de UI** — Una utilidad pequeña de corrutinas (`AnimUIMus`: fundir, desplazar, escalar con rebote, sacudir) con `unscaledDeltaTime` y respeto a "Reducir movimiento". *Commit: "Animaciones de interfaz comunes"*.
-4. **Efectos para la UI** — Ampliar `EfectosMus` para que funcione también en el canvas (partículas en una cámara de UI o `UIParticle` propio con `Image`), con una piscina de efectos para no crear y destruir. *Commit: "Partículas que se ven encima de los menús"*.
+4. ✅ **Efectos para la UI** — Ampliar `EfectosMus` para que funcione también en el canvas (partículas en una cámara de UI o `UIParticle` propio con `Image`), con una piscina de efectos para no crear y destruir. *Commit: "Partículas que se ven encima de los menús"*.
 
 ## Fase 1 · Menús con alma de taberna
 
