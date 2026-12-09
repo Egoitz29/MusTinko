@@ -126,8 +126,13 @@ public class AnimadoUIMus : MonoBehaviour
         while (rutina.MoveNext())
             yield return rutina.Current;
 
-        rutinas[(int)canal] = null;
-        alCortar[(int)canal] = null;
+        // Al acabar por sí sola también se llama a su final (con el "alAcabar" de quien la lanzó).
+        // Se limpia antes, por si ese final lanza otra animación en el mismo canal.
+        int i = (int)canal;
+        Action final = alCortar[i];
+        rutinas[i] = null;
+        alCortar[i] = null;
+        final?.Invoke();
     }
 
     // Para la animación de un canal donde esté, sin saltar a su final (porque la sustituye otra).
