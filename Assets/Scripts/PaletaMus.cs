@@ -23,6 +23,10 @@ public static class PaletaMus
     public static readonly Color RojoOscuro = Hex(0xB33B30);
     public static readonly Color Aviso = Hex(0xFFB080);        // errores y avisos escritos sobre madera (el rojo oscuro no se lee ahí)
 
+    // Medallas del podio (el oro es el Oro de siempre).
+    public static readonly Color Plata = Hex(0xD9D1C4);
+    public static readonly Color Bronce = Hex(0xD99459);
+
     // Las mismas, para texto enriquecido de TextMeshPro (<color=...>).
     public const string HexCrema = "#FFF2D6";
     public const string HexOro = "#FFCC4D";

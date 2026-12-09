@@ -93,6 +93,7 @@ Todos se construyen con las piezas que ya existen; no crear sprites ni estilos p
 - **Barra de progreso**: `Barra` y `Llenar` (`barra_nosotros` o `barra_ellos`).
 - **Placa**: sprite `placa` teñido para etiquetas (rango, "AMIGO", resultado).
 - **Icono**: `IconosMus.Sprite(IconoMus.X)`, de una sola tinta y dibujado por código (`Assets/Scripts/Online/IconosMus.cs`); se tiñe con el color del texto al que acompaña. Uno por pantalla: Inicio = naipe, Salas = puerta, Perfil = txapela, Amigos = dos vasos, Clasificación = copa, Misma WiFi = farol, Taquilla = percha. Un icono nuevo se añade ahí con el mismo grosor de trazo, no como sprite suelto.
+- **Podio** (Clasificación): escalones de `panel_madera` con una medalla redonda de oro, plata o bronce (`PaletaMus.Oro`, `Plata`, `Bronce`) y el número; la cara lleva un aro del mismo color y tu nombre va en oro. Al entrar suben del 3.º al 1.º y el ganador se lleva un pop y unos destellos.
 - **Insignia**: círculo rojo oscuro con número blanco, arriba a la derecha del botón.
 - **Campo de texto**: `Campo` (pergamino con tinta).
 

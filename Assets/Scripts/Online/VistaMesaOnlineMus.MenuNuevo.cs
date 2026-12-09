@@ -226,7 +226,11 @@ public partial class VistaMesaOnlineMus
             _ = SocialMus.Instancia.PrepararAmigos();
 
         if (p == PantallaMenu.Clasificacion)
+        {
+            podioAnimado = null;          // el podio vuelve a subir cada vez que se entra
+            versionClasifPintada = -1;
             SocialMus.Instancia.CargarClasificacion(TipoClasificacion);
+        }
 #endif
     }
 
@@ -1459,6 +1463,8 @@ public partial class VistaMesaOnlineMus
     private (GameObject Raiz, Cara Cara, TextMeshProUGUI Nombre, RectTransform Peana, TextMeshProUGUI Puesto, TextMeshProUGUI Puntos)[] podio;
     private (GameObject Raiz, Image Resalte, TextMeshProUGUI Puesto, Cara Cara, TextMeshProUGUI Nombre, TextMeshProUGUI Puntos)[] filasClasif;
     private int versionClasifPintada = -1;
+    private static readonly Color[] MedallasPodio = { PaletaMus.Oro, PaletaMus.Plata, PaletaMus.Bronce };
+    private string podioAnimado;   // qué clasificación ya ha hecho su entrada (se repite al volver a la pantalla)
 
     private string TipoClasificacion => pestanaClasificacion == 0 ? "semanal" : pestanaClasificacion == 1 ? "global" : "amigos";
 
@@ -1474,24 +1480,36 @@ public partial class VistaMesaOnlineMus
 #endif
         });
 
-        // Podio: 2.o, 1.o, 3.o
+        // Podio: tres escalones de madera (2.º, 1.º, 3.º) con su medalla de oro, plata o bronce;
+        // la cara de cada uno lleva un aro del color de su medalla.
         podio = new (GameObject, Cara, TextMeshProUGUI, RectTransform, TextMeshProUGUI, TextMeshProUGUI)[3];
-        float[] xs = { 435, 165, 705 };   // 1.o en el centro
-        float[] altos = { 200, 150, 116 };
+        float[] xs = { 435, 165, 705 };   // 1.º en el centro
+        float[] altos = { 200, 152, 120 };
 
         for (int i = 0; i < 3; i++)
         {
             RectTransform col = Caja("Podio", p, xs[i], 90, 240, 384);
-            float tam = i == 0 ? 112 : 92;
+            float tam = i == 0 ? 112 : 88;
             float peanaY = 384 - altos[i];
-            Cara cara = Circulo(col, (240 - tam) * 0.5f, peanaY - tam - 52, tam);
-            TextMeshProUGUI nombre = Letra(col, 0, peanaY - 48, 240, 44, "", TamTexto, Crema, false, TextAlignmentOptions.Center);
+            float caraY = peanaY - tam - 56;
+            Image aro = Caja("Aro", col, (240 - tam) * 0.5f - 6, caraY - 6, tam + 12, tam + 12).gameObject.AddComponent<Image>();
+            aro.sprite = SpriteUI("circulo", 0);
+            aro.color = MedallasPodio[i];
+            aro.raycastTarget = false;
+            Cara cara = Circulo(col, (240 - tam) * 0.5f, caraY, tam);
+            TextMeshProUGUI nombre = Letra(col, 0, peanaY - 50, 240, 44, "", TamTexto, Crema, false, TextAlignmentOptions.Center);
             nombre.fontStyle = FontStyles.Bold;
             nombre.enableWordWrapping = false;
-            Color[] medallas = { Oro, new(0.85f, 0.82f, 0.77f), new(0.85f, 0.58f, 0.35f) };
-            RectTransform peana = Caja("Peana", col, 0, peanaY, 240, altos[i], "placa", medallas[i]);
-            TextMeshProUGUI puesto = Letra(peana, 0, 10, 240, 64, (i + 1) + ".º", TamTarjeta, Tinta, true, TextAlignmentOptions.Center, false);
-            TextMeshProUGUI puntos = Letra(peana, 0, 74, 240, 34, "", TamDetalle, Tinta, false, TextAlignmentOptions.Center, false);
+            nombre.overflowMode = TextOverflowModes.Ellipsis;
+
+            RectTransform peana = Caja("Peana", col, 0, peanaY, 240, altos[i], "panel_madera");
+            RectTransform medalla = Caja("Medalla", peana, 90, 12, 60, 60);
+            Image disco = medalla.gameObject.AddComponent<Image>();
+            disco.sprite = SpriteUI("circulo", 0);
+            disco.color = MedallasPodio[i];
+            disco.raycastTarget = false;
+            TextMeshProUGUI puesto = Letra(medalla, 0, 0, 60, 60, (i + 1).ToString(), TamTarjeta, Tinta, true, TextAlignmentOptions.Center, false);
+            TextMeshProUGUI puntos = Letra(peana, 0, 76, 240, 32, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.Center);
             podio[i] = (col.gameObject, cara, nombre, peana, puesto, puntos);
         }
 
@@ -1561,8 +1579,15 @@ public partial class VistaMesaOnlineMus
                 continue;
 
             PintarCara(podio[i].Cara, lista[i].Nombre, false);
-            podio[i].Nombre.text = lista[i].Nombre + (lista[i].Yo ? " (tu)" : "");
+            podio[i].Nombre.text = lista[i].Nombre + (lista[i].Yo ? " (tú)" : "");
+            podio[i].Nombre.color = lista[i].Yo ? Oro : Crema;
             podio[i].Puntos.text = lista[i].Puntos.ToString("0") + " puntos";
+        }
+
+        if (lista.Count > 0 && podioAnimado != s.TipoCargado)
+        {
+            podioAnimado = s.TipoCargado;
+            StartCoroutine(SubirPodio(Mathf.Min(3, lista.Count)));
         }
 
         for (int i = 0; i < filasClasif.Length; i++)
@@ -1578,7 +1603,7 @@ public partial class VistaMesaOnlineMus
             filasClasif[i].Resalte.enabled = e.Yo;
             filasClasif[i].Puesto.text = e.Rango + ".º";
             PintarCara(filasClasif[i].Cara, e.Nombre, false);
-            filasClasif[i].Nombre.text = e.Nombre + (e.Yo ? " (tu)" : "");
+            filasClasif[i].Nombre.text = e.Nombre + (e.Yo ? " (tú)" : "");
             filasClasif[i].Puntos.text = e.Puntos.ToString("0");
         }
 
@@ -1596,6 +1621,28 @@ public partial class VistaMesaOnlineMus
         estadoClasif.Poner(EstadoLista.Vacio, "La clasificación no está disponible en esta versión.");
         txtMisPuntos.text = "Esta semana: " + PerfilMus.PuntosSemana + "\nEn total: " + PerfilMus.PuntosTotal;
 #endif
+    }
+
+    // Los escalones suben de uno en uno, del 3.º al 1.º, y el ganador se lleva un pop y unos destellos.
+    private System.Collections.IEnumerator SubirPodio(int cuantos)
+    {
+        for (int i = 0; i < cuantos; i++)
+            AnimUIMus.Fundir((RectTransform)podio[i].Raiz.transform, 0f, 0f);   // ninguno a la vista hasta su turno
+
+        for (int i = cuantos - 1; i >= 0; i--)
+        {
+            AnimUIMus.Entrar((RectTransform)podio[i].Raiz.transform, new Vector2(0f, -40f), 0.22f);
+            SonidosUIMus.Tocar(SonidosUIMus.Sonido.Madera, 1f + (2 - i) * 0.08f);
+            yield return new WaitForSecondsRealtime(0.1f);
+        }
+
+        yield return new WaitForSecondsRealtime(0.12f);
+
+        if (podio[0].Raiz.activeInHierarchy)
+        {
+            AnimUIMus.Pop(podio[0].Cara.Raiz, 1.12f);
+            ParticulasUIMus.Destellos(podio[0].Cara.Raiz, 3);
+        }
     }
 
     // ------------------------------------------------------------------ MISMA WIFI
