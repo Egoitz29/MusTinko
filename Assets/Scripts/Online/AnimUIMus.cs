@@ -191,6 +191,49 @@ public static class AnimUIMus
         a.Lanzar(AnimadoUIMus.Canal.Giro, Tramo(duracion, curva, desde, grados, a.PonerGiro), final);
     }
 
+    // ------------------------------------------------------------------ volteo
+
+    // Voltea como un naipe: se estrecha hasta el canto, "alMedio" cambia la cara que se ve y se abre de nuevo.
+    // Con "Reducir movimiento" cambia de cara sin girar. alMedio y alAcabar se llaman siempre una sola vez.
+    public static void Voltear(RectTransform rt, Action alMedio, float duracion = 0.26f, Action alAcabar = null)
+    {
+        AnimadoUIMus a = Animado(rt);
+
+        if (a == null)
+        {
+            alMedio?.Invoke();
+            alAcabar?.Invoke();
+            return;
+        }
+
+        bool girado = false;
+        Action medio = () =>
+        {
+            if (girado) return;
+            girado = true;
+            alMedio?.Invoke();
+        };
+        Action final = () => { medio(); a.PonerVolteo(1f); alAcabar?.Invoke(); };
+
+        if (SinMovimiento || duracion <= 0f)
+        {
+            a.Parar(AnimadoUIMus.Canal.Volteo);
+            final();
+            return;
+        }
+
+        a.Lanzar(AnimadoUIMus.Canal.Volteo, Seguidos(
+            Tramo(duracion * 0.5f, Curva.Lineal, 1f, 0f, a.PonerVolteo),
+            Llamar(medio),
+            Tramo(duracion * 0.5f, Curva.Suave, 0f, 1f, a.PonerVolteo)), final);
+    }
+
+    private static IEnumerator Llamar(Action accion)
+    {
+        accion();
+        yield break;
+    }
+
     // ------------------------------------------------------------------ transparencia
 
     // Funde el elemento (y todo lo que tiene dentro) hasta "alfa". Con "desde" se fija el punto de partida.

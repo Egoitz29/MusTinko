@@ -409,13 +409,15 @@ public partial class VistaMesaOnlineMus
 
         Letra(p, 0, 132, 400, 60, "Jugar", TamTarjeta, Oro, true);
 
-        CrearTarjetaModo(p, 0, 196, "Contra bots", "Practica sin esperar a nadie. Los bots han aprendido con millones de partidas.",
+        naipesInicio.Clear();
+        NaipeModo bots = CrearTarjetaModo(p, 0, 196, "Contra bots", "Practica sin esperar a nadie. Los bots han aprendido con millones de partidas.",
             "dorado", "JUGAR YA", () =>
             {
                 GuardarNombre(campoNombreUI.text);
                 PedirModoManas(false);
                 conexion?.CrearPartida();
-            }, out _);
+            }, out _, voltear: true);
+        botonPrincipalInicio = bots.Boton;
         CrearTarjetaModo(p, 565, 196, "Salas por Internet", "Entra en una mesa abierta o crea la tuya. Mínimo 2 personas; el resto, bots.",
             "rojo", "VER SALAS", () => IrA(PantallaMenu.Salas), out txtSalasAbiertas);
         // "Misma WiFi" fuera del menu por ahora: se juega por salas de Internet (la pantalla sigue en el codigo).
@@ -423,12 +425,12 @@ public partial class VistaMesaOnlineMus
             "morado", "AMIGOS", () => IrA(PantallaMenu.Amigos), out _, 360);
         // Modo aparte: mus con mejoras que se eligen en cada reparto (Docs/ModoManas.md).
         CrearTarjetaModo(p, 375, 466, "Mus con Mañas", "En cada reparto eliges una maña que cambia las reglas.",
-            "dorado", "PROBAR", () =>
+            "verde", "PROBAR", () =>
             {
                 GuardarNombre(campoNombreUI.text);
                 PedirModoManas(true);
                 conexion?.CrearPartida();
-            }, out _, 360);
+            }, out _, 360, true);
         CrearTarjetaModo(p, 750, 466, "Tutorial", "Partida guiada: mirar, las señas y los botones.",
             "azul", "APRENDER", EmpezarTutorial, out _, 360);
 
@@ -465,22 +467,170 @@ public partial class VistaMesaOnlineMus
         return p.gameObject;
     }
 
-    private void CrearTarjetaModo(Transform padre, float x, float y, string titulo, string texto, string color, string boton, UnityAction accion,
-        out TextMeshProUGUI extra, float ancho = 545)
+    // ------------------------------------------------------------------ naipes de modo (Docs/ESTILO_UI.md, apartado 7)
+    //  - Al entrar en Inicio por primera vez en la sesión se reparten desde un mazo, de uno en uno.
+    //  - Al pulsar su botón, el naipe se endereza, sube un poco y su sombra se aleja, como al cogerlo de la mesa.
+    //  - Los que empiezan partida (JUGAR YA, PROBAR) se voltean antes de pasar a la mesa.
+    //  - Si nadie toca nada en 4 s, el botón dorado late para indicar por dónde empezar.
+
+    private sealed class NaipeModo
     {
+        public RectTransform Raiz, Papel, Sombra;
+        public GameObject Dorso;
+        public Button Boton;
+        public Vector2 Sitio;
+        public float Giro;
+    }
+
+    private readonly List<NaipeModo> naipesInicio = new();
+    private static bool naipesRepartidosEnSesion;
+    private Button botonPrincipalInicio;
+    private float ultimoToqueInicio, siguienteLatidoInicio;
+
+    private static readonly Vector2 SombraReposo = new(8f, -10f), SombraCogido = new(16f, -24f);
+    private const float SegundosParaGuiar = 4f;
+
+    private NaipeModo CrearTarjetaModo(Transform padre, float x, float y, string titulo, string texto, string color, string boton, UnityAction accion,
+        out TextMeshProUGUI extra, float ancho = 545, bool voltear = false)
+    {
+        const float alto = 250f;
+        NaipeModo n = new();
+
+        // Soporte sin imagen, con el pivote en el centro para girar y voltear sobre sí mismo.
+        n.Raiz = Caja("Modo_" + titulo, padre, x, y, ancho, alto);
+        n.Raiz.pivot = new Vector2(0.5f, 0.5f);
+        n.Sitio = n.Raiz.anchoredPosition = new Vector2(x + ancho * 0.5f, -(y + alto * 0.5f));
         // Cada modo es un naipe de papel, un poco girado, como una mano de cartas.
-        RectTransform c = Caja("Modo_" + titulo, padre, x, y, ancho, 250, "panel_pergamino");
-        float giro = ancho > 600f ? -0.6f : (x < 100f ? -1.2f : 1.2f) * (y < 300f ? 1f : -1f);
-        c.localRotation = Quaternion.Euler(0f, 0f, giro);
+        n.Giro = ancho > 600f ? -0.6f : (x < 100f ? -1.2f : 1.2f) * (y < 300f ? 1f : -1f);
+        n.Raiz.localRotation = Quaternion.Euler(0f, 0f, n.Giro);
+
+        n.Sombra = Caja("Sombra", n.Raiz, SombraReposo.x, -SombraReposo.y, ancho, alto, "panel_pergamino", new Color(0f, 0f, 0f, 0.3f));
+        n.Papel = Caja("Papel", n.Raiz, 0, 0, ancho, alto, "panel_pergamino");
+        n.Papel.pivot = new Vector2(0.5f, 0.5f);
+        n.Papel.anchoredPosition = new Vector2(ancho * 0.5f, -alto * 0.5f);
+        RectTransform c = n.Papel;
+
         Color tintaSuave = PaletaMus.TintaSuave;
         Letra(c, 28, 20, ancho - 100, 60, titulo, TamTarjeta, Tinta, true, TextAlignmentOptions.TopLeft, false);
         Letra(c, 28, 80, ancho - 56, 72, texto, TamTexto, tintaSuave, false, TextAlignmentOptions.TopLeft, false);
-        BotonEn(c, 28, 158, 290, 70, color, boton, accion);
+        UnityAction pulsar = voltear ? () => VoltearNaipe(n, accion) : accion;
+        n.Boton = BotonEn(c, 28, 158, 290, 70, color, boton, pulsar);
         extra = Letra(c, 330, 168, 190, 50, "", TamDetalle, Tinta, false, TextAlignmentOptions.MidlineLeft, false);
 
         // Esquina del naipe: la pinta del palo que va con su botón (oros, copas, espadas o bastos).
         Image pinta = Imagen("Pinta", c, "circulo", 34, PaletaMus.PintaDeBoton(color));
         Rect(pinta.gameObject, c, new Vector2(1f, 1f), new Vector2(-24, -24), new Vector2(34, 34));
+
+        AlTocarMus toque = n.Boton.gameObject.AddComponent<AlTocarMus>();
+        toque.AlBajar = () => CogerNaipe(n, true);
+        toque.AlSoltar = () => CogerNaipe(n, false);
+
+        if (voltear)
+            n.Dorso = CrearDorso(n.Raiz, ancho, alto);
+
+        naipesInicio.Add(n);
+        return n;
+    }
+
+    // La otra cara del naipe: madera con el reverso de baraja que lleva equipado el jugador.
+    private GameObject CrearDorso(RectTransform raiz, float ancho, float alto)
+    {
+        RectTransform dorso = Caja("Dorso", raiz, 0, 0, ancho, alto, "panel_madera");
+        int reverso = Mathf.Max(0, Array.IndexOf(TaquillaMus.Reversos, TaquillaMus.RutaReverso));
+        Sprite s = SpriteReverso(reverso);
+
+        if (s != null)
+        {
+            Image img = Caja("Reverso", dorso, ancho * 0.5f - 80f, 24f, 160f, alto - 48f).gameObject.AddComponent<Image>();
+            img.sprite = s;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+        }
+
+        dorso.gameObject.SetActive(false);
+        return dorso.gameObject;
+    }
+
+    private static void CogerNaipe(NaipeModo n, bool cogido)
+    {
+        AnimUIMus.Girar(n.Papel, cogido ? -n.Giro : 0f);   // el soporte va girado: así el papel queda recto
+        AnimUIMus.Escalar(n.Papel, cogido ? 1.03f : 1f);
+        AnimUIMus.Desplazar(n.Sombra, cogido ? SombraCogido : SombraReposo, AnimUIMus.Toque);
+
+        if (cogido)
+            SonidosUIMus.Tocar(SonidosUIMus.Sonido.Carta);
+    }
+
+    private void VoltearNaipe(NaipeModo n, UnityAction accion)
+    {
+        SonidosUIMus.Tocar(SonidosUIMus.Sonido.Carta, 0.9f);
+        AnimUIMus.Voltear(n.Raiz, () => n.Dorso.SetActive(true), alAcabar: () =>
+        {
+            accion();
+            StartCoroutine(PonerCaraArriba(n));
+        });
+    }
+
+    // Al volver al menú el naipe tiene que estar otra vez boca arriba (el menú ya se ha ido para entonces).
+    private System.Collections.IEnumerator PonerCaraArriba(NaipeModo n)
+    {
+        yield return new WaitForSecondsRealtime(1f);
+        n.Dorso.SetActive(false);
+    }
+
+    // Cada fotograma con el menú a la vista.
+    private void ActualizarNaipesInicio()
+    {
+        float ahora = Time.unscaledTime;
+
+        if (pantallaMenu != PantallaMenu.Inicio)
+        {
+            ultimoToqueInicio = ahora;
+            return;
+        }
+
+        if (!naipesRepartidosEnSesion)
+        {
+            naipesRepartidosEnSesion = true;
+            ultimoToqueInicio = ahora;
+            StartCoroutine(RepartirNaipes());
+        }
+
+        bool toca = (UnityEngine.InputSystem.Pointer.current?.press.isPressed ?? false)
+            || (UnityEngine.InputSystem.Keyboard.current?.anyKey.isPressed ?? false);
+
+        if (toca)
+            ultimoToqueInicio = ahora;
+
+        if (botonPrincipalInicio != null && ahora - ultimoToqueInicio > SegundosParaGuiar && ahora >= siguienteLatidoInicio)
+        {
+            siguienteLatidoInicio = ahora + 3f;
+            AnimUIMus.Latido((RectTransform)botonPrincipalInicio.transform);
+        }
+    }
+
+    // Salen de un mazo bajo la pantalla, girados, y caen en su sitio de uno en uno (0,04 s entre naipes).
+    private System.Collections.IEnumerator RepartirNaipes()
+    {
+        Vector2 mazo = new(555f, -1250f);
+
+        foreach (NaipeModo n in naipesInicio)
+        {
+            CanvasGroup g = n.Raiz.TryGetComponent(out CanvasGroup hay) ? hay : n.Raiz.gameObject.AddComponent<CanvasGroup>();
+            g.alpha = 0f;
+            n.Raiz.anchoredPosition = mazo;
+            n.Raiz.localRotation = Quaternion.Euler(0f, 0f, n.Giro - 18f);
+        }
+
+        for (int i = 0; i < naipesInicio.Count; i++)
+        {
+            NaipeModo n = naipesInicio[i];
+            AnimUIMus.Fundir(n.Raiz, 1f, 0.12f, 0f);
+            AnimUIMus.Desplazar(n.Raiz, n.Sitio, 0.28f);
+            AnimUIMus.Girar(n.Raiz, n.Giro, 0.28f);
+            SonidosUIMus.Tocar(SonidosUIMus.Sonido.Carta, 1f + i * 0.04f);
+            yield return new WaitForSecondsRealtime(0.04f);
+        }
     }
 
     private FilaAmigo CrearFilaAmigo(Transform padre, float x, float y, float ancho, float tamCara, float anchoBoton)
@@ -1427,6 +1577,7 @@ public partial class VistaMesaOnlineMus
         float escala = Mathf.Clamp(Mathf.Min((tam.x - 40f) / AnchoMarco, (tam.y - 40f) / AltoMarco), 0.3f, 1.35f);
         marcoMenu.localScale = new Vector3(escala, escala, 1f);
 
+        ActualizarNaipesInicio();
         ActualizarAvisoMenu();
 
 #if !MUS_TINKO_SIN_INTERNET

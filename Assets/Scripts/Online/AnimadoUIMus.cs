@@ -9,8 +9,8 @@ using UnityEngine;
 [RequireComponent(typeof(RectTransform))]
 public class AnimadoUIMus : MonoBehaviour
 {
-    public enum Canal { Escala, Posicion, Meneo, Giro, Alfa }
-    private const int NumCanales = 5;
+    public enum Canal { Escala, Posicion, Meneo, Giro, Alfa, Volteo }
+    private const int NumCanales = 6;
 
     private RectTransform rt;
     private CanvasGroup grupo;
@@ -18,6 +18,7 @@ public class AnimadoUIMus : MonoBehaviour
     private Vector3 escalaReposo = Vector3.one;
     private Vector2 posBase;
     private float factor = 1f;
+    private float volteo = 1f; // ancho al voltear (1 → 0 → 1), solo en X
     private Vector2 meneo;
 
     private readonly Coroutine[] rutinas = new Coroutine[NumCanales];
@@ -65,20 +66,23 @@ public class AnimadoUIMus : MonoBehaviour
             return;
 
         meneo = Vector2.zero;
-        posBase = rt.anchoredPosition - Compensacion(factor);
+        posBase = rt.anchoredPosition - Compensacion();
     }
 
     // Cuánto hay que mover el elemento para que crezca o encoja desde su centro y no desde su pivote.
-    private Vector2 Compensacion(float f)
+    private Vector2 Compensacion()
     {
         Vector2 tam = Vector2.Scale(rt.rect.size, escalaReposo);
-        return Vector2.Scale(new Vector2(0.5f, 0.5f) - rt.pivot, tam) * (1f - f);
+        Vector2 f = new(factor * volteo, factor);
+        return Vector2.Scale(Vector2.Scale(new Vector2(0.5f, 0.5f) - rt.pivot, tam), Vector2.one - f);
     }
 
     private void Aplicar()
     {
-        rt.localScale = escalaReposo * factor;
-        rt.anchoredPosition = posBase + Compensacion(factor) + meneo;
+        Vector3 escala = escalaReposo * factor;
+        escala.x *= volteo;
+        rt.localScale = escala;
+        rt.anchoredPosition = posBase + Compensacion() + meneo;
     }
 
     // ------------------------------------------------------------------ lo que usa AnimUIMus
@@ -86,6 +90,7 @@ public class AnimadoUIMus : MonoBehaviour
     public void PonerFactor(float f) { factor = f; Aplicar(); }
     public void PonerPosBase(Vector2 p) { posBase = p; Aplicar(); }
     public void PonerMeneo(Vector2 m) { meneo = m; Aplicar(); }
+    public void PonerVolteo(float v) { volteo = v; Aplicar(); }
     public void PonerGiro(float grados) => rt.localEulerAngles = new Vector3(0f, 0f, grados);
 
     public CanvasGroup Grupo
@@ -166,6 +171,7 @@ public class AnimadoUIMus : MonoBehaviour
         }
 
         factor = 1f;
+        volteo = 1f;
         meneo = Vector2.zero;
         Aplicar();
     }

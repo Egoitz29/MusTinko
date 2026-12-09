@@ -141,7 +141,8 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 ### Naipes de modo
 - Al pulsar, el naipe **se endereza** (giro → 0°), sube un poco y su sombra crece, como al coger una carta de la mesa. Suena a carta.
 - Al entrar en Inicio se **reparten** desde fuera, escalonados 0,04 s, con un "fsst" de carta cada uno. Solo la primera vez por sesión.
-- "JUGAR YA" **voltea el naipe** y de ahí se pasa a la mesa.
+- "JUGAR YA" (y "PROBAR" de Mañas) **voltea el naipe**: se ve el reverso de baraja que lleva equipado el jugador y de ahí se pasa a la mesa (`AnimUIMus.Voltear`).
+- Cada naipe es un soporte con sombra, papel y dorso (`CrearTarjetaModo`). Solo el de "Contra bots" lleva botón dorado; "Mus con Mañas" va en verde para no tener dos acciones principales.
 
 ### Navegación
 - La pestaña elegida tiene una marca que **se desliza** hasta la nueva al cambiar, en vez de cambiar de golpe. En la barra lateral las pestañas no llevan papel: icono y texto en crema apagada sobre la madera, y la elegida en crema sobre la marca naranja (`PintarNavegacion`).
