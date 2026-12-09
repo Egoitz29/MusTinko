@@ -21,6 +21,7 @@ public partial class VistaMesaOnlineMus
 
     private ManoHumanaMus tuManoD, tuManoI;
     private readonly List<Transform> tusCartasVisibles = new();
+    private readonly List<Transform> tusCartasVista = new();   // lo que se ve de cada una (la carta nueva, que se anima al abrirse)
 
     private void ActualizarTusManos()
     {
@@ -29,6 +30,7 @@ public partial class VistaMesaOnlineMus
 
         Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
         tusCartasVisibles.Clear();
+        tusCartasVista.Clear();
 
         if (cam != null && PrimeraPersona)
         {
@@ -42,7 +44,10 @@ public partial class VistaMesaOnlineMus
 
                 // La carta se ve si se ve cualquier trozo (el dibujo va en piezas hijas).
                 if (t.gameObject.activeInHierarchy && AlgoSeVe(nueva != null ? nueva.transform : t))
+                {
                     tusCartasVisibles.Add(t);
+                    tusCartasVista.Add(nueva != null ? nueva.transform : t);
+                }
             }
         }
 
@@ -60,9 +65,10 @@ public partial class VistaMesaOnlineMus
         float izquierdaX = float.MaxValue, derechaX = float.MinValue;
         Vector3 derecha = cam.transform.right;
 
-        foreach (Transform c in tusCartasVisibles)
+        for (int k = 0; k < tusCartasVisibles.Count; k++)
         {
-            Vector3 tam = TamanoCarta(c);
+            Vector3 tam = TamanoCarta(tusCartasVisibles[k]);
+            Transform c = tusCartasVista[k];   // el tamaño es el de tu carta; el sitio, el de la que se ve
             alto += tam.y;
             abajo += c.position - c.up * (tam.y * 0.5f);
             arriba += c.up;

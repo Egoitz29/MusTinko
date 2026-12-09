@@ -27,6 +27,7 @@ public partial class VistaMesaOnlineMus
     private readonly List<Renderer> rendersManoVieja = new();
     private string firmaManoMostrada;
     private MonoBehaviour visibilidadVieja;
+    private float cartasAbiertas;   // 0 = bajadas y juntas, 1 = levantadas y abiertas en abanico (al mirarlas)
 
     private Renderer[] rendersEscena;
     private float proximoRepasoEscena;
@@ -130,11 +131,13 @@ public partial class VistaMesaOnlineMus
                 if (cartasNuevasMano[i] != null)
                 {
                     MeshRenderer r = cartasNuevasMano[i].GetComponent<MeshRenderer>();
-                    bool ver = mirandoCartas && hayMano && CartaPropiaLlegada(i);
+                    bool ver = (mirandoCartas || cartasAbiertas > 0.01f) && hayMano && CartaPropiaLlegada(i);
 
                     if (r.enabled != ver)
                         r.enabled = ver;
                 }
+
+            AbrirCartasAlMirar(mirandoCartas);
         }
 
         DespejarVistaCartas(cam, mirandoCartas && despejarVistaCartas);
@@ -144,6 +147,78 @@ public partial class VistaMesaOnlineMus
 
         ActualizarLuzLectura(cam, mirandoCartas);
         AtenuarLuzMesa(mirandoCartas);
+    }
+
+    // AL MIRAR TUS CARTAS: suben desde abajo (de tu regazo) con las cartas juntas y, ya arriba, se abren en abanico
+    // una detras de otra, como cuando miras tu mano de verdad. Al levantar la vista se cierran y bajan.
+    // Solo se mueven las cartas que se ven (las nuevas); tus cartas de la escena se quedan quietas para tocarlas.
+    // Tus manos siguen a las que se ven, asi que suben y bajan con ellas.
+    private const float TiempoAbrirCartas = 0.45f, TiempoCerrarCartas = 0.25f;
+
+    private void AbrirCartasAlMirar(bool mirandoCartas)
+    {
+        if (VibracionMus.ReducirMovimiento)
+            cartasAbiertas = mirandoCartas ? 1f : 0f;
+        else
+            cartasAbiertas = Mathf.MoveTowards(cartasAbiertas, mirandoCartas ? 1f : 0f,
+                Time.deltaTime / (mirandoCartas ? TiempoAbrirCartas : TiempoCerrarCartas));
+
+        // Como es el abanico abierto: el punto de abajo del que salen, hacia donde suben y hacia donde miran.
+        Vector3 pivote = Vector3.zero, arriba = Vector3.zero, normal = Vector3.zero;
+        float alto = 0f;
+        int n = 0;
+
+        for (int i = 0; i < 4; i++)
+        {
+            Transform t = cartasDeTuEscena[i];
+
+            if (t == null || cartasNuevasMano[i] == null)
+                continue;
+
+            float altoCarta = TamanoCarta(t).y;
+            pivote += t.position - t.up * (altoCarta * 0.5f);
+            arriba += t.up;
+            normal += t.forward;
+            alto += altoCarta;
+            n++;
+        }
+
+        if (n == 0)
+            return;
+
+        pivote /= n;
+        alto /= n;
+        arriba = arriba.normalized;
+        normal = Vector3.ProjectOnPlane(normal, arriba).normalized;
+        Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
+        Vector3 haciaTi = cam != null ? Vector3.ProjectOnPlane(cam.transform.position - pivote, arriba).normalized : -normal;
+        Vector3 lado = Vector3.Cross(arriba, -haciaTi).normalized;   // girando sobre este eje, la punta se aleja de ti
+
+        // Subir: los primeros dos tercios del tiempo. Abrir: desde la mitad, carta a carta.
+        float subir = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(cartasAbiertas * 1.5f));
+        Quaternion inclinar = Quaternion.AngleAxis((1f - subir) * 35f, lado);   // abajo van algo tumbadas, con la punta lejos de ti
+        Vector3 bajar = -arriba * (alto * 0.9f * (1f - subir));
+
+        int k = 0;
+
+        for (int i = 0; i < 4; i++)
+        {
+            Transform t = cartasDeTuEscena[i];
+            GameObject nueva = cartasNuevasMano[i];
+
+            if (t == null || nueva == null)
+                continue;
+
+            float abrir = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((cartasAbiertas - 0.45f - k * 0.08f) / 0.35f));
+            k++;
+
+            // Cerrada, cada carta gira sobre el punto de abajo hasta quedar casi encima de la del medio.
+            float angulo = Vector3.SignedAngle(arriba, Vector3.ProjectOnPlane(t.up, normal), normal);
+            Quaternion juntar = Quaternion.AngleAxis(-angulo * 0.85f * (1f - abrir), normal);
+            Quaternion giro = inclinar * juntar;
+
+            nueva.transform.SetPositionAndRotation(pivote + bajar + giro * (t.position - pivote), giro * t.rotation);
+        }
     }
 
     // La lampara de encima de la mesa (LuzSobreLaMesa) hacia una mancha amarilla justo detras de tus cartas:
