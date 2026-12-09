@@ -48,6 +48,7 @@ public partial class VistaMesaOnlineMus
 
         if (tusCartasVisibles.Count == 0)
         {
+            if (poseManos != null) poseManos.Esconder();
             if (tuManoD != null) tuManoD.Esconder();
             if (tuManoI != null) tuManoI.Esconder();
             return;
@@ -83,6 +84,17 @@ public partial class VistaMesaOnlineMus
             derecha = -derecha;
 
         float anchoAbanico = Mathf.Max(alto * 0.6f, derechaX - izquierdaX);
+        GuardarAbanicoParaBlender(cam, abajo, derecha, arriba, haciaTi, alto);
+
+        // Con la pose hecha en Blender (Docs/MANOS_BLENDER.md) se usa esa y no se doblan dedos por código.
+        if (AsegurarPoseManos())
+        {
+            poseManos.Colocar(abajo, derecha, arriba, haciaTi, alto);
+            if (tuManoD != null) tuManoD.Esconder();
+            if (tuManoI != null) tuManoI.Esconder();
+            return;
+        }
+
         AsegurarTusManos(alto * largoTusManos);
 
         Transform refe = manoJugador;
