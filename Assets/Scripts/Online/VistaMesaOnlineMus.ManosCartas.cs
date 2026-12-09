@@ -17,6 +17,11 @@ public partial class VistaMesaOnlineMus
     [Tooltip("Apertura del abanico (grados entre cartas) mirandolas y sin mirarlas.")]
     [SerializeField] private float aperturaMirando = 15f, aperturaCerrado = 4f;
 
+    // Cuanto se separa el centro de cada mano del abanico (en altos de carta): mas que medio grueso de la mano, para
+    // que la palma quede apoyada por detras sin meterse. Los dedos van casi estirados: si se doblan, van hacia la
+    // palma, es decir, hacia las cartas, y las atraviesan.
+    private const float SeparacionManoCartas = 0.13f;
+
     private enum GestoCartas { Ninguno, Golpe, Ordago, Desgana, Descarte }
 
     private static float DuracionGesto(GestoCartas g) => g switch
@@ -173,7 +178,7 @@ public partial class VistaMesaOnlineMus
         // Mano izquierda: abajo del abanico, con la manopla por el lado del reverso (la ven los demas, como los
         // dedos al sujetar un abanico de verdad) y el pulgar por tu lado.
         Vector3 arriba = rot * Vector3.up, detras = rot * Vector3.forward;
-        Vector3 agarre = ancla + arriba * (altoCarta * 0.12f) - detras * (altoCarta * 0.07f);
+        Vector3 agarre = ancla + arriba * (altoCarta * 0.12f) - detras * (altoCarta * SeparacionManoCartas);
         gestos.ManoAlPunto(false, agarre, Quaternion.identity, 1f);
         AsegurarManosHumanas(a);
 
@@ -182,11 +187,11 @@ public partial class VistaMesaOnlineMus
         if (a.HumanaI != null)
         {
             a.HumanaI.Orientar(arriba * 0.9f - haciaDerecha * 0.35f, -detras);
-            a.HumanaI.Postura(0.4f, 0.6f);
+            a.HumanaI.Postura(0.12f, 0.3f);
         }
 
         // Mano derecha: apoyada en el borde derecho; recolocando, va arriba de la carta; descartando, la saca.
-        Vector3 reposo = ancla + haciaDerecha * (altoCarta * 0.5f) + arriba * (altoCarta * 0.3f) - detras * (altoCarta * 0.04f);
+        Vector3 reposo = ancla + haciaDerecha * (altoCarta * 0.5f) + arriba * (altoCarta * 0.3f) - detras * (altoCarta * SeparacionManoCartas);
         Vector3 objetivoD = reposo;
 
         if (a.Gesto == GestoCartas.Descarte)
@@ -230,7 +235,7 @@ public partial class VistaMesaOnlineMus
         {
             // Apoyada en el borde del abanico, los dedos hacia el centro de las cartas.
             a.HumanaD.Orientar(arriba * 0.7f - haciaDerecha * 0.6f, -detras);
-            a.HumanaD.Postura(0.45f, 0.35f);
+            a.HumanaD.Postura(0.12f, 0.2f);
         }
     }
 
