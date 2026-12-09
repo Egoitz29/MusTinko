@@ -396,6 +396,15 @@ public class ManoHumanaMus : MonoBehaviour
         go.AddComponent<MeshFilter>().sharedMesh = brazoMalla;
         brazoRender = go.AddComponent<MeshRenderer>();
         brazoRender.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+
+        // Puno en la muneca (lo coloca ActualizarBrazo).
+        GameObject p = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        p.name = "PunoManga";
+        Destroy(p.GetComponent<Collider>());
+        puno = p.transform;
+        puno.SetParent(brazo, false);
+        punoRender = p.GetComponent<MeshRenderer>();
+        punoRender.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         CopiarColorBrazo();
     }
 
@@ -411,6 +420,9 @@ public class ManoHumanaMus : MonoBehaviour
         if (brazoRender.enabled != mostrar)
             brazoRender.enabled = mostrar;
 
+        if (punoRender != null && punoRender.enabled != mostrar)
+            punoRender.enabled = mostrar;
+
         if (!mostrar)
             return;
 
@@ -422,6 +434,7 @@ public class ManoHumanaMus : MonoBehaviour
         if (distancia < 1e-4f)
         {
             brazoRender.enabled = false;
+            if (punoRender != null) punoRender.enabled = false;
             return;
         }
 
@@ -441,14 +454,19 @@ public class ManoHumanaMus : MonoBehaviour
                 codo += fuera.normalized * (distancia * 0.32f) + Vector3.down * (distancia * 0.1f);
         }
 
+        // MUNECA: el ultimo tramo (el antebrazo) entra en la mano en la direccion de la mano, no en diagonal.
+        // Asi la mano parece girar en la muneca en vez de estar pegada de cualquier manera al final del tubo.
+        Vector3 haciaDedos = raiz.forward;
+        Vector3 p1 = inicio + (codo - inicio) * 0.9f;
+        Vector3 p2 = fin - haciaDedos * (distancia * 0.35f);
         Vector3 normalAntes = Vector3.zero;
 
         for (int i = 0; i <= TramosBrazo; i++)
         {
             float u = i / (float)TramosBrazo;
             float v = 1f - u;
-            Vector3 p = v * v * inicio + 2f * v * u * codo + u * u * fin;
-            Vector3 tangente = (2f * v * (codo - inicio) + 2f * u * (fin - codo)).normalized;
+            Vector3 p = v * v * v * inicio + 3f * v * v * u * p1 + 3f * v * u * u * p2 + u * u * u * fin;
+            Vector3 tangente = (3f * v * v * (p1 - inicio) + 6f * v * u * (p2 - p1) + 3f * u * u * (fin - p2)).normalized;
 
             // Normal que va girando poco a poco con el tubo (sin retorcerse).
             Vector3 normal = i == 0 ? Vector3.Cross(tangente, Vector3.up) : Vector3.ProjectOnPlane(normalAntes, tangente);
@@ -476,7 +494,18 @@ public class ManoHumanaMus : MonoBehaviour
         brazoMalla.vertices = brazoPuntos;
         brazoMalla.normals = brazoNormales;
         brazoMalla.RecalculateBounds();
+
+        // El puno de la manga: un rodete en la muneca que tapa la junta entre brazo y mano (como el elastico de
+        // una manga o un guante).
+        if (puno != null)
+        {
+            puno.SetPositionAndRotation(fin - haciaDedos * (rFin * 0.35f), Quaternion.LookRotation(haciaDedos, raiz.up));
+            puno.localScale = new Vector3(rFin * 2.7f, rFin * 2.7f, rFin * 1.5f);
+        }
     }
+
+    private Transform puno;
+    private MeshRenderer punoRender;
 
     // Mismo material y color que la manga.
     private void CopiarColorBrazo()
@@ -489,6 +518,12 @@ public class ManoHumanaMus : MonoBehaviour
 
         manga.GetPropertyBlock(bloqueBrazo, 0);
         brazoRender.SetPropertyBlock(bloqueBrazo);
+
+        if (punoRender != null)
+        {
+            punoRender.sharedMaterial = brazoRender.sharedMaterial;
+            punoRender.SetPropertyBlock(bloqueBrazo);
+        }
     }
 
     // Mismo material y color que la manopla (el traje de la taquilla tambien la tine).
