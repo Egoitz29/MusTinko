@@ -28,6 +28,7 @@ public partial class VistaMesaOnlineMus
     private string firmaManoMostrada;
     private MonoBehaviour visibilidadVieja;
     private float cartasAbiertas;   // 0 = bajadas y juntas, 1 = levantadas y abiertas en abanico (al mirarlas)
+    private bool miraTusCartas;     // mirando abajo a tus cartas (o aun subiendo/bajando): se esconden los bocadillos
 
     // Con las cartas de tu escena: se mueve ManoJugador3D entera (sube y se endereza) y cada carta gira hacia el centro.
     private bool cartasEscenaPreparadas;
@@ -160,6 +161,7 @@ public partial class VistaMesaOnlineMus
         Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
         float inclinacion = cam != null ? Mathf.Asin(Mathf.Clamp(-cam.transform.forward.y, -1f, 1f)) * Mathf.Rad2Deg : 0f;
         bool mirandoCartas = cam != null && PrimeraPersona && inclinacion >= inclinacionVerCartas;
+        miraTusCartas = mirandoCartas || cartasAbiertas > 0.05f;
 
         if (manoPropiaPreparada && cartasDeTuEscena != null)
         {

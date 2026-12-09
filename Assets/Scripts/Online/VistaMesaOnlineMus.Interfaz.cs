@@ -205,7 +205,8 @@ public partial class VistaMesaOnlineMus
             if (Time.time > b.Hasta)
                 b.Visible = false;
 
-            bool visible = mostrar && b.Visible;
+            // Mirando tus cartas no se ven (taparian las cartas); al levantar la vista vuelven las que sigan en pie.
+            bool visible = mostrar && b.Visible && !miraTusCartas;
             Vector2 pos;
             bool colaIzquierda = true;
 
