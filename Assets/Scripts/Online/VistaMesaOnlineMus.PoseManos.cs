@@ -175,7 +175,9 @@ for lado, signo in (('Derecha', 1), ('Izquierda', -1)):
     puntos = [o.matrix_world @ Vector(v) for o in nuevos if o.type == 'MESH' for v in o.bound_box]
     largo = max((max(p[i] for p in puntos) - min(p[i] for p in puntos)) for i in range(3))
     raiz.scale = raiz.scale * (LARGO_MANO / max(largo, 1e-6))
-    raiz.location = Vector((signo * anchura * 0.28, 0.12, -0.15))
+    # De pie detrás de las cartas: la muñeca por debajo y los dedos hacia arriba, algo inclinados hacia el centro.
+    raiz.rotation_euler = (math.radians(90), 0, math.radians(180 + signo * 10))
+    raiz.location = Vector((signo * anchura * 0.3, 0.12, -0.25))
     if signo < 0:
         raiz.scale.x = -raiz.scale.x
 

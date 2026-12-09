@@ -14,7 +14,7 @@ Cómo se hacen las manos que sujetan tus cartas en primera persona, como en los 
 ## Pasos
 
 ### 0. Instalar Blender (una vez)
-Descarga Blender 4.x de blender.org; es gratis. Ábrelo y cierra la ventana de bienvenida.
+Descarga Blender de blender.org (probado con la 5.3); es gratis. Ábrelo y cierra la ventana de bienvenida.
 
 ### 1. Sacar la referencia de Unity
 1. En Unity, dale a **Play** y empieza una partida contra bots.
@@ -47,6 +47,7 @@ Verás dos colecciones:
 **Doblar los dedos** (modo Pose):
 - Con la mano seleccionada, **Ctrl+Tab** → modo Pose.
 - Clic en un hueso de un dedo → **R** para girarlo. Pulsa **R R** para girarlo libre.
+- Los huesos se llaman `Bone`, `Bone.001`… (el asset no les pone nombre): cada dedo es una cadena de tres; haz clic directamente sobre el dedo que quieras doblar.
 - **Alt+R** deja el hueso como estaba.
 - **Ctrl+Tab** otra vez para volver al modo Objeto.
 
