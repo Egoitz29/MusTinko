@@ -97,6 +97,8 @@ Todos se construyen con las piezas que ya existen; no crear sprites ni estilos p
 - **Carné de socio** (Perfil): pergamino con cabecera de madera ("Peña Mus TINKO · CARNÉ DE SOCIO · Nº …"), la cara en un marco de madera y el rango como **sello** de goma (`CrearSello` y `PintarSello`): dos aros y el nombre en mayúsculas, girado -14° y con la tinta del color del rango algo oscurecida. Sobre el carné todo va en tinta y sin contorno.
 - **Insignia**: círculo rojo oscuro con número blanco, arriba a la derecha del botón.
 - **Campo de texto**: `Campo` (pergamino con tinta).
+- **Chapas de la mesa** (lo que dice cada jugador: "2 MÁS", "PASO", "QUIERO"…): ya no hay bocadillos flotando sobre las cabezas. Cada jugador tiene una **plaquita de `panel_madera_oscura` de pie en el borde de la mesa**, delante de él, vuelta hacia ti y echada unos 30° hacia atrás, con un punto del color del jugador y el texto en mayúsculas, Alfa Slab 44 y crema. Va un poco torcida (±1,2°), como un naipe. Al aparecer cae sobre la mesa con un pequeño rebote (con "Reducir movimiento", solo aparece). Está en `VistaMesaOnlineMus.Chapas.cs`. Si se desmarca `chapasEnLaMesa`, vuelven los bocadillos de antes.
+- **Tira de lo dicho**: mientras miras tus cartas no se ven ni chapas ni bocadillos (taparían las cartas). Lo que dicen los demás sale en una fila de pastillas de madera oscura, centrada debajo de "LEVANTA LA CABEZA": nombre en el color del jugador y lo dicho en crema, Alfa Slab 28 (40 en el móvil). Lo tuyo no sale: ya lo sabes.
 
 ## 6. Móvil e iOS (lo más importante)
 

@@ -192,6 +192,13 @@ public partial class VistaMesaOnlineMus
 
     private void ActualizarBocadillosUI(bool mostrar)
     {
+        // Lo normal: chapas de madera en la mesa y, mirando tus cartas, la tira de arriba (Chapas.cs).
+        if (chapasEnLaMesa)
+        {
+            ActualizarChapas(mostrar);
+            return;
+        }
+
         Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
         Vector2 mitad = raizUI.rect.size * 0.5f;
 
