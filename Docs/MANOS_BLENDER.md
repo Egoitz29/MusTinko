@@ -47,7 +47,18 @@ Verás dos colecciones:
 **Doblar los dedos** (modo Pose):
 - Con la mano seleccionada, **Ctrl+Tab** → modo Pose.
 - Clic en un hueso de un dedo → **R** para girarlo. Pulsa **R R** para girarlo libre.
-- Los huesos se llaman `Bone`, `Bone.001`… (el asset no les pone nombre): cada dedo es una cadena de tres; haz clic directamente sobre el dedo que quieras doblar.
+- Los huesos se llaman `Bone`, `Bone.001`… (el asset no les pone nombre). Qué es cada uno:
+
+| Huesos | Parte |
+|---|---|
+| `Bone` | Muñeca |
+| `Bone.001` | Palma |
+| `Bone.002`, `Bone.003` | Pulgar |
+| `Bone.004` a `Bone.006` | Índice |
+| `Bone.007` a `Bone.009` | Corazón |
+| `Bone.010` a `Bone.012` | Anular |
+| `Bone.013` a `Bone.015` | Meñique |
+
 - **Alt+R** deja el hueso como estaba.
 - **Ctrl+Tab** otra vez para volver al modo Objeto.
 
