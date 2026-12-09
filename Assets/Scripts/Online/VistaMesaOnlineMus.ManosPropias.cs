@@ -105,7 +105,7 @@ public partial class VistaMesaOnlineMus
         // Con la pose hecha en Blender (Docs/MANOS_BLENDER.md) se usa esa y no se doblan dedos por código.
         if (AsegurarPoseManos())
         {
-            poseManos.Colocar(abajo, derecha, arriba, haciaTi, alto);
+            poseManos.Colocar(abajo, derecha, arriba, haciaTi, alto, cam.transform);
             if (tuManoD != null) tuManoD.Esconder();
             if (tuManoI != null) tuManoI.Esconder();
             return;
