@@ -36,7 +36,7 @@ Deudas de la guía (apartado 10) que se arreglan por el camino: colores duplicad
 8. ✅ **Transiciones entre pantallas** — Sale fundiéndose, entra desplazándose 40 unidades (0,2 s). *Commit: "Transición suave entre pantallas del menú"*.
 9. ✅ **Estados vacío, cargando y error** — Cartas que se barajan en vez de "BUSCANDO...", ilustración pequeña y frase para listas vacías (salas, amigos, clasificación), campos con meneo y borde rojo. *Commit: "Estados de espera y vacío con estilo de taberna"*.
 10. ✅ **Clasificación con podio** — Los tres primeros en una tarima de madera con medalla de oro/plata/bronce (placa teñida) y su cara; el resto en lista. *Commit: "Podio en la clasificación"*.
-11. **Perfil como ficha de socio** — El perfil como carné de socio de la peña en pergamino: cara, rango con sello, estadísticas en cifras grandes. *Commit: "Perfil como carné de socio"*.
+11. ✅ **Perfil como ficha de socio** — El perfil como carné de socio de la peña en pergamino: cara, rango con sello, estadísticas en cifras grandes. *Commit: "Perfil como carné de socio"*.
 
 ## Fase 2 · Monedas y premios (lo más satisfactorio)
 

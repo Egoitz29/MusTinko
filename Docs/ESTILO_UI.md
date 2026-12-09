@@ -64,7 +64,7 @@ Escala de tamaños (en unidades del marco de 1880×1000), en `EscalaLetraMus` (`
 
 Nada por debajo de 22 salvo créditos legales (`EscalaLetraMus.Legal`, 18). Las cifras grandes (monedas, estadísticas, código de amigo, puesto) van a 44. Ver el apartado 6 sobre lo que estos tamaños significan en un iPhone.
 
-- Mayúsculas solo en botones y chips. Los títulos van en tipo frase ("Salas por Internet").
+- Mayúsculas solo en botones, chips y sellos. Los títulos van en tipo frase ("Salas por Internet").
 - **Siempre con tildes y eñes**: "Clasificación", "Código", "Añadir", "Últimas", "Mínimo", "mañana", "señas". Alfa Slab y Bitter las tienen.
 
 ## 4. Espaciado y rejilla
@@ -94,6 +94,7 @@ Todos se construyen con las piezas que ya existen; no crear sprites ni estilos p
 - **Placa**: sprite `placa` teñido para etiquetas (rango, "AMIGO", resultado).
 - **Icono**: `IconosMus.Sprite(IconoMus.X)`, de una sola tinta y dibujado por código (`Assets/Scripts/Online/IconosMus.cs`); se tiñe con el color del texto al que acompaña. Uno por pantalla: Inicio = naipe, Salas = puerta, Perfil = txapela, Amigos = dos vasos, Clasificación = copa, Misma WiFi = farol, Taquilla = percha. Un icono nuevo se añade ahí con el mismo grosor de trazo, no como sprite suelto.
 - **Podio** (Clasificación): escalones de `panel_madera` con una medalla redonda de oro, plata o bronce (`PaletaMus.Oro`, `Plata`, `Bronce`) y el número; la cara lleva un aro del mismo color y tu nombre va en oro. Al entrar suben del 3.º al 1.º y el ganador se lleva un pop y unos destellos.
+- **Carné de socio** (Perfil): pergamino con cabecera de madera ("Peña Mus TINKO · CARNÉ DE SOCIO · Nº …"), la cara en un marco de madera y el rango como **sello** de goma (`CrearSello` y `PintarSello`): dos aros y el nombre en mayúsculas, girado -14° y con la tinta del color del rango algo oscurecida. Sobre el carné todo va en tinta y sin contorno.
 - **Insignia**: círculo rojo oscuro con número blanco, arriba a la derecha del botón.
 - **Campo de texto**: `Campo` (pergamino con tinta).
 

@@ -1078,40 +1078,86 @@ public partial class VistaMesaOnlineMus
     private (Image Medalla, Image Fondo, TextMeshProUGUI Nombre, TextMeshProUGUI Detalle)[] filasRangos;
     private (GameObject Raiz, Image Chip, TextMeshProUGUI Resultado, TextMeshProUGUI Con, TextMeshProUGUI Contra, TextMeshProUGUI Marcador, TextMeshProUGUI Cuando)[] filasPartidas;
     private int versionPerfilPintada = -1;
+    private TextMeshProUGUI txtSocioPerfil;
+    private Sello selloPerfil;
     private int versionPerfil;
+
+    // Sello de goma con el rango: dos aros y el nombre, un poco torcido y con la tinta algo transparente.
+    private sealed class Sello
+    {
+        public RectTransform Raiz;
+        public Image Aro, AroFino;
+        public TextMeshProUGUI Arriba, Nombre;
+    }
+
+    private Sello CrearSello(Transform padre, float x, float y, float tam)
+    {
+        Sello s = new() { Raiz = Caja("Sello", padre, x, y, tam, tam) };
+        s.Raiz.pivot = new Vector2(0.5f, 0.5f);
+        s.Raiz.anchoredPosition = new Vector2(x + tam * 0.5f, -(y + tam * 0.5f));
+        s.Raiz.localRotation = Quaternion.Euler(0f, 0f, -14f);
+        s.Aro = Imagen("Aro", s.Raiz, "anillo", tam, Color.white);
+        s.AroFino = Imagen("AroFino", s.Raiz, "anillo", tam * 0.8f, Color.white);
+        s.Arriba = Letra(s.Raiz, 0, tam * 0.26f, tam, tam * 0.18f, "RANGO", TamDetalle, Color.white, false, TextAlignmentOptions.Center, false);
+        s.Nombre = Letra(s.Raiz, tam * 0.14f, tam * 0.42f, tam * 0.72f, tam * 0.3f, "", TamTexto, Color.white, true, TextAlignmentOptions.Center, false);
+        s.Nombre.enableAutoSizing = true;
+        s.Nombre.fontSizeMin = TamDetalle;
+        s.Nombre.fontSizeMax = TamTexto;
+        s.Nombre.enableWordWrapping = false;
+        return s;
+    }
+
+    private static void PintarSello(Sello s, PerfilMus.Rango rango)
+    {
+        // Tinta del color del rango, oscurecida para que se lea sobre el pergamino.
+        Color c = Color.Lerp(rango.Color, PaletaMus.Tinta, 0.3f);
+        c.a = 0.88f;
+        s.Aro.color = s.AroFino.color = s.Arriba.color = s.Nombre.color = c;
+        s.Nombre.text = rango.Nombre.ToUpperInvariant();
+    }
 
     private GameObject CrearPantallaPerfil()
     {
         PerfilMus.Cambio += () => versionPerfil++;
         RectTransform p = Caja("Perfil", contenidoMenu, 0, 0, 1560, 1000);
 
-        RectTransform card = Caja("Jugador", p, 0, 0, 430, 1000, "panel_madera");
-        caraPerfil = Circulo(card, 105, 28, 220);
-        txtNombrePerfil = Letra(card, 20, 262, 390, 70, "", TamTarjeta, Crema, true, TextAlignmentOptions.Center);
+        // Carné de socio de la peña: pergamino con cabecera de madera, foto enmarcada y el rango como un sello de tinta.
+        Color tintaSuave = PaletaMus.TintaSuave;
+        RectTransform card = Caja("Carne", p, 0, 0, 430, 1000, "panel_pergamino");
+        RectTransform cabecera = Caja("Cabecera", card, 16, 16, 398, 80, "panel_madera_oscura");
+        Letra(cabecera, 0, 6, 398, 38, "Peña Mus TINKO", TamBoton, Oro, true, TextAlignmentOptions.Center);
+        txtSocioPerfil = Letra(cabecera, 0, 42, 398, 32, "CARNÉ DE SOCIO", TamDetalle, CremaApagada, false, TextAlignmentOptions.Center);
+
+        Caja("Marco", card, 113, 112, 204, 204, "panel_madera_oscura");
+        caraPerfil = Circulo(card, 125, 124, 180);
+        selloPerfil = CrearSello(card, 262, 192, 140);
+
+        txtNombrePerfil = Letra(card, 20, 324, 390, 62, "", TamTarjeta, Tinta, true, TextAlignmentOptions.Center, false);
         txtNombrePerfil.enableAutoSizing = true;
         txtNombrePerfil.fontSizeMin = 30;
         txtNombrePerfil.fontSizeMax = TamTarjeta;
-        txtCodigoPerfil = Letra(card, 20, 334, 390, 34, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.Center);
-        BotonEn(card, 125, 372, 180, 48, "gris", "COPIAR", () =>
+        txtCodigoPerfil = Letra(card, 20, 386, 390, 34, "", TamDetalle, tintaSuave, false, TextAlignmentOptions.Center, false);
+        BotonEn(card, 125, 424, 180, 48, "gris", "COPIAR", () =>
         {
 #if !MUS_TINKO_SIN_INTERNET
             if (ServiciosUnityMus.CodigoAmigo.Length > 0)
                 GUIUtility.systemCopyBuffer = ServiciosUnityMus.CodigoAmigo;
 #endif
         });
-        RectTransform chip = Caja("Titulo", card, 55, 434, 320, 46, "placa", new Color(0.95f, 0.89f, 0.75f));
-        txtTituloPerfil = Letra(chip, 0, 0, 320, 46, "", TamDetalle, Tinta, false, TextAlignmentOptions.Center, false);
+        RectTransform chip = Caja("Titulo", card, 55, 484, 320, 44, "placa", Tinta);
+        txtTituloPerfil = Letra(chip, 0, 0, 320, 44, "", TamDetalle, Crema, false, TextAlignmentOptions.Center, false);
         txtTituloPerfil.fontStyle = FontStyles.Bold;
-        txtNivelPerfil = Letra(card, 28, 496, 200, 36, "", TamBoton, Crema, true, TextAlignmentOptions.MidlineLeft);
+        txtNivelPerfil = Letra(card, 28, 536, 200, 36, "", TamBoton, Tinta, true, TextAlignmentOptions.MidlineLeft, false);
         txtNivelPerfil.fontStyle = FontStyles.Bold;
-        txtXpPerfil = Letra(card, 200, 496, 202, 36, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.MidlineRight);
-        barraXpPerfil = Barra(card, 28, 538, 374, 22);
-        txtParejaPerfil = Letra(card, 28, 574, 374, 72, "", TamDetalle, CremaApagada);
-        BotonEn(card, 28, 652, 374, 70, "morado", "MI PERSONAJE", () => AbrirCreador(false));
-        Letra(card, 28, 738, 374, 32, "Tu nombre", TamDetalle, Crema).fontStyle = FontStyles.Bold;
-        campoNombreUI = Campo(card, new Vector2(0, -774), new Vector2(374, 66), "Escribe tu apodo", NombreLocal);
+        txtXpPerfil = Letra(card, 200, 536, 202, 36, "", TamDetalle, tintaSuave, false, TextAlignmentOptions.MidlineRight, false);
+        barraXpPerfil = Barra(card, 28, 576, 374, 22);
+        txtParejaPerfil = Letra(card, 28, 606, 374, 64, "", TamDetalle, tintaSuave, false, TextAlignmentOptions.TopLeft, false);
+        BotonEn(card, 28, 674, 374, 64, "morado", "MI PERSONAJE", () => AbrirCreador(false));
+        Letra(card, 28, 748, 374, 32, "Tu nombre", TamDetalle, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
+        campoNombreUI = Campo(card, new Vector2(0, -784), new Vector2(374, 64), "Escribe tu apodo", NombreLocal);
         campoNombreUI.characterLimit = PartidaOnlineMus.LargoMaximoNombre;
-        Button cambiar = BotonEn(card, 28, 856, 374, 66, "verde", "CAMBIAR NOMBRE", () =>
+        campoNombreUI.GetComponent<Image>().color = new Color(0.9f, 0.84f, 0.72f);   // algo más oscuro que el carné, para que se vea el campo
+        Button cambiar = BotonEn(card, 28, 864, 374, 64, "verde", "CAMBIAR NOMBRE", () =>
         {
             string antes = NombreLocal;
             int precio = PrecioSiguienteNombre;
@@ -1197,8 +1243,10 @@ public partial class VistaMesaOnlineMus
         txtBotonNombre.text = precioNombre == 0 ? "CAMBIAR NOMBRE (GRATIS)" : "CAMBIAR NOMBRE · " + MonederoMus.Formato(precioNombre);
 #if !MUS_TINKO_SIN_INTERNET
         string codigo = ServiciosUnityMus.CodigoAmigo;
-        txtCodigoPerfil.text = codigo.Length > 0 ? "Código de amigo: <b><color=" + PaletaMus.HexCrema + ">" + codigo + "</color></b>" : "Código de amigo: (conectando...)";
+        txtCodigoPerfil.text = codigo.Length > 0 ? "Código de amigo: <b>" + codigo + "</b>" : "Código de amigo: (conectando...)";
         if (codigo.Length == 0) _ = ServiciosUnityMus.Preparar();
+        int almohadilla = codigo.IndexOf('#');
+        txtSocioPerfil.text = almohadilla >= 0 ? "CARNÉ DE SOCIO · Nº " + codigo.Substring(almohadilla + 1) : "CARNÉ DE SOCIO";
 #else
         txtCodigoPerfil.text = "";
 #endif
@@ -1210,12 +1258,12 @@ public partial class VistaMesaOnlineMus
         txtTituloPerfil.text = PerfilMus.Titulo;
         PerfilMus.Rango rango = PerfilMus.RangoActual;
         txtNivelPerfil.text = rango.Nombre;
-        txtNivelPerfil.color = rango.Color;
+        PintarSello(selloPerfil, rango);
         txtXpPerfil.text = MonederoMus.Formato(PerfilMus.Copas) + " copas";
         Llenar(barraXpPerfil, PerfilMus.ProgresoRango);
         PerfilMus.Pareja pareja = PerfilMus.ParejaFavorita;
         txtParejaPerfil.text = pareja == null ? "Pareja favorita: aún ninguna" :
-            "Pareja favorita: <b><color=" + PaletaMus.HexCrema + ">" + pareja.Nombre + "</color></b> · " + pareja.Partidas + " partidas juntos, " + pareja.Ganadas + " ganadas";
+            "Pareja favorita: <b>" + pareja.Nombre + "</b> · " + pareja.Partidas + " partidas juntos, " + pareja.Ganadas + " ganadas";
 
         string[] valores =
         {
