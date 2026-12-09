@@ -39,6 +39,8 @@ Verás dos colecciones:
 - Para trabajar cómodo, abre una segunda vista 3D (o sal de la cámara con el ratón central) y vuelve a la cámara para comprobar.
 
 ### 4. Posar las manos
+**Atajo: pose de partida.** Scripting → **Abrir** → `C:MusTinkoHerramientasBlenderpose_inicial.py` → **▶ Ejecutar**. Deja las manos sujetando las cartas (dedos detrás, pulgar delante, mangas en la muñeca). Desde ahí solo retocas; si te lías, vuelve a ejecutarlo.
+
 **Colocar la mano entera** (modo Objeto):
 - Clic en `ManoDerecha` → **G** mover, **R** girar, **S** escalar.
 - Tras G o R puedes pulsar **X**, **Y** o **Z** para hacerlo solo en ese eje.
