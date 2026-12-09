@@ -175,7 +175,7 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Un solo componente para todos los botones (por ejemplo `BotonVivoMus`, con `IPointerDownHandler`/`IPointerUpHandler`) que se añada dentro de `Boton()`. Así cualquier botón nuevo ya responde sin hacer nada más.
 - Un servicio de sonidos de interfaz (`SonidosUIMus`) con pocos sonidos: madera, carta, moneda, amarracos, sordo y éxito. Volúmenes y variaciones de tono pequeñas (±5 %) para que no canse.
 - Vibración en iOS con un plugin nativo pequeño (`UIImpactFeedbackGenerator` / `UINotificationFeedbackGenerator`). `Handheld.Vibrate` es demasiado brusco y no se usa.
-- Animaciones con corrutinas propias y curvas suaves: no hace falta ninguna librería.
+- Animaciones siempre con `AnimUIMus` (`Assets/Scripts/Online/AnimUIMus.cs`), sin librerías ni corrutinas sueltas: `Escalar`, `Rebotar`, `Pop` (insignias y sellos), `Latido` (pulso guía), `Desplazar`, `Entrar` y `Salir` (cambio de pantalla), `Sacudir` (desactivado o error), `Girar` (enderezar naipes) y `Fundir`. Crecen desde el centro aunque el pivote esté en una esquina, usan `unscaledDeltaTime`, una nueva sustituye a la anterior en el mismo elemento y, con "Reducir movimiento", solo se ven los fundidos. Duraciones de la guía en `AnimUIMus.Toque`, `.Pantalla` y `.Premio`.
 - Ya hechos: `BotonVivoMus`, `SonidosUIMus`, `VibracionMus` y `Assets/Plugins/iOS/VibracionMus.mm`.
 - Faltan los **audios**: van en `Assets/Resources/UI_Tinko/Sonidos/` con los nombres `madera`, `carta`, `moneda`, `amarracos`, `sordo` y `exito`. Mientras no estén, no suena nada y no da error. Tienen que tener licencia libre (CC0) y su crédito, igual que la baraja.
 
