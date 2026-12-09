@@ -176,13 +176,13 @@ for lado, signo in (('Derecha', 1), ('Izquierda', -1)):
     largo = max((max(p[i] for p in puntos) - min(p[i] for p in puntos)) for i in range(3))
     raiz.scale = raiz.scale * (LARGO_MANO / max(largo, 1e-6))
     # De pie detrás de las cartas: la muñeca por debajo y los dedos hacia arriba, algo inclinados hacia el centro.
-    raiz.rotation_euler = (math.radians(90), 0, math.radians(180 + signo * 10))
-    raiz.location = Vector((signo * anchura * 0.3, 0.12, -0.25))
+    raiz.rotation_euler = (0, math.radians(-signo * 12), math.radians(180))
+    raiz.location = Vector((signo * anchura * 0.22, 0.1, -0.45))
     if signo < 0:
         raiz.scale.x = -raiz.scale.x
 
     # Manga: un cilindro para que lo coloques saliendo de la muñeca hacia ti.
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.16, depth=0.9, location=(signo * anchura * 0.45, -0.35, -0.75))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.17, depth=0.9, location=(signo * anchura * 0.22, 0.08, -0.95))
     manga = bpy.context.active_object
     manga.name = 'Manga' + lado
     manga.data.materials.append(mat_manga)
