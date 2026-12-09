@@ -156,7 +156,10 @@ public partial class VistaMesaOnlineMus
         SonidosUIMus.Tocar(SonidosUIMus.Sonido.Carta);
 
         if (ganaAlguien && local >= 0 && e.Jugador == local % 2)
+        {
+            SonidosUIMus.Tocar(SonidosUIMus.Sonido.Amarracos);
             VibracionMus.Aviso(VibracionMus.TipoAviso.Exito);
+        }
     }
 
     // Entra bajando un poco y apareciendo; al final se desvanece.

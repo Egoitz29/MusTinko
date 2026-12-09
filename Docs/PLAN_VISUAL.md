@@ -57,7 +57,7 @@ Todo en el mundo 3D, con el mismo estilo cálido (oro, papel, humo), nada de ne�
 
 ## Fase 4 · Pulido
 
-21. **Audios de UI** — Conseguir los seis sonidos CC0 (`madera`, `carta`, `moneda`, `amarracos`, `sordo`, `exito`) con su crédito. *Commit: "Sonidos de interfaz con licencia libre"*.
+21. ✅ **Audios de UI** — Conseguir los seis sonidos CC0 (`madera`, `carta`, `moneda`, `amarracos`, `sordo`, `exito`) con su crédito. *Commit: "Sonidos de interfaz con licencia libre"*.
 22. **Ajustes de sonido, vibración y movimiento** — Interruptores en el perfil y modo "Reducir movimiento" que apaga rebotes, vuelos y partículas grandes. *Commit: "Ajustes de sonido, vibración y movimiento"*.
 23. **Pantalla de carga renovada** — Logo con naipes que se abren en abanico, barra como fila de amarracos y consejos en pergamino. *Commit: "Pantalla de carga con naipes en abanico"*.
 24. **Repaso de rendimiento en iPhone** — Contar partículas y draw calls, bajar calidad automática en móviles viejos. *Commit: "Partículas ajustadas para móvil"*.

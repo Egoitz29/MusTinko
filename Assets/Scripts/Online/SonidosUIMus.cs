@@ -2,9 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // SONIDOS DEL INTERFAZ (Docs/ESTILO_UI.md, apartado 7): pocos sonidos y todos de taberna.
-// Se cargan de Resources/UI_Tinko/Sonidos/<nombre>. Si un sonido aun no esta, simplemente no suena:
-// asi el codigo puede usarlos ya y los audios se anaden despues (con licencia libre y su credito).
-// Cada vez cambia un poco el tono (+-5 %) para que repetir el mismo boton no canse.
+// Cada sonido es una carpeta Resources/UI_Tinko/Sonidos/<nombre>/ con varias tomas (packs CC0 de Kenney,
+// credito en CREDITOS_SONIDOS.txt). Cada vez suena una toma al azar, nunca la misma dos veces seguidas,
+// y con el tono un poco cambiado (+-5 %) para que repetir el mismo boton no canse.
+// Si falta una carpeta, ese sonido simplemente no suena.
 public static class SonidosUIMus
 {
     public enum Sonido { Madera, Carta, Moneda, Amarracos, Sordo, Exito }
@@ -22,7 +23,8 @@ public static class SonidosUIMus
         { Sonido.Exito, 0.75f }
     };
 
-    private static readonly Dictionary<Sonido, AudioClip> clips = new();
+    private static readonly Dictionary<Sonido, AudioClip[]> clips = new();
+    private static readonly Dictionary<Sonido, int> ultima = new();
     private static AudioSource fuente;
 
     public static bool Activo
@@ -40,7 +42,7 @@ public static class SonidosUIMus
         if (!Activo)
             return;
 
-        AudioClip clip = Clip(s);
+        AudioClip clip = Toma(s);
 
         if (clip == null)
             return;
@@ -50,14 +52,25 @@ public static class SonidosUIMus
         f.PlayOneShot(clip, Volumenes[s]);
     }
 
-    private static AudioClip Clip(Sonido s)
+    private static AudioClip Toma(Sonido s)
     {
-        if (clips.TryGetValue(s, out AudioClip c))
-            return c;
+        if (!clips.TryGetValue(s, out AudioClip[] tomas))
+        {
+            tomas = Resources.LoadAll<AudioClip>("UI_Tinko/Sonidos/" + s.ToString().ToLowerInvariant());
+            clips[s] = tomas;   // tambien se guarda si falta, para no buscarlo en cada toque
+        }
 
-        c = Resources.Load<AudioClip>("UI_Tinko/Sonidos/" + s.ToString().ToLowerInvariant());
-        clips[s] = c;   // tambien se guarda si falta, para no buscarlo en cada toque
-        return c;
+        if (tomas.Length == 0)
+            return null;
+
+        int anterior = ultima.TryGetValue(s, out int u) ? u : -1;
+        int i = Random.Range(0, tomas.Length);
+
+        if (tomas.Length > 1 && i == anterior)
+            i = (i + 1 + Random.Range(0, tomas.Length - 1)) % tomas.Length;
+
+        ultima[s] = i;
+        return tomas[i];
     }
 
     private static AudioSource Fuente()

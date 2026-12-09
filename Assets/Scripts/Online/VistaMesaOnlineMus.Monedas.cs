@@ -281,7 +281,10 @@ public partial class VistaMesaOnlineMus
             VibracionMus.Seleccion();
 
             if (i == cuantas - 1)
+            {
                 ParticulasUIMus.Destellos(iconoMonedaMenu, 2);
+                SonidosUIMus.Tocar(SonidosUIMus.Sonido.Exito);
+            }
         });
     }
 

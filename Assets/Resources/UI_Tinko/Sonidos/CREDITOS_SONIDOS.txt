@@ -1,0 +1,13 @@
+SONIDOS DE MUS TINKO
+
+Todos los sonidos de esta carpeta son de Kenney (www.kenney.nl), con licencia
+Creative Commons Zero (CC0): http://creativecommons.org/publicdomain/zero/1.0/
+Se pueden usar en proyectos personales y comerciales. El credito no es obligatorio,
+pero se lo damos con gusto: gracias, Kenney.
+
+  madera     Impact Sounds    footstep_wood_000-004
+  carta      Casino Audio     card-slide-1-8
+  moneda     Impact Sounds    impactMetal_light_001, 002, 004
+  amarracos  Casino Audio     chips-collide-1-4
+  sordo      Impact Sounds    impactSoft_medium_000-004
+  exito      Casino Audio     chips-handle-1, 2

@@ -207,7 +207,16 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Animaciones siempre con `AnimUIMus` (`Assets/Scripts/Online/AnimUIMus.cs`), sin librerías ni corrutinas sueltas: `Escalar`, `Rebotar`, `Pop` (insignias y sellos), `Latido` (pulso guía), `Desplazar`, `Entrar` y `Salir` (cambio de pantalla), `Sacudir` (desactivado o error), `Girar` (enderezar naipes) y `Fundir`. Crecen desde el centro aunque el pivote esté en una esquina, usan `unscaledDeltaTime`, una nueva sustituye a la anterior en el mismo elemento y, con "Reducir movimiento", solo se ven los fundidos. Duraciones de la guía en `AnimUIMus.Toque`, `.Pantalla` y `.Premio`.
 - Medidor de FPS (`MedidorFpsMus`): pastilla de madera oscura arriba a la derecha, debajo del ojo, sin recoger toques. Número en crema si va fluido, oro si va justo y aviso si va mal. Se enciende y apaga con F3; de serie solo en el editor y en versiones de desarrollo.
 - Ya hechos: `BotonVivoMus`, `SonidosUIMus`, `VibracionMus` y `Assets/Plugins/iOS/VibracionMus.mm`.
-- Faltan los **audios**: van en `Assets/Resources/UI_Tinko/Sonidos/` con los nombres `madera`, `carta`, `moneda`, `amarracos`, `sordo` y `exito`. Mientras no estén, no suena nada y no da error. Tienen que tener licencia libre (CC0) y su crédito, igual que la baraja.
+- **Audios**: cada sonido es una carpeta en `Assets/Resources/UI_Tinko/Sonidos/` (`madera`, `carta`, `moneda`, `amarracos`, `sordo` y `exito`) con varias tomas. Suena una al azar y nunca la misma dos veces seguidas. Son de los packs CC0 de Kenney, con su crédito en `CREDITOS_SONIDOS.txt`. Para añadir una toma, se copia a su carpeta y se apunta en los créditos; si falta una carpeta, ese sonido no suena y no da error.
+
+| Sonido | Qué es | Cuándo |
+|---|---|---|
+| `madera` | Toc de madera | Botón normal; golpe de la mano en la mesa |
+| `carta` | Carta que se desliza | Repartir, tirar una carta, naipes del menú, rótulo de lance |
+| `moneda` | Tintineo de metal | Cada moneda que llega al contador |
+| `amarracos` | Clac de fichas | Botón dorado; tu pareja gana un lance |
+| `sordo` | Golpe sordo | Botón desactivado o campo con error |
+| `exito` | Puñado de fichas | Llega la última moneda de un cobro (premios) |
 
 ## 8. Textos
 
