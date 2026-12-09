@@ -138,13 +138,7 @@ public partial class VistaMesaOnlineMus
 
         if (!conectado)
         {
-            int saldo = MonederoMus.Saldo;
-
-            if (saldo != saldoMostrado)
-            {
-                saldoMostrado = saldo;
-                txtSaldoMenu.text = MonederoMus.Formato(saldo);
-            }
+            RodarSaldo();
 
             int jugadas = MonederoMus.PartidasJugadas;
             txtEstadisticasMenu.text = jugadas == 0 ? "Aun no has jugado partidas"
@@ -254,6 +248,81 @@ public partial class VistaMesaOnlineMus
         if (humanos >= 2)
             SocialMus.Instancia.SubirPuntos();
 #endif
+    }
+
+    // ---------- Monedas que vuelan al contador (Docs/ESTILO_UI.md, apartado 7) ----------
+    //  - Las monedas cobradas salen del botón y vuelan en arco al contador, en grupos de 5 a 10.
+    //  - El contador no cuenta lo que aún está en el aire: sube rodando según van llegando.
+    //  - Cada moneda que llega suena "tlin", un poco más agudo que la anterior, y vibra muy suave.
+    //  - Al terminar de subir, el contador hace un pop (1,15 → 1).
+
+    private RectTransform iconoMonedaMenu;
+    private int monedasEnElAire;          // cobradas pero aún volando: el contador no las enseña todavía
+    private float enElAireDesde;
+    private float saldoEnPantalla = -1f;
+    private bool saldoSubiendo;
+
+    private void CobrarConMonedas(RectTransform desde, int cantidad)
+    {
+        if (cantidad <= 0 || iconoMonedaMenu == null)
+            return;
+
+        int cuantas = Mathf.Clamp(cantidad / 10, 5, 10);
+        int porMoneda = cantidad / cuantas;
+        monedasEnElAire += cantidad;
+        enElAireDesde = Time.unscaledTime;
+
+        ParticulasUIMus.Monedas(desde, iconoMonedaMenu, SpriteUI("moneda", 0), cuantas, i =>
+        {
+            // La última se lleva lo que sobre del reparto, para que el total cuadre.
+            int llega = i == cuantas - 1 ? cantidad - porMoneda * (cuantas - 1) : porMoneda;
+            monedasEnElAire = Mathf.Max(0, monedasEnElAire - llega);
+            SonidosUIMus.Tocar(SonidosUIMus.Sonido.Moneda, 1f + i * 0.06f);
+            VibracionMus.Seleccion();
+
+            if (i == cuantas - 1)
+                ParticulasUIMus.Destellos(iconoMonedaMenu, 2);
+        });
+    }
+
+    private void RodarSaldo()
+    {
+        // Por si una moneda no llegara nunca (el menú se cerró a mitad), a los 3 s se da por llegada.
+        if (monedasEnElAire > 0 && Time.unscaledTime - enElAireDesde > 3f)
+            monedasEnElAire = 0;
+
+        int objetivo = MonederoMus.Saldo - monedasEnElAire;
+
+        if (saldoEnPantalla < 0f)
+            saldoEnPantalla = objetivo;
+
+        float falta = objetivo - saldoEnPantalla;
+
+        if (Mathf.Abs(falta) > 0.5f)
+        {
+            // Rueda deprisa si falta mucho y despacio al final, como un cuentakilómetros.
+            float paso = Mathf.Max(Mathf.Abs(falta) * 10f, 40f) * Time.unscaledDeltaTime;
+            saldoEnPantalla = Mathf.MoveTowards(saldoEnPantalla, objetivo, paso);
+            saldoSubiendo |= falta > 0f;
+        }
+        else
+        {
+            saldoEnPantalla = objetivo;
+
+            if (saldoSubiendo && monedasEnElAire == 0)
+            {
+                saldoSubiendo = false;
+                AnimUIMus.Pop(txtSaldoMenu.rectTransform, 1.15f);
+            }
+        }
+
+        int mostrar = Mathf.RoundToInt(saldoEnPantalla);
+
+        if (mostrar != saldoMostrado)
+        {
+            saldoMostrado = mostrar;
+            txtSaldoMenu.text = MonederoMus.Formato(mostrar);
+        }
     }
 
     // ---------- Aviso con la moneda ----------

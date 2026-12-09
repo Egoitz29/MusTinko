@@ -275,6 +275,7 @@ public partial class VistaMesaOnlineMus
         RectTransform caja = Caja("Monedas", nav, 18, 742, 264, 236, "panel_madera");
         Image moneda = Imagen("Moneda", caja, "moneda", 70, Color.white);
         Rect(moneda.gameObject, caja, new Vector2(0f, 1f), new Vector2(18, -18), new Vector2(70, 70));
+        iconoMonedaMenu = moneda.rectTransform;
         txtSaldoMenu = Letra(caja, 98, 18, 154, 70, "", TamTarjeta, Oro, true, TextAlignmentOptions.MidlineLeft);
         txtEstadisticasMenu = Letra(caja, 12, 96, 240, 36, "", TamDetalle, Crema, false, TextAlignmentOptions.Center);
         txtEstadisticasMenu.enableWordWrapping = false;
@@ -284,7 +285,7 @@ public partial class VistaMesaOnlineMus
             {
                 MostrarAvisoMonedas("+" + MonederoMus.RegaloDiario + " monedas de regalo. ¡Vuelve mañana!");
                 ParticulasUIMus.Chispas((RectTransform)botonRegaloMenu.transform);
-                ParticulasUIMus.Destellos(moneda.rectTransform, 2);
+                CobrarConMonedas((RectTransform)botonRegaloMenu.transform, MonederoMus.RegaloDiario);
             }
         });
     }
@@ -473,6 +474,7 @@ public partial class VistaMesaOnlineMus
                 MostrarAvisoMonedas("¡Reto cumplido! +" + PerfilMus.PremioReto + " monedas");
                 ParticulasUIMus.Confeti(reto);
                 ParticulasUIMus.Chispas((RectTransform)botonReto.transform);
+                CobrarConMonedas((RectTransform)botonReto.transform, PerfilMus.PremioReto);
             }
         });
 

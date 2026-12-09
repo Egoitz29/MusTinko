@@ -65,6 +65,83 @@ public class ParticulasUIMus : MonoBehaviour
         }
     }
 
+    // Monedas que salen de "origen" y vuelan en arco hasta "destino" (el contador), una tras otra.
+    // alLlegar(i) se llama al llegar cada una (i = 0..cuantas-1), aunque no haya sitio para pintarla o
+    // con "Reducir movimiento" (entonces no vuela nada y llegan todas seguidas): el contador siempre cuadra.
+    public static void Monedas(RectTransform origen, RectTransform destino, Sprite moneda, int cuantas,
+        System.Action<int> alLlegar, float tamano = 56f)
+    {
+        ParticulasUIMus c = Capa(origen, out Vector2 desde, out Vector2 medio, out float k);
+
+        if (c == null || destino == null || !c.isActiveAndEnabled)
+        {
+            for (int i = 0; i < cuantas; i++) alLlegar?.Invoke(i);
+            return;
+        }
+
+        Vector3[] esquinas = new Vector3[4];
+        destino.GetWorldCorners(esquinas);
+        Vector2 hasta = ((Vector2)c.rt.InverseTransformPoint(esquinas[0]) + (Vector2)c.rt.InverseTransformPoint(esquinas[2])) * 0.5f;
+
+        for (int i = 0; i < cuantas; i++)
+            c.StartCoroutine(c.Volar(moneda, desde, medio, hasta, k, tamano, i, alLlegar));
+    }
+
+    private System.Collections.IEnumerator Volar(Sprite moneda, Vector2 desde, Vector2 medio, Vector2 hasta, float k, float tamano,
+        int i, System.Action<int> alLlegar)
+    {
+        const float Hueco = 0.06f, Vuelo = 0.55f;
+
+        if (SinMovimiento)
+        {
+            yield return new WaitForSecondsRealtime(i * Hueco * 0.5f);
+            alLlegar?.Invoke(i);
+            yield break;
+        }
+
+        for (float espera = i * Hueco; espera > 0f; espera -= Time.unscaledDeltaTime)
+            yield return null;
+
+        Image img = Sacar();
+        Vector2 sale = desde + new Vector2(Random.Range(-medio.x, medio.x) * 0.6f, Random.Range(-medio.y, medio.y) * 0.4f);
+        // Arco: el punto de control va por encima del camino y un poco hacia un lado, distinto en cada moneda.
+        Vector2 control = (sale + hasta) * 0.5f + new Vector2(Random.Range(-160f, 160f), Random.Range(220f, 380f)) * k;
+        float tam = tamano * k * Random.Range(0.85f, 1.1f);
+
+        if (img != null)
+        {
+            img.sprite = moneda;
+            img.color = Color.white;
+        }
+
+        for (float t = 0f; t < Vuelo; t += Mathf.Min(Time.unscaledDeltaTime, 0.05f))
+        {
+            if (img != null)
+            {
+                float u = t / Vuelo;
+                float e = u * u * (3f - 2f * u);   // sale despacio, acelera y frena al llegar
+                Vector2 p = Vector2.Lerp(Vector2.Lerp(sale, control, e), Vector2.Lerp(control, hasta, e), e);
+                RectTransform r = img.rectTransform;
+                r.anchoredPosition = p;
+                r.sizeDelta = Vector2.one * Mathf.Lerp(tam, tam * 0.7f, e);
+                // Gira sobre sí misma como una moneda lanzada al aire.
+                r.localScale = new Vector3(Mathf.Max(0.2f, Mathf.Abs(Mathf.Cos(u * Mathf.PI * 3f))), 1f, 1f);
+                r.localEulerAngles = Vector3.zero;
+            }
+
+            yield return null;
+        }
+
+        if (img != null)
+        {
+            img.gameObject.SetActive(false);
+            img.rectTransform.localScale = Vector3.one;
+            libres.Push(img);
+        }
+
+        alLlegar?.Invoke(i);
+    }
+
     // Destellos de estrella que aparecen sobre el elemento, giran un poco y se apagan (algo nuevo, algo valioso).
     public static void Destellos(RectTransform origen, int cantidad = 3, float tamano = 46f)
     {

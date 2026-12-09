@@ -159,7 +159,7 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Cambio de pantalla: la que sale se funde y la que entra llega desplazándose unas 40 unidades. Llega desde la derecha si se baja en la barra lateral (o se va a Misma WiFi) y desde la izquierda si se sube. Lo hace `IrA` con `AnimUIMus.Entrar` y `AnimUIMus.Salir`; la que sale ya no recibe toques mientras se funde.
 
 ### Monedas y premios (el momento más satisfactorio)
-- Al reclamar el regalo o el reto, las **monedas vuelan** del botón al contador en arco, en grupos de 5 a 10.
+- Al reclamar el regalo o el reto, las **monedas vuelan** del botón al contador en arco, en grupos de 5 a 10. Se hace con `CobrarConMonedas(botón, cantidad)` (que usa `ParticulasUIMus.Monedas`) justo después de sumar las monedas: el contador no enseña las que siguen en el aire.
 - Cada moneda que llega suena "tlin" y **cada una un poco más aguda**. Cada moneda da una vibración muy suave.
 - El contador **sube rodando**, no salta al número final, y hace un "pop" (escala 1,15 → 1) al terminar.
 - Reto cumplido: la barra se llena con un brillo que la recorre y cae un **sello** "¡CONSEGUIDO!" con un golpe seco.

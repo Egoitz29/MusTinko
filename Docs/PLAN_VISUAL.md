@@ -40,7 +40,7 @@ Deudas de la guía (apartado 10) que se arreglan por el camino: colores duplicad
 
 ## Fase 2 · Monedas y premios (lo más satisfactorio)
 
-12. **Monedas que vuelan** — Al reclamar regalo o reto: monedas en arco hacia el contador, "tlin" cada vez más agudo, contador rodando y pop final, chispas de oro al llegar. *Commit: "Monedas que vuelan al contador"*.
+12. ✅ **Monedas que vuelan** — Al reclamar regalo o reto: monedas en arco hacia el contador, "tlin" cada vez más agudo, contador rodando y pop final, chispas de oro al llegar. *Commit: "Monedas que vuelan al contador"*.
 13. **Sello de reto cumplido** — Barra que se llena con brillo y cae un sello "¡CONSEGUIDO!" con polvo al golpear. *Commit: "Sello de reto conseguido"*.
 14. **Subida de rango** — Medalla que gira y brilla con rayos detrás y confeti de papel en los colores de las pintas. *Commit: "Celebración al subir de rango"*.
 
