@@ -430,6 +430,17 @@ public class ManoHumanaMus : MonoBehaviour
         float rFin = 0.14f * largo;
         Vector3 codo = (inicio + fin) * 0.5f + Vector3.down * distancia * 0.18f;
 
+        // En los personajes el codo sale hacia fuera, por el lado de su hombro, y algo mas abajo: asi, al llevarse la
+        // mano a la boca (el puro) o al otro lado, el brazo rodea el cuerpo y no le cruza la cara ni el pecho.
+        if (!suelta)
+        {
+            Vector3 fuera = inicio - transform.root.position;
+            fuera.y = 0f;
+
+            if (fuera.sqrMagnitude > 1e-6f)
+                codo += fuera.normalized * (distancia * 0.32f) + Vector3.down * (distancia * 0.1f);
+        }
+
         Vector3 normalAntes = Vector3.zero;
 
         for (int i = 0; i <= TramosBrazo; i++)

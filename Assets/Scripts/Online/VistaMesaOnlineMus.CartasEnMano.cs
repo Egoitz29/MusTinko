@@ -51,6 +51,7 @@ public partial class VistaMesaOnlineMus
         public bool GolpeDado;
         public int Descartadas, CartaRecolocar = -1;
         public Vector3 LibreD, LibreI;
+        public Vector3 Frente;          // hacia donde mira su cuerpo (suavizado); cero = aun sin medir
         public Transform PulgarD, PulgarI, MangaD, MangaI;
         public ManoHumanaMus HumanaD, HumanaI;
     }
@@ -265,6 +266,28 @@ public partial class VistaMesaOnlineMus
                 {
                     a.LibreD = libreD;
                     a.LibreI = libreI;
+                }
+
+                // Las cartas van delante de SU cuerpo, no hacia el centro de la mesa: si el Tinko se gira (a mirar
+                // a alguien), las cartas y las manos se giran con el. Si no, se quedaban a un lado de la cara y con
+                // un brazo estiradisimo. El frente sale de sus manos libres (de la izquierda a la derecha).
+                Vector3 derechaCuerpo = a.LibreD - a.LibreI;
+                derechaCuerpo.y = 0f;
+
+                if (derechaCuerpo.sqrMagnitude > 1e-6f)
+                {
+                    Vector3 frente = Vector3.Cross(derechaCuerpo.normalized, Vector3.up);
+
+                    if (Vector3.Dot(frente, haciaCentro) < 0f)   // por si las manos vinieran cambiadas
+                        frente = -frente;
+
+                    // Nunca mas de 60 grados lejos de la mesa (las cartas siguen siendo para jugar).
+                    float angulo = Vector3.SignedAngle(haciaCentro, frente, Vector3.up);
+                    frente = Quaternion.AngleAxis(Mathf.Clamp(angulo, -60f, 60f), Vector3.up) * haciaCentro;
+
+                    a.Frente = a.Frente.sqrMagnitude < 0.5f ? frente
+                        : Vector3.Slerp(a.Frente, frente, 1f - Mathf.Exp(-Time.deltaTime * 6f)).normalized;
+                    haciaCentro = a.Frente;
                 }
 
                 float entreManos = Mathf.Max(0.05f, Vector3.Distance(a.LibreD, a.LibreI));
