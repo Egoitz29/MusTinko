@@ -249,19 +249,19 @@ public partial class VistaMesaOnlineMus
         };
 
         // La marca de la pestaña elegida va por debajo de las pestañas y se desliza de una a otra.
-        marcaNav = Caja("MarcaPestana", nav, 22, 140, 256, 74, "boton_naranja");
+        marcaNav = Caja("MarcaPestana", nav, 16, 140, 268, 74, "boton_naranja");
         marcaNav.GetComponent<Image>().sprite = SpriteUI("boton_naranja", 22);
 
         for (int i = 0; i < items.Length; i++)
         {
             PantallaMenu destino = items[i].Item1;
-            Button b = BotonEn(nav, 22, 140 + i * 88, 256, 74, "gris", items[i].Item2, () => IrA(destino));
+            Button b = BotonEn(nav, 16, 140 + i * 88, 268, 74, "gris", items[i].Item2, () => IrA(destino));
             b.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f); // sin papel: texto sobre la madera
             iconosNav[destino] = PonerIcono(b, items[i].Item3);
             botonesNav[destino] = b;
         }
 
-        PonerIcono(BotonEn(nav, 22, 140 + items.Length * 88, 256, 74, "morado", "TAQUILLA", AbrirTaquilla), IconoMus.Percha);
+        PonerIcono(BotonEn(nav, 16, 140 + items.Length * 88, 268, 74, "morado", "TAQUILLA", AbrirTaquilla), IconoMus.Percha);
 
         // Aviso de solicitudes de amistad sobre el boton AMIGOS.
         RectTransform insignia = Caja("Insignia", botonesNav[PantallaMenu.Amigos].transform, 214, -8, 46, 46);
@@ -298,14 +298,16 @@ public partial class VistaMesaOnlineMus
         rt.SetParent(b.transform, false);
         rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
         rt.pivot = new Vector2(0f, 0.5f);
-        rt.anchoredPosition = new Vector2(16f, 0f);
-        rt.sizeDelta = new Vector2(48f, 48f);
+        rt.anchoredPosition = new Vector2(12f, 0f);
+        rt.sizeDelta = new Vector2(40f, 40f);
         Image img = go.GetComponent<Image>();
         img.sprite = IconosMus.Sprite(icono);
         img.raycastTarget = false;
 
         TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
-        t.rectTransform.offsetMin = new Vector2(76f, t.rectTransform.offsetMin.y);
+        t.rectTransform.offsetMin = new Vector2(60f, t.rectTransform.offsetMin.y);
+        t.rectTransform.offsetMax = new Vector2(-6f, t.rectTransform.offsetMax.y);
+        t.enableWordWrapping = false;
         t.alignment = TextAlignmentOptions.MidlineLeft;
         t.fontSizeMin = TamDetalle;
         img.color = t.color;
@@ -509,6 +511,7 @@ public partial class VistaMesaOnlineMus
         public GameObject Dorso;
         public Button Boton;
         public Vector2 Sitio;
+        public float BocaAbajoHasta;   // tras voltearse, cuándo vuelve a enseñar la cara
         public float Giro;
     }
 
@@ -630,24 +633,19 @@ public partial class VistaMesaOnlineMus
     private void VoltearNaipe(NaipeModo n, UnityAction accion)
     {
         SonidosUIMus.Tocar(SonidosUIMus.Sonido.Carta, 0.9f);
-        AnimUIMus.Voltear(n.Raiz, () => n.Dorso.SetActive(true), alAcabar: () =>
-        {
-            accion();
-            StartCoroutine(PonerCaraArriba(n));
-        });
-    }
-
-    // Al volver al menú el naipe tiene que estar otra vez boca arriba (el menú ya se ha ido para entonces).
-    private System.Collections.IEnumerator PonerCaraArriba(NaipeModo n)
-    {
-        yield return new WaitForSecondsRealtime(1f);
-        n.Dorso.SetActive(false);
+        n.BocaAbajoHasta = Time.unscaledTime + 2f;
+        AnimUIMus.Voltear(n.Raiz, () => n.Dorso.SetActive(true), alAcabar: () => accion());
     }
 
     // Cada fotograma con el menú a la vista.
     private void ActualizarNaipesInicio()
     {
         float ahora = Time.unscaledTime;
+
+        // Al volver al menú, los naipes que se voltearon para empezar partida vuelven a estar boca arriba.
+        foreach (NaipeModo n in naipesInicio)
+            if (n.Dorso != null && n.Dorso.activeSelf && ahora > n.BocaAbajoHasta)
+                n.Dorso.SetActive(false);
 
         if (pantallaMenu != PantallaMenu.Inicio)
         {

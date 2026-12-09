@@ -228,3 +228,4 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 
 - El menú principal (`MenuNuevo.cs`) ya usa solo los cinco tamaños y lleva tildes. Faltan la sala, el creador, la taquilla y el HUD de la partida (`Salas.cs`, `Creador.cs`, `Taquilla.cs`, `Interfaz.cs`, `HudMovil.cs`): siguen con tamaños sueltos y algunos textos sin tildes.
 - El fondo de taberna (`FondoTabernaMus`) solo está en el menú principal: la sala de espera (`fondoSalaUI`) sigue con el color liso.
+- Los sprites `boton_verde` y `boton_morado` están cambiados: `boton_verde.png` es casi negro y `boton_morado.png` es verde. Por eso lo que el código pide en "verde" (aceptar, PROBAR, RECLAMAR) sale oscuro y lo "morado" (TAQUILLA, AMIGOS) sale verde.
