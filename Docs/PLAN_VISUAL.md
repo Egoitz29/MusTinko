@@ -34,7 +34,7 @@ Deudas de la guía (apartado 10) que se arreglan por el camino: colores duplicad
 6. ✅ **Barra lateral de madera tallada** — Iconos propios para cada pantalla (Inicio = naipe, Salas = puerta, Perfil = txapela, Amigos = dos vasos, Clasificación = copa, Wifi = farol) dibujados como sprites de una tinta; la marca de pestaña elegida se desliza. *Commit: "Iconos y marca deslizante en la barra lateral"*.
 7. ✅ **Inicio repartido** — Los naipes de modo se reparten desde un mazo al entrar (primera vez por sesión), se enderezan al tocar y "JUGAR YA" voltea el naipe. Pulso guía del botón dorado tras 4 s. *Commit: "Naipes de Inicio que se reparten y se voltean"*.
 8. ✅ **Transiciones entre pantallas** — Sale fundiéndose, entra desplazándose 40 unidades (0,2 s). *Commit: "Transición suave entre pantallas del menú"*.
-9. **Estados vacío, cargando y error** — Cartas que se barajan en vez de "BUSCANDO...", ilustración pequeña y frase para listas vacías (salas, amigos, clasificación), campos con meneo y borde rojo. *Commit: "Estados de espera y vacío con estilo de taberna"*.
+9. ✅ **Estados vacío, cargando y error** — Cartas que se barajan en vez de "BUSCANDO...", ilustración pequeña y frase para listas vacías (salas, amigos, clasificación), campos con meneo y borde rojo. *Commit: "Estados de espera y vacío con estilo de taberna"*.
 10. **Clasificación con podio** — Los tres primeros en una tarima de madera con medalla de oro/plata/bronce (placa teñida) y su cara; el resto en lista. *Commit: "Podio en la clasificación"*.
 11. **Perfil como ficha de socio** — El perfil como carné de socio de la peña en pergamino: cara, rango con sello, estadísticas en cifras grandes. *Commit: "Perfil como carné de socio"*.
 

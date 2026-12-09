@@ -88,7 +88,7 @@ public partial class VistaMesaOnlineMus
         else if (buscando)
             txtInfoLan.text = "Buscando partidas en tu WiFi...";
         else if (BuscadorLanMus.Busquedas > 0)
-            txtInfoLan.text = "<color=#FFB080>No se ha encontrado ninguna partida.</color>\n<size=85%>Mira que el otro movil haya pulsado CREAR PARTIDA y que esteis en la misma WiFi " +
+            txtInfoLan.text = "<color=" + PaletaMus.HexAviso + ">No se ha encontrado ninguna partida.</color>\n<size=85%>Mira que el otro movil haya pulsado CREAR PARTIDA y que esteis en la misma WiFi " +
                               "(o conectate a su zona WiFi). Tambien puedes escribir su IP arriba.</size>";
         else
             txtInfoLan.text = "<size=90%>Para jugar en pareja con otro movil: el pulsa CREAR PARTIDA y tu BUSCAR.</size>";

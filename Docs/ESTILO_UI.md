@@ -32,7 +32,8 @@ Todos están en `PaletaMus` (`Assets/Scripts/PaletaMus.cs`): se cogen siempre de
 | **Oro** | `#FFCC4D` | Títulos de pantalla, cifras importantes, monedas |
 | Contorno | `#1E120A` | Contorno del texto claro sobre madera |
 | Verde | `#2E8540` | Victoria, "conectado", acción de aceptar |
-| Rojo oscuro | `#B33B30` | Derrota, avisos, insignias |
+| Rojo oscuro | `#B33B30` | Derrota, insignias, borde de un campo con error |
+| Aviso | `#FFB080` | Errores y avisos escritos sobre madera, donde el rojo oscuro no se lee (`PaletaMus.Aviso` / `HexAviso`) |
 
 Pintas de la baraja (esquina de los naipes): oros `#E3B33D`, copas `#B83329`, espadas `#2B70A6`, bastos `#2E6B3D`. Solo hay cuatro palos, así que cada naipe lleva el del color de su botón (`PaletaMus.PintaDeBoton`): dorado = oros, rojo = copas, azul = espadas, morado o verde = bastos.
 
@@ -143,6 +144,13 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Al entrar en Inicio se **reparten** desde fuera, escalonados 0,04 s, con un "fsst" de carta cada uno. Solo la primera vez por sesión.
 - "JUGAR YA" (y "PROBAR" de Mañas) **voltea el naipe**: se ve el reverso de baraja que lleva equipado el jugador y de ahí se pasa a la mesa (`AnimUIMus.Voltear`).
 - Cada naipe es un soporte con sombra, papel y dorso (`CrearTarjetaModo`). Solo el de "Contra bots" lleva botón dorado; "Mus con Mañas" va en verde para no tener dos acciones principales.
+
+### Esperas, listas vacías y errores
+- Una lista sin filas nunca se queda en blanco ni dice solo "Cargando...": usa `EstadoListaMus` (`Assets/Scripts/Online/EstadoListaMus.cs`) con `Poner(estado, frase)`.
+  - **Cargando**: tres cartas boca abajo, con el reverso del jugador, que se barajan (la de abajo sale en arco y vuelve encima).
+  - **Vacío**: el icono de la pantalla en crema apagada y una frase que dice **qué hacer** ("¡Crea la tuya!"), no solo qué pasa.
+  - **Error**: el mismo icono en color de aviso y el mensaje.
+- Un campo con un dato que no vale (`MarcarCampoError`): se menea, el borde se pone rojo 1,2 s y se apaga, suena el golpe sordo, vibra como error, dice por qué y se queda listo para corregir.
 
 ### Navegación
 - La pestaña elegida tiene una marca que **se desliza** hasta la nueva al cambiar, en vez de cambiar de golpe. En la barra lateral las pestañas no llevan papel: icono y texto en crema apagada sobre la madera, y la elegida en crema sobre la marca naranja (`PintarNavegacion`).

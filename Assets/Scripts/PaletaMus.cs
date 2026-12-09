@@ -21,12 +21,14 @@ public static class PaletaMus
     // Estados.
     public static readonly Color Verde = Hex(0x2E8540);
     public static readonly Color RojoOscuro = Hex(0xB33B30);
+    public static readonly Color Aviso = Hex(0xFFB080);        // errores y avisos escritos sobre madera (el rojo oscuro no se lee ahí)
 
     // Las mismas, para texto enriquecido de TextMeshPro (<color=...>).
     public const string HexCrema = "#FFF2D6";
     public const string HexOro = "#FFCC4D";
     public const string HexVerde = "#2E8540";
     public const string HexRojoOscuro = "#B33B30";
+    public const string HexAviso = "#FFB080";
 
     // Pintas de la baraja (esquina de los naipes).
     public static readonly Color Oros = Hex(0xE3B33D);

@@ -486,6 +486,7 @@ public partial class VistaMesaOnlineMus
             filasAmigosInicio[i] = CrearFilaAmigo(col, 22, 86 + i * 104, 386, 66, 120);
 
         txtInfoAmigosInicio = Letra(col, 26, 100, 380, 400, "", TamTexto, CremaApagada, false, TextAlignmentOptions.Top);
+        estadoAmigosInicio = EstadoListaMus.Crear(txtInfoAmigosInicio, IconoMus.Vasos, SpriteReversoEquipado());
         BotonEn(col, 26, 716 - 92, 378, 70, "gris", "VER TODOS", () => IrA(PantallaMenu.Amigos));
         return p.gameObject;
     }
@@ -504,6 +505,8 @@ public partial class VistaMesaOnlineMus
         public Vector2 Sitio;
         public float Giro;
     }
+
+    private EstadoListaMus estadoAmigosInicio, estadoSalas, estadoAmigos, estadoClasif;
 
     private readonly List<NaipeModo> naipesInicio = new();
     private static bool naipesRepartidosEnSesion;
@@ -555,12 +558,46 @@ public partial class VistaMesaOnlineMus
         return n;
     }
 
+    // Campo con un dato que no vale: se menea, se le marca el borde en rojo un momento, suena sordo,
+    // vibra como error y dice por qué (Docs/ESTILO_UI.md, apartado 7). Se queda listo para corregir.
+    private void MarcarCampoError(TMP_InputField campo, string porQue)
+    {
+        AnimUIMus.Sacudir((RectTransform)campo.transform);
+        SonidosUIMus.Tocar(SonidosUIMus.Sonido.Sordo);
+        VibracionMus.Aviso(VibracionMus.TipoAviso.Error);
+        MostrarAvisoMonedas(porQue);
+
+        Outline borde = campo.TryGetComponent(out Outline hay) ? hay : campo.gameObject.AddComponent<Outline>();
+        borde.effectDistance = new Vector2(4f, -4f);
+        borde.useGraphicAlpha = true;
+        StartCoroutine(ApagarBorde(borde));
+        campo.ActivateInputField();
+    }
+
+    private System.Collections.IEnumerator ApagarBorde(Outline borde)
+    {
+        Color rojo = PaletaMus.RojoOscuro;
+        borde.effectColor = rojo;
+        borde.enabled = true;
+        yield return new WaitForSecondsRealtime(1.2f);
+
+        for (float t = 0f; t < 0.4f && borde != null; t += Time.unscaledDeltaTime)
+        {
+            borde.effectColor = new Color(rojo.r, rojo.g, rojo.b, 1f - t / 0.4f);
+            yield return null;
+        }
+
+        if (borde != null)
+            borde.enabled = false;
+    }
+
+    private Sprite SpriteReversoEquipado() => SpriteReverso(Mathf.Max(0, Array.IndexOf(TaquillaMus.Reversos, TaquillaMus.RutaReverso)));
+
     // La otra cara del naipe: madera con el reverso de baraja que lleva equipado el jugador.
     private GameObject CrearDorso(RectTransform raiz, float ancho, float alto)
     {
         RectTransform dorso = Caja("Dorso", raiz, 0, 0, ancho, alto, "panel_madera");
-        int reverso = Mathf.Max(0, Array.IndexOf(TaquillaMus.Reversos, TaquillaMus.RutaReverso));
-        Sprite s = SpriteReverso(reverso);
+        Sprite s = SpriteReversoEquipado();
 
         if (s != null)
         {
@@ -714,21 +751,21 @@ public partial class VistaMesaOnlineMus
             sala.BuscarSalas();
         }
 
-        PintarListaAmigos(filasAmigosInicio, txtInfoAmigosInicio, true);
+        PintarListaAmigos(filasAmigosInicio, estadoAmigosInicio, "Aún no tienes amigos.\n<size=85%>Añádelos en AMIGOS con su código.</size>");
         int conectados = 0;
         foreach (SocialMus.Amigo a in SocialMus.Instancia.Amigos) if (a.Conectado) conectados++;
         txtAmigosConectados.text = SocialMus.Instancia.AmigosListos ? conectados + " conectados" : "";
 #else
         txtSalasAbiertas.text = "";
         foreach (FilaAmigo f in filasAmigosInicio) f.Raiz.SetActive(false);
-        txtInfoAmigosInicio.text = "Amigos no disponible en esta versión.";
+        estadoAmigosInicio.Poner(EstadoLista.Vacio, "Amigos no disponible en esta versión.");
         txtAmigosConectados.text = "";
 #endif
     }
 
 #if !MUS_TINKO_SIN_INTERNET
     // Rellena filas de amigos (Inicio: solo conectados primero; Amigos: todos).
-    private void PintarListaAmigos(FilaAmigo[] filas, TextMeshProUGUI info, bool resumen)
+    private void PintarListaAmigos(FilaAmigo[] filas, EstadoListaMus info, string fraseVacia)
     {
         SocialMus s = SocialMus.Instancia;
         List<SocialMus.Amigo> lista = s.Amigos;
@@ -749,12 +786,14 @@ public partial class VistaMesaOnlineMus
             ConfigurarAccionAmigo(f, a);
         }
 
-        if (!s.AmigosListos)
-            info.text = string.IsNullOrEmpty(s.ErrorAmigos) ? "Cargando amigos..." : "<size=85%>" + s.ErrorAmigos + "</size>";
+        if (!s.AmigosListos && string.IsNullOrEmpty(s.ErrorAmigos))
+            info.Poner(EstadoLista.Cargando, "Cargando amigos...");
+        else if (!s.AmigosListos)
+            info.Poner(EstadoLista.Error, "<size=85%>" + s.ErrorAmigos + "</size>");
         else if (lista.Count == 0)
-            info.text = resumen ? "Aún no tienes amigos.\n<size=85%>Añádelos en AMIGOS con su código.</size>" : "";
+            info.Poner(EstadoLista.Vacio, fraseVacia);
         else
-            info.text = "";
+            info.Poner(EstadoLista.Nada, "");
     }
 
     private void ConfigurarAccionAmigo(FilaAmigo f, SocialMus.Amigo a)
@@ -837,6 +876,7 @@ public partial class VistaMesaOnlineMus
             tarjetasSalas[i] = CrearTarjetaSala(p, (i % 3) * 377, 162 + (i / 3) * 322);
 
         txtInfoSalasMenu = Letra(p, 0, 200, 1110, 300, "", TamTexto, Crema, false, TextAlignmentOptions.Top);
+        estadoSalas = EstadoListaMus.Crear(txtInfoSalasMenu, IconoMus.Puerta, SpriteReversoEquipado());
         txtMasSalas = Letra(p, 0, 812, 1110, 40, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.Center);
 
         // Crear sala
@@ -861,6 +901,12 @@ public partial class VistaMesaOnlineMus
         campoCodigoSala = Campo(c, new Vector2(0, -76), new Vector2(374, 64), "Código de la sala", "");
         BotonEn(c, 28, 158, 374, 64, "azul", "ENTRAR CON CÓDIGO", () =>
         {
+            if (string.IsNullOrWhiteSpace(campoCodigoSala.text))
+            {
+                MarcarCampoError(campoCodigoSala, "Escribe el código de la sala.");
+                return;
+            }
+
             GuardarNombre(campoNombreUI.text);
 #if !MUS_TINKO_SIN_INTERNET
             SalaInternet()?.UnirseConCodigo(campoCodigoSala.text, NombreLocal);
@@ -1001,20 +1047,20 @@ public partial class VistaMesaOnlineMus
         txtMasSalas.text = lista.Count > tarjetasSalas.Length ? "y " + (lista.Count - tarjetasSalas.Length) + " salas más" : "";
 
         if (ocupado)
-            txtInfoSalasMenu.text = s.Estado;
+            estadoSalas.Poner(EstadoLista.Cargando, s.Estado);
         else if (n > 0)
-            txtInfoSalasMenu.text = "";
+            estadoSalas.Poner(EstadoLista.Nada, "");
         else if (!string.IsNullOrEmpty(s.Estado))
-            txtInfoSalasMenu.text = "<color=#FFB080>" + s.Estado + "</color>";
+            estadoSalas.Poner(EstadoLista.Error, "<color=" + PaletaMus.HexAviso + ">" + s.Estado + "</color>");
         else if (s.Busquedas == 0 || s.Buscando)
-            txtInfoSalasMenu.text = "Buscando salas...";
+            estadoSalas.Poner(EstadoLista.Cargando, "Buscando salas...");
         else if (filtroSalas != 0 && s.Salas.Count > 0)
-            txtInfoSalasMenu.text = "Ninguna sala con este filtro.";
+            estadoSalas.Poner(EstadoLista.Vacio, "Ninguna sala con este filtro.");
         else
-            txtInfoSalasMenu.text = "No hay salas abiertas ahora mismo.\n<size=80%>¡Crea la tuya! Saldrá aquí para que entren los demás.</size>";
+            estadoSalas.Poner(EstadoLista.Vacio, "No hay salas abiertas ahora mismo.\n<size=80%>¡Crea la tuya! Saldrá aquí para que entren los demás.</size>");
 #else
         foreach (TarjetaSala t in tarjetasSalas) t.Raiz.SetActive(false);
-        txtInfoSalasMenu.text = "Las salas por Internet están desactivadas.";
+        estadoSalas.Poner(EstadoLista.Vacio, "Las salas por Internet están desactivadas.");
 #endif
     }
 
@@ -1067,7 +1113,7 @@ public partial class VistaMesaOnlineMus
             int precio = PrecioSiguienteNombre;
 
             if (!GuardarNombre(campoNombreUI.text, true))
-                MostrarAvisoMonedas(errorNombre.Length > 0 ? errorNombre : "Escribe el nombre nuevo.");
+                MarcarCampoError(campoNombreUI, errorNombre.Length > 0 ? errorNombre : "Escribe el nombre nuevo.");
             else if (NombreLocal == antes && PrecioSiguienteNombre == precio)
                 MostrarAvisoMonedas("Ese ya es tu nombre.");
             else
@@ -1253,6 +1299,7 @@ public partial class VistaMesaOnlineMus
         }
 
         txtInfoAmigos = Letra(lista, 40, 40, 1030, 400, "", TamTexto, CremaApagada, false, TextAlignmentOptions.Top);
+        estadoAmigos = EstadoListaMus.Crear(txtInfoAmigos, IconoMus.Vasos, SpriteReversoEquipado());
 
         RectTransform codigo = Caja("TuCodigo", p, 1130, 0, 430, 294, "panel_pergamino");
         Letra(codigo, 28, 18, 374, 50, "Tu código de amigo", TamTarjeta, Tinta, true, TextAlignmentOptions.TopLeft, false);
@@ -1281,6 +1328,12 @@ public partial class VistaMesaOnlineMus
                 MostrarAvisoMonedas(MonederoMus.CanjearCodigoDesarrollador()
                     ? "+" + MonederoMus.Formato(MonederoMus.PremioDesarrollador) + " monedas. ¡A disfrutar!"
                     : "Ese código ya lo has usado.");
+                return;
+            }
+
+            if (!campoCodigoAmigo.text.Contains("#"))
+            {
+                MarcarCampoError(campoCodigoAmigo, "El código es tipo Nombre#1234, con la almohadilla.");
                 return;
             }
 
@@ -1347,10 +1400,8 @@ public partial class VistaMesaOnlineMus
             foreach (FilaAmigo f in filasAmigos)
                 f.Accion2.gameObject.SetActive(false);
 
-            PintarListaAmigos(filasAmigos, txtInfoAmigos, false);
-
-            if (s.AmigosListos && s.Amigos.Count == 0)
-                txtInfoAmigos.text = "Aún no tienes amigos.\n<size=80%>Pasa tu código o añade el de un amigo a la derecha.</size>";
+            PintarListaAmigos(filasAmigos, estadoAmigos,
+                "Aún no tienes amigos.\n<size=80%>Pasa tu código o añade el de un amigo a la derecha.</size>");
             return;
         }
 
@@ -1388,12 +1439,15 @@ public partial class VistaMesaOnlineMus
             }
         }
 
-        txtInfoAmigos.text = !s.AmigosListos ? (string.IsNullOrEmpty(s.ErrorAmigos) ? "Cargando..." : s.ErrorAmigos)
-            : todas.Count == 0 ? "No tienes solicitudes." : "";
+        if (!s.AmigosListos)
+            estadoAmigos.Poner(string.IsNullOrEmpty(s.ErrorAmigos) ? EstadoLista.Cargando : EstadoLista.Error,
+                string.IsNullOrEmpty(s.ErrorAmigos) ? "Cargando..." : s.ErrorAmigos);
+        else
+            estadoAmigos.Poner(todas.Count == 0 ? EstadoLista.Vacio : EstadoLista.Nada, todas.Count == 0 ? "No tienes solicitudes." : "");
 #else
         foreach (FilaAmigo f in filasAmigos) f.Raiz.SetActive(false);
         foreach (var r in filasRecientes) r.Raiz.SetActive(false);
-        txtInfoAmigos.text = "Amigos no disponible en esta versión.";
+        estadoAmigos.Poner(EstadoLista.Vacio, "Amigos no disponible en esta versión.");
 #endif
     }
 
@@ -1461,6 +1515,7 @@ public partial class VistaMesaOnlineMus
         }
 
         txtInfoClasif = Letra(p, 0, 200, 1110, 300, "", TamTexto, CremaApagada, false, TextAlignmentOptions.Top);
+        estadoClasif = EstadoListaMus.Crear(txtInfoClasif, IconoMus.Copa, SpriteReversoEquipado());
 
         RectTransform info = Caja("ComoPuntua", p, 1130, 0, 430, 1000, "panel_pergamino");
         Letra(info, 28, 20, 374, 56, "Cómo se puntúa", TamTarjeta, Tinta, true, TextAlignmentOptions.TopLeft, false);
@@ -1527,13 +1582,18 @@ public partial class VistaMesaOnlineMus
             filasClasif[i].Puntos.text = e.Puntos.ToString("0");
         }
 
-        txtInfoClasif.text = s.CargandoClasificacion && lista.Count == 0 ? "Cargando..." :
-            !string.IsNullOrEmpty(s.ErrorClasificacion) ? "<size=85%>" + s.ErrorClasificacion + "</size>" :
-            lista.Count == 0 && s.TipoCargado == TipoClasificacion ? "Aún no hay nadie en esta clasificación.\n<size=80%>¡Juega una partida con otra persona y serás el primero!</size>" : "";
+        if (s.CargandoClasificacion && lista.Count == 0)
+            estadoClasif.Poner(EstadoLista.Cargando, "Cargando...");
+        else if (!string.IsNullOrEmpty(s.ErrorClasificacion))
+            estadoClasif.Poner(EstadoLista.Error, "<size=85%>" + s.ErrorClasificacion + "</size>");
+        else if (lista.Count == 0 && s.TipoCargado == TipoClasificacion)
+            estadoClasif.Poner(EstadoLista.Vacio, "Aún no hay nadie en esta clasificación.\n<size=80%>¡Juega una partida con otra persona y serás el primero!</size>");
+        else
+            estadoClasif.Poner(EstadoLista.Nada, "");
 #else
         foreach (var f in filasClasif) f.Raiz.SetActive(false);
         foreach (var c in podio) c.Raiz.SetActive(false);
-        txtInfoClasif.text = "La clasificación no está disponible en esta versión.";
+        estadoClasif.Poner(EstadoLista.Vacio, "La clasificación no está disponible en esta versión.");
         txtMisPuntos.text = "Esta semana: " + PerfilMus.PuntosSemana + "\nEn total: " + PerfilMus.PuntosTotal;
 #endif
     }
