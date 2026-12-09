@@ -183,11 +183,34 @@ public partial class VistaMesaOnlineMus
 
     private void IrA(PantallaMenu p)
     {
+        PantallaMenu antes = pantallaMenu;
         pantallaMenu = p;
         siguienteRefrescoMenu = 0f;
 
+        // La que sale se funde y la que entra llega desplazándose 40 unidades: desde la derecha si va
+        // más abajo en la barra (o a Misma WiFi) y desde la izquierda si vuelve hacia arriba.
+        bool animar = antes != p && pantallasMenu.TryGetValue(antes, out GameObject vieja) && vieja.activeInHierarchy;
+
         foreach (KeyValuePair<PantallaMenu, GameObject> par in pantallasMenu)
-            par.Value.SetActive(par.Key == p);
+        {
+            RectTransform rt = (RectTransform)par.Value.transform;
+
+            if (par.Key == p)
+            {
+                par.Value.SetActive(true);
+
+                if (animar)
+                    AnimUIMus.Entrar(rt, new Vector2((int)p > (int)antes ? 40f : -40f, 0f));
+            }
+            else if (animar && par.Key == antes)
+            {
+                AnimUIMus.Salir(rt);
+            }
+            else
+            {
+                par.Value.SetActive(false);
+            }
+        }
 
         PintarNavegacion(p == PantallaMenu.Wifi ? PantallaMenu.Inicio : p);
 

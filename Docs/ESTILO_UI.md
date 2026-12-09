@@ -146,7 +146,7 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 
 ### Navegación
 - La pestaña elegida tiene una marca que **se desliza** hasta la nueva al cambiar, en vez de cambiar de golpe. En la barra lateral las pestañas no llevan papel: icono y texto en crema apagada sobre la madera, y la elegida en crema sobre la marca naranja (`PintarNavegacion`).
-- Cambio de pantalla: la que sale se funde y la que entra llega desplazándose unas 40 unidades.
+- Cambio de pantalla: la que sale se funde y la que entra llega desplazándose unas 40 unidades. Llega desde la derecha si se baja en la barra lateral (o se va a Misma WiFi) y desde la izquierda si se sube. Lo hace `IrA` con `AnimUIMus.Entrar` y `AnimUIMus.Salir`; la que sale ya no recibe toques mientras se funde.
 
 ### Monedas y premios (el momento más satisfactorio)
 - Al reclamar el regalo o el reto, las **monedas vuelan** del botón al contador en arco, en grupos de 5 a 10.

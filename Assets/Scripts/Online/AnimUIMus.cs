@@ -135,6 +135,7 @@ public static class AnimUIMus
         Vector2 sitio = a.PosBase;
 
         a.Grupo.alpha = 0f;
+        a.Grupo.blocksRaycasts = true;
         Fundir(rt, 1f, duracion);
 
         if (SinMovimiento)
@@ -262,12 +263,19 @@ public static class AnimUIMus
     // Se funde y, al acabar, se desactiva (la pantalla que sale).
     public static void Salir(RectTransform rt, float duracion = Pantalla, Action alAcabar = null)
     {
+        // Mientras se va, ya no se puede tocar: los toques pasan a lo que entra.
+        AnimadoUIMus a = Animado(rt);
+        if (a != null) a.Grupo.blocksRaycasts = false;
+
         Fundir(rt, 0f, duracion, -1f, () =>
         {
             rt.gameObject.SetActive(false);
 
             if (rt.TryGetComponent(out CanvasGroup g))
+            {
                 g.alpha = 1f;
+                g.blocksRaycasts = true;
+            }
 
             alAcabar?.Invoke();
         });
