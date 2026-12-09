@@ -9,6 +9,7 @@ Si algo no encaja con esta guía, se cambia la guía a propósito (y se dice por
 
 - Tres palabras: **taberna, baraja, cercano**.
 - Materiales: madera (paneles), papel/pergamino (naipes, formularios), latón/oro (lo importante y las monedas).
+- Detrás de los menús se ve **la taberna de verdad** (`FondoTabernaMus`): la escena 3D desde el otro lado de la mesa, desenfocada, con un tinte cálido y oscuro, un haz de luz con motas de polvo y una viñeta. Nunca un fondo negro vacío; si no hay taberna en la escena, el color `Fondo menús`.
 - Los elementos de juego se tratan como **naipes**: tarjetas de papel con un pequeño giro (±0,6–1,2°) y una pinta en la esquina.
 - Se habla de tú, cercano y con guiños vascos ("¡Kaixo!"), en frases cortas.
 
@@ -20,7 +21,7 @@ Todos están en `PaletaMus` (`Assets/Scripts/PaletaMus.cs`): se cogen siempre de
 
 | Nombre | Hex | Uso |
 |---|---|---|
-| Fondo menús | `#170F0A` | Fondo de pantalla completa detrás de los menús |
+| Fondo menús | `#170F0A` | Color de reserva detrás de los menús, tinte de la viñeta y de la cámara del fondo |
 | Madera (sprite `panel_madera`) | ≈ `#7A4A28` | Paneles secundarios, tarjetas sobre fondo oscuro |
 | Madera oscura (sprite `panel_madera_oscura`) | ≈ `#3F2615` | Barra lateral, listas, columnas |
 | Pergamino (sprite `panel_pergamino`) | ≈ `#EFE6CF` | Naipes de modo, formularios, avisos |
@@ -214,4 +215,4 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 ## 10. Deudas conocidas (diciembre 2026)
 
 - El menú principal (`MenuNuevo.cs`) ya usa solo los cinco tamaños y lleva tildes. Faltan la sala, el creador, la taquilla y el HUD de la partida (`Salas.cs`, `Creador.cs`, `Taquilla.cs`, `Interfaz.cs`, `HudMovil.cs`): siguen con tamaños sueltos y algunos textos sin tildes.
-- El fondo del menú es un color liso: no se ve nada de la taberna.
+- El fondo de taberna (`FondoTabernaMus`) solo está en el menú principal: la sala de espera (`fondoSalaUI`) sigue con el color liso.

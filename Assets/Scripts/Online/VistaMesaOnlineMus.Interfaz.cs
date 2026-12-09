@@ -1460,8 +1460,10 @@ public partial class VistaMesaOnlineMus
         RectTransform rt = panelMenuUI.GetComponent<RectTransform>();
         rt.SetParent(raizUI, false);
         Estirar(rt, 0);
-        // Fondo opaco: en el menu solo se ve el menu, no la taberna ni los jugadores sentados detrás.
-        panelMenuUI.GetComponent<Image>().color = FondoMenus;
+        // Detrás del menú se ve la taberna, oscurecida y desenfocada (FondoTabernaMus). Si no hay taberna en la
+        // escena, fondo opaco de siempre. El panel sigue recogiendo los toques para que no lleguen a la mesa.
+        bool conTaberna = FondoTabernaMus.Crear(lienzoUI, raizUI, panelMenuUI) != null;
+        panelMenuUI.GetComponent<Image>().color = conTaberna ? new Color(0f, 0f, 0f, 0f) : FondoMenus;
 
         // Menu nuevo: barra a la izquierda (Inicio, Salas, Perfil, Amigos, Clasificacion, Taquilla) y sus pantallas.
         CrearMenuNuevo();

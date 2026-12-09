@@ -347,19 +347,19 @@ public class ParticulasUIMus : MonoBehaviour
         });
     }
 
-    private static Sprite Dibujar(string nombre, System.Func<float, float, float> alfa)
+    // Sprite blanco con la transparencia que diga "alfa" (dx y dy van de -1 a 1 desde el centro). Lo usa también FondoTabernaMus.
+    public static Sprite Dibujar(string nombre, System.Func<float, float, float> alfa, int ancho = 64, int alto = 64)
     {
-        const int lado = 64;
-        Texture2D tex = new(lado, lado, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = nombre };
-        Color[] px = new Color[lado * lado];
+        Texture2D tex = new(ancho, alto, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = nombre };
+        Color[] px = new Color[ancho * alto];
 
-        for (int y = 0; y < lado; y++)
-            for (int x = 0; x < lado; x++)
-                px[y * lado + x] = new Color(1f, 1f, 1f, alfa((x + 0.5f) / lado * 2f - 1f, (y + 0.5f) / lado * 2f - 1f));
+        for (int y = 0; y < alto; y++)
+            for (int x = 0; x < ancho; x++)
+                px[y * ancho + x] = new Color(1f, 1f, 1f, alfa((x + 0.5f) / ancho * 2f - 1f, (y + 0.5f) / alto * 2f - 1f));
 
         tex.SetPixels(px);
         tex.Apply();
-        Sprite s = Sprite.Create(tex, new Rect(0, 0, lado, lado), new Vector2(0.5f, 0.5f), 100f);
+        Sprite s = Sprite.Create(tex, new Rect(0, 0, ancho, alto), new Vector2(0.5f, 0.5f), 100f);
         s.name = nombre;
         return s;
     }
