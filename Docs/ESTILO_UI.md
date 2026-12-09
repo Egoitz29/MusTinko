@@ -197,7 +197,7 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Es la forma de decir "empieza por aquí" sin escribir un tutorial.
 
 ### Ajustes y accesibilidad
-- Interruptores de **sonido** y **vibración** en el perfil, guardados en `PlayerPrefs`.
+- Interruptores de **sonido** y **vibración** en el perfil, guardados en `PlayerPrefs` (`SonidosUIMus.Activo` y `VibracionMus.Activo`). Son dos chips arriba a la derecha, junto al título "Perfil": naranja encendido y gris apagado, como cualquier chip. Al encender uno se oye o se nota al momento, para que se sepa que funciona.
 - Respetar el modo silencio del iPhone y "Reducir movimiento" de iOS: sin rebotes ni vuelos, solo fundidos.
 
 ### Cómo se monta (para mantenerlo uniforme)

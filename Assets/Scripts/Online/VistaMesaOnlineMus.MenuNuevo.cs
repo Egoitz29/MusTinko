@@ -1173,6 +1173,23 @@ public partial class VistaMesaOnlineMus
 
         Letra(p, 450, 0, 600, 74, "Perfil", TamTitulo, Oro, true);
 
+        // Interruptores de sonido y vibración: chips junto al título, naranja encendido y gris apagado.
+        Button chipSonido = null, chipVibracion = null;
+        chipSonido = BotonEn(p, 1144, 9, 200, 56, "gris", "SONIDO", () =>
+        {
+            SonidosUIMus.Activo = !SonidosUIMus.Activo;
+            PintarPestana(chipSonido, SonidosUIMus.Activo);
+            SonidosUIMus.Tocar(SonidosUIMus.Sonido.Madera);   // al encenderlo, se oye al momento
+        });
+        chipVibracion = BotonEn(p, 1360, 9, 200, 56, "gris", "VIBRACIÓN", () =>
+        {
+            VibracionMus.Activo = !VibracionMus.Activo;
+            PintarPestana(chipVibracion, VibracionMus.Activo);
+            VibracionMus.Impacto(VibracionMus.Fuerza.Media);   // al encenderla, se nota al momento
+        });
+        PintarPestana(chipSonido, SonidosUIMus.Activo);
+        PintarPestana(chipVibracion, VibracionMus.Activo);
+
         valoresStats = new TextMeshProUGUI[6];
         textosStats = new TextMeshProUGUI[6];
 

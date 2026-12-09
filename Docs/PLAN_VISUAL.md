@@ -58,7 +58,7 @@ Todo en el mundo 3D, con el mismo estilo cálido (oro, papel, humo), nada de ne�
 ## Fase 4 · Pulido
 
 21. ✅ **Audios de UI** — Conseguir los seis sonidos CC0 (`madera`, `carta`, `moneda`, `amarracos`, `sordo`, `exito`) con su crédito. *Commit: "Sonidos de interfaz con licencia libre"*.
-22. **Ajustes de sonido, vibración y movimiento** — Interruptores en el perfil y modo "Reducir movimiento" que apaga rebotes, vuelos y partículas grandes. *Commit: "Ajustes de sonido, vibración y movimiento"*.
+22. **Ajustes de sonido, vibración y movimiento** — Interruptores en el perfil y modo "Reducir movimiento" que apaga rebotes, vuelos y partículas grandes. *Commit: "Ajustes de sonido, vibración y movimiento"*. Hechos los interruptores de sonido y vibración; falta un interruptor propio de "Reducir movimiento" (hoy solo se sigue el ajuste de iOS).
 23. **Pantalla de carga renovada** — Logo con naipes que se abren en abanico, barra como fila de amarracos y consejos en pergamino. *Commit: "Pantalla de carga con naipes en abanico"*.
 24. **Repaso de rendimiento en iPhone** — Contar partículas y draw calls, bajar calidad automática en móviles viejos. *Commit: "Partículas ajustadas para móvil"*.
 25. **Actualizar la guía** — Añadir a `ESTILO_UI.md` las partículas, iconos, fondos y animaciones nuevas, y borrar las deudas resueltas. *Commit: "Guía de estilo al día con efectos y partículas"*.
