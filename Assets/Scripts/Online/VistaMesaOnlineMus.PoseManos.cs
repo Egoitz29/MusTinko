@@ -35,8 +35,22 @@ public partial class VistaMesaOnlineMus
         AbanicoMano tuyo = abanicos[SillaCamara];
         Renderer manopla = tuyo != null && tuyo.ManoD != null ? tuyo.ManoD.GetComponent<Renderer>() : null;
         Renderer manga = tuyo != null && tuyo.MangaD != null ? tuyo.MangaD.GetComponent<Renderer>() : null;
-        poseManos = PoseManosMus.Crear(manopla, manga);
+        poseManos = PoseManosMus.Crear(PielDeTuPersonaje(tuyo) ?? manopla, manga);
         return poseManos != null;
+    }
+
+    // Las manos van de piel (no del color de las manoplas): se copia el cuello de tu personaje, que lleva el tono
+    // de piel elegido en la taquilla.
+    private static Renderer PielDeTuPersonaje(AbanicoMano tuyo)
+    {
+        if (tuyo == null || tuyo.ManoD == null)
+            return null;
+
+        foreach (Renderer r in tuyo.ManoD.root.GetComponentsInChildren<Renderer>(true))
+            if (r.name.EndsWith("_Cuello"))
+                return r;
+
+        return null;
     }
 
     private void GuardarAbanicoParaBlender(Camera cam, Vector3 origen, Vector3 derecha, Vector3 arriba, Vector3 haciaTi, float alto)
