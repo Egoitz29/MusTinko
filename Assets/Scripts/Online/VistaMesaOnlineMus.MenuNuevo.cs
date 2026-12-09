@@ -31,6 +31,13 @@ public partial class VistaMesaOnlineMus
     private static readonly Color Verde = PaletaMus.Verde;
     private static readonly Color RojoOscuro = PaletaMus.RojoOscuro;
 
+    // Los cinco tamaños de letra de la guía (EscalaLetraMus); en el menú no se usa ningún otro.
+    private const float TamTitulo = EscalaLetraMus.Titulo;
+    private const float TamTarjeta = EscalaLetraMus.Tarjeta;
+    private const float TamBoton = EscalaLetraMus.Boton;
+    private const float TamTexto = EscalaLetraMus.Texto;
+    private const float TamDetalle = EscalaLetraMus.Detalle;
+
     // ------------------------------------------------------------------ piezas
 
     private RectTransform Caja(string nombre, Transform padre, float x, float y, float w, float h, string sprite = null, Color? color = null)
@@ -63,7 +70,7 @@ public partial class VistaMesaOnlineMus
         return t;
     }
 
-    private Button BotonEn(Transform padre, float x, float y, float w, float h, string color, string texto, UnityAction accion, float tam = 28)
+    private Button BotonEn(Transform padre, float x, float y, float w, float h, string color, string texto, UnityAction accion, float tam = TamBoton)
     {
         Button b = Boton(padre, color, texto, new Vector2(w, h), accion, tam);
         RectTransform rt = b.GetComponent<RectTransform>();
@@ -130,7 +137,7 @@ public partial class VistaMesaOnlineMus
         relleno.rectTransform.sizeDelta = new Vector2(fondo.sizeDelta.x * Mathf.Clamp01(fraccion), 0f);
     }
 
-    private Button[] Chips(Transform padre, float x, float y, float ancho, float alto, float hueco, string[] textos, Action<int> alElegir, float tam = 22)
+    private Button[] Chips(Transform padre, float x, float y, float ancho, float alto, float hueco, string[] textos, Action<int> alElegir, float tam = TamBoton)
     {
         Button[] b = new Button[textos.Length];
 
@@ -202,22 +209,22 @@ public partial class VistaMesaOnlineMus
     {
         RectTransform nav = Caja("Navegacion", marcoMenu, 0, 0, 300, 1000, "panel_madera_oscura");
         // Logo en dos lineas: con la letra de cartel "Mus TINKO" no cabe en una y pisaba el boton INICIO.
-        TextMeshProUGUI logo = Letra(nav, 14, 10, 272, 120, "<size=70%>Mus</size>\nTINKO", 64, Oro, true, TextAlignmentOptions.Center);
+        TextMeshProUGUI logo = Letra(nav, 14, 10, 272, 120, "<size=70%>Mus</size>\nTINKO", TamTitulo, Oro, true, TextAlignmentOptions.Center);
         logo.lineSpacing = -28f;
 
         (PantallaMenu, string)[] items =
         {
             (PantallaMenu.Inicio, "INICIO"), (PantallaMenu.Salas, "SALAS"), (PantallaMenu.Perfil, "PERFIL"),
-            (PantallaMenu.Amigos, "AMIGOS"), (PantallaMenu.Clasificacion, "CLASIFICACION")
+            (PantallaMenu.Amigos, "AMIGOS"), (PantallaMenu.Clasificacion, "CLASIFICACIÓN")
         };
 
         for (int i = 0; i < items.Length; i++)
         {
             PantallaMenu destino = items[i].Item1;
-            botonesNav[destino] = BotonEn(nav, 22, 140 + i * 88, 256, 74, "gris", items[i].Item2, () => IrA(destino), 26);
+            botonesNav[destino] = BotonEn(nav, 22, 140 + i * 88, 256, 74, "gris", items[i].Item2, () => IrA(destino));
         }
 
-        BotonEn(nav, 22, 140 + items.Length * 88, 256, 74, "morado", "TAQUILLA", AbrirTaquilla, 26);
+        BotonEn(nav, 22, 140 + items.Length * 88, 256, 74, "morado", "TAQUILLA", AbrirTaquilla);
 
         // Aviso de solicitudes de amistad sobre el boton AMIGOS.
         RectTransform insignia = Caja("Insignia", botonesNav[PantallaMenu.Amigos].transform, 214, -8, 46, 46);
@@ -231,14 +238,14 @@ public partial class VistaMesaOnlineMus
         RectTransform caja = Caja("Monedas", nav, 18, 742, 264, 236, "panel_madera");
         Image moneda = Imagen("Moneda", caja, "moneda", 70, Color.white);
         Rect(moneda.gameObject, caja, new Vector2(0f, 1f), new Vector2(18, -18), new Vector2(70, 70));
-        txtSaldoMenu = Letra(caja, 98, 18, 154, 70, "", 54, Oro, true, TextAlignmentOptions.MidlineLeft);
-        txtEstadisticasMenu = Letra(caja, 12, 96, 240, 36, "", 20, Crema, false, TextAlignmentOptions.Center);
+        txtSaldoMenu = Letra(caja, 98, 18, 154, 70, "", TamTarjeta, Oro, true, TextAlignmentOptions.MidlineLeft);
+        txtEstadisticasMenu = Letra(caja, 12, 96, 240, 36, "", TamDetalle, Crema, false, TextAlignmentOptions.Center);
         txtEstadisticasMenu.enableWordWrapping = false;
         botonRegaloMenu = BotonEn(caja, 16, 140, 232, 76, "dorado", "REGALO +" + MonederoMus.RegaloDiario, () =>
         {
             if (MonederoMus.ReclamarRegalo())
-                MostrarAvisoMonedas("+" + MonederoMus.RegaloDiario + " monedas de regalo. ¡Vuelve manana!");
-        }, 24);
+                MostrarAvisoMonedas("+" + MonederoMus.RegaloDiario + " monedas de regalo. ¡Vuelve mañana!");
+        });
     }
 
     // ------------------------------------------------------------------ aviso / invitaciones
@@ -250,9 +257,9 @@ public partial class VistaMesaOnlineMus
     private void CrearAvisoMenu()
     {
         RectTransform caja = Caja("AvisoMenu", contenidoMenu, 300, 0, 960, 112, "panel_pergamino");
-        txtAvisoMenu = Letra(caja, 28, 14, 560, 84, "", 28, Tinta, false, TextAlignmentOptions.MidlineLeft, false);
-        botonAvisoSi = BotonEn(caja, 610, 20, 190, 72, "verde", "UNIRSE", AceptarInvitacion, 26);
-        botonAvisoNo = BotonEn(caja, 814, 20, 120, 72, "rojo", "NO", RechazarInvitacion, 26);
+        txtAvisoMenu = Letra(caja, 28, 14, 560, 84, "", TamTexto, Tinta, false, TextAlignmentOptions.MidlineLeft, false);
+        botonAvisoSi = BotonEn(caja, 610, 20, 190, 72, "verde", "UNIRSE", AceptarInvitacion);
+        botonAvisoNo = BotonEn(caja, 814, 20, 120, 72, "rojo", "NO", RechazarInvitacion);
         avisoMenu = caja.gameObject;
         avisoMenu.SetActive(false);
     }
@@ -328,14 +335,14 @@ public partial class VistaMesaOnlineMus
         RectTransform p = Caja("Inicio", contenidoMenu, 0, 0, 1560, 1000);
 
         caraInicio = Circulo(p, 0, 0, 112);
-        txtSaludo = Letra(p, 134, 0, 980, 74, "", 66, Crema, true, TextAlignmentOptions.MidlineLeft);
+        txtSaludo = Letra(p, 134, 0, 980, 74, "", TamTitulo, Crema, true, TextAlignmentOptions.MidlineLeft);
         chipRangoInicio = Caja("Rango", p, 134, 78, 150, 42, "placa", Oro).GetComponent<Image>();
-        txtNivelInicio = Letra(chipRangoInicio.transform, 0, 0, 150, 42, "", 24, Tinta, false, TextAlignmentOptions.Center, false);
+        txtNivelInicio = Letra(chipRangoInicio.transform, 0, 0, 150, 42, "", TamTexto, Tinta, false, TextAlignmentOptions.Center, false);
         txtNivelInicio.fontStyle = FontStyles.Bold;
         barraXpInicio = Barra(p, 300, 89, 300, 20);
-        txtXpInicio = Letra(p, 616, 80, 500, 38, "", 22, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
+        txtXpInicio = Letra(p, 616, 80, 500, 38, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
 
-        Letra(p, 0, 132, 400, 60, "Jugar", 56, Oro, true);
+        Letra(p, 0, 132, 400, 60, "Jugar", TamTarjeta, Oro, true);
 
         CrearTarjetaModo(p, 0, 196, "Contra bots", "Practica sin esperar a nadie. Los bots han aprendido con millones de partidas.",
             "dorado", "JUGAR YA", () =>
@@ -344,10 +351,10 @@ public partial class VistaMesaOnlineMus
                 PedirModoManas(false);
                 conexion?.CrearPartida();
             }, out _);
-        CrearTarjetaModo(p, 565, 196, "Salas por Internet", "Entra en una mesa abierta o crea la tuya. Minimo 2 personas; el resto, bots.",
+        CrearTarjetaModo(p, 565, 196, "Salas por Internet", "Entra en una mesa abierta o crea la tuya. Mínimo 2 personas; el resto, bots.",
             "rojo", "VER SALAS", () => IrA(PantallaMenu.Salas), out txtSalasAbiertas);
         // "Misma WiFi" fuera del menu por ahora: se juega por salas de Internet (la pantalla sigue en el codigo).
-        CrearTarjetaModo(p, 0, 466, "Con amigos", "Invita a tus amigos a tu mesa o unete a la suya.",
+        CrearTarjetaModo(p, 0, 466, "Con amigos", "Invita a tus amigos a tu mesa o únete a la suya.",
             "morado", "AMIGOS", () => IrA(PantallaMenu.Amigos), out _, 360);
         // Modo aparte: mus con mejoras que se eligen en cada reparto (Docs/ModoManas.md).
         CrearTarjetaModo(p, 375, 466, "Mus con Mañas", "En cada reparto eliges una maña que cambia las reglas.",
@@ -357,35 +364,35 @@ public partial class VistaMesaOnlineMus
                 PedirModoManas(true);
                 conexion?.CrearPartida();
             }, out _, 360);
-        CrearTarjetaModo(p, 750, 466, "Tutorial", "Partida guiada: mirar, las senas y los botones.",
+        CrearTarjetaModo(p, 750, 466, "Tutorial", "Partida guiada: mirar, las señas y los botones.",
             "azul", "APRENDER", EmpezarTutorial, out _, 360);
 
         RectTransform reto = Caja("Reto", p, 0, 736, 1110, 112, "panel_pergamino");
-        Letra(reto, 28, 14, 760, 40, "Reto de la semana: gana " + PerfilMus.RetoVictorias + " partidas", 28, Tinta, false, TextAlignmentOptions.MidlineLeft, false)
+        Letra(reto, 28, 14, 760, 40, "Reto de la semana: gana " + PerfilMus.RetoVictorias + " partidas", TamTexto, Tinta, false, TextAlignmentOptions.MidlineLeft, false)
             .fontStyle = FontStyles.Bold;
         barraReto = Barra(reto, 28, 64, 700, 22, "barra_ellos");
-        txtReto = Letra(reto, 744, 52, 340, 44, "", 24, Tinta, false, TextAlignmentOptions.MidlineRight, false);
+        txtReto = Letra(reto, 744, 52, 340, 44, "", TamTexto, Tinta, false, TextAlignmentOptions.MidlineRight, false);
         botonReto = BotonEn(reto, 864, 20, 220, 72, "verde", "RECLAMAR", () =>
         {
             if (PerfilMus.ReclamarReto())
                 MostrarAvisoMonedas("¡Reto cumplido! +" + PerfilMus.PremioReto + " monedas");
-        }, 26);
+        });
 
-        txtNombreFalta = Letra(p, 0, 870, 1110, 44, "<color=#FFD24D>Ponte un nombre en tu PERFIL para que te reconozcan.</color>", 24, Crema);
+        txtNombreFalta = Letra(p, 0, 870, 1110, 44, "<color=" + PaletaMus.HexOro + ">Ponte un nombre en tu PERFIL para que te reconozcan.</color>", TamTexto, Crema);
         // Credito obligatorio de la baraja (CC BY-SA 3.0): ver Assets/Resources/Baraja/LICENCIA_BARAJA.txt
         Letra(p, 0, 946, 1560, 34, "Cartas basadas en la baraja libre de Basquetteur y Germarquezm (Wikimedia Commons), CC BY-SA 3.0",
-            18, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
+            EscalaLetraMus.Legal, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
 
         RectTransform col = Caja("Amigos", p, 1130, 132, 430, 716, "panel_madera_oscura");
-        Letra(col, 26, 18, 380, 54, "Amigos", 46, Oro, true);
-        txtAmigosConectados = Letra(col, 200, 28, 206, 40, "", 22, CremaApagada, false, TextAlignmentOptions.MidlineRight);
+        Letra(col, 26, 18, 380, 54, "Amigos", TamTarjeta, Oro, true);
+        txtAmigosConectados = Letra(col, 200, 28, 206, 40, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.MidlineRight);
         filasAmigosInicio = new FilaAmigo[5];
 
         for (int i = 0; i < filasAmigosInicio.Length; i++)
-            filasAmigosInicio[i] = CrearFilaAmigo(col, 22, 86 + i * 104, 386, 66, 22, 120);
+            filasAmigosInicio[i] = CrearFilaAmigo(col, 22, 86 + i * 104, 386, 66, 120);
 
-        txtInfoAmigosInicio = Letra(col, 26, 100, 380, 400, "", 24, CremaApagada, false, TextAlignmentOptions.Top);
-        BotonEn(col, 26, 716 - 92, 378, 70, "gris", "VER TODOS", () => IrA(PantallaMenu.Amigos), 24);
+        txtInfoAmigosInicio = Letra(col, 26, 100, 380, 400, "", TamTexto, CremaApagada, false, TextAlignmentOptions.Top);
+        BotonEn(col, 26, 716 - 92, 378, 70, "gris", "VER TODOS", () => IrA(PantallaMenu.Amigos));
         return p.gameObject;
     }
 
@@ -397,17 +404,17 @@ public partial class VistaMesaOnlineMus
         float giro = ancho > 600f ? -0.6f : (x < 100f ? -1.2f : 1.2f) * (y < 300f ? 1f : -1f);
         c.localRotation = Quaternion.Euler(0f, 0f, giro);
         Color tintaSuave = PaletaMus.TintaSuave;
-        Letra(c, 28, 20, ancho - 100, 60, titulo, 44, Tinta, true, TextAlignmentOptions.TopLeft, false);
-        Letra(c, 28, 80, ancho - 56, 72, texto, 24, tintaSuave, false, TextAlignmentOptions.TopLeft, false);
-        BotonEn(c, 28, 158, 290, 70, color, boton, accion, 28);
-        extra = Letra(c, 330, 168, 190, 50, "", 22, Tinta, false, TextAlignmentOptions.MidlineLeft, false);
+        Letra(c, 28, 20, ancho - 100, 60, titulo, TamTarjeta, Tinta, true, TextAlignmentOptions.TopLeft, false);
+        Letra(c, 28, 80, ancho - 56, 72, texto, TamTexto, tintaSuave, false, TextAlignmentOptions.TopLeft, false);
+        BotonEn(c, 28, 158, 290, 70, color, boton, accion);
+        extra = Letra(c, 330, 168, 190, 50, "", TamDetalle, Tinta, false, TextAlignmentOptions.MidlineLeft, false);
 
         // Esquina del naipe: la pinta del palo que va con su botón (oros, copas, espadas o bastos).
         Image pinta = Imagen("Pinta", c, "circulo", 34, PaletaMus.PintaDeBoton(color));
         Rect(pinta.gameObject, c, new Vector2(1f, 1f), new Vector2(-24, -24), new Vector2(34, 34));
     }
 
-    private FilaAmigo CrearFilaAmigo(Transform padre, float x, float y, float ancho, float tamCara, float tamTexto, float anchoBoton)
+    private FilaAmigo CrearFilaAmigo(Transform padre, float x, float y, float ancho, float tamCara, float anchoBoton)
     {
         FilaAmigo f = new();
         RectTransform raiz = Caja("Fila", padre, x, y, ancho, tamCara + 20);
@@ -415,12 +422,12 @@ public partial class VistaMesaOnlineMus
         f.Cara = Circulo(raiz, 0, 0, tamCara);
         float xt = tamCara + 14;
         float ancho1 = ancho - xt - anchoBoton - 10;
-        f.Nombre = Letra(raiz, xt, 0, ancho1, tamCara * 0.52f, "", tamTexto + 4, Crema, false, TextAlignmentOptions.MidlineLeft);
+        f.Nombre = Letra(raiz, xt, 0, ancho1, tamCara * 0.52f, "", TamTexto, Crema, false, TextAlignmentOptions.MidlineLeft);
         f.Nombre.fontStyle = FontStyles.Bold;
         f.Nombre.enableWordWrapping = false;
-        f.Estado = Letra(raiz, xt, tamCara * 0.52f, ancho1, tamCara * 0.48f, "", tamTexto - 2, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
+        f.Estado = Letra(raiz, xt, tamCara * 0.52f, ancho1, tamCara * 0.48f, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
         f.Estado.enableWordWrapping = false;
-        f.Accion = BotonEn(raiz, ancho - anchoBoton, (tamCara - 54) * 0.5f, anchoBoton, 54, "verde", "", () => f.AlPulsar?.Invoke(), 20);
+        f.Accion = BotonEn(raiz, ancho - anchoBoton, (tamCara - 54) * 0.5f, anchoBoton, 54, "verde", "", () => f.AlPulsar?.Invoke());
         f.TxtAccion = f.Accion.GetComponentInChildren<TextMeshProUGUI>();
         return f;
     }
@@ -472,7 +479,7 @@ public partial class VistaMesaOnlineMus
 #else
         txtSalasAbiertas.text = "";
         foreach (FilaAmigo f in filasAmigosInicio) f.Raiz.SetActive(false);
-        txtInfoAmigosInicio.text = "Amigos no disponible en esta version.";
+        txtInfoAmigosInicio.text = "Amigos no disponible en esta versión.";
         txtAmigosConectados.text = "";
 #endif
     }
@@ -503,7 +510,7 @@ public partial class VistaMesaOnlineMus
         if (!s.AmigosListos)
             info.text = string.IsNullOrEmpty(s.ErrorAmigos) ? "Cargando amigos..." : "<size=85%>" + s.ErrorAmigos + "</size>";
         else if (lista.Count == 0)
-            info.text = resumen ? "Aun no tienes amigos.\n<size=85%>Anadelos en AMIGOS con su codigo.</size>" : "";
+            info.text = resumen ? "Aún no tienes amigos.\n<size=85%>Añádelos en AMIGOS con su código.</size>" : "";
         else
             info.text = "";
     }
@@ -577,8 +584,8 @@ public partial class VistaMesaOnlineMus
     private GameObject CrearPantallaSalas()
     {
         RectTransform p = Caja("Salas", contenidoMenu, 0, 0, 1560, 1000);
-        Letra(p, 0, 0, 700, 74, "Salas por Internet", 62, Oro, true);
-        botonActualizarSalasMenu = BotonEn(p, 860, 8, 250, 62, "gris", "ACTUALIZAR", () => siguienteBusquedaSalas = 0f, 24);
+        Letra(p, 0, 0, 700, 74, "Salas por Internet", TamTitulo, Oro, true);
+        botonActualizarSalasMenu = BotonEn(p, 860, 8, 250, 62, "gris", "ACTUALIZAR", () => siguienteBusquedaSalas = 0f);
         txtActualizarSalasMenu = botonActualizarSalasMenu.GetComponentInChildren<TextMeshProUGUI>();
         chipsFiltroSalas = Chips(p, 0, 88, 200, 56, 14, new[] { "TODAS", "SIN APUESTA", "DE AMIGOS" }, i => { filtroSalas = i; siguienteRefrescoMenu = 0f; });
 
@@ -587,36 +594,36 @@ public partial class VistaMesaOnlineMus
         for (int i = 0; i < tarjetasSalas.Length; i++)
             tarjetasSalas[i] = CrearTarjetaSala(p, (i % 3) * 377, 162 + (i / 3) * 322);
 
-        txtInfoSalasMenu = Letra(p, 0, 200, 1110, 300, "", 30, Crema, false, TextAlignmentOptions.Top);
-        txtMasSalas = Letra(p, 0, 812, 1110, 40, "", 22, CremaApagada, false, TextAlignmentOptions.Center);
+        txtInfoSalasMenu = Letra(p, 0, 200, 1110, 300, "", TamTexto, Crema, false, TextAlignmentOptions.Top);
+        txtMasSalas = Letra(p, 0, 812, 1110, 40, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.Center);
 
         // Crear sala
         RectTransform f = Caja("CrearSala", p, 1130, 0, 430, 740, "panel_pergamino");
-        Letra(f, 28, 18, 374, 58, "Crear sala", 52, Tinta, true, TextAlignmentOptions.TopLeft, false);
-        Letra(f, 28, 84, 374, 30, "Nombre", 22, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
+        Letra(f, 28, 18, 374, 58, "Crear sala", TamTarjeta, Tinta, true, TextAlignmentOptions.TopLeft, false);
+        Letra(f, 28, 84, 374, 30, "Nombre", TamDetalle, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
         campoNombreSala = Campo(f, new Vector2(0, -116), new Vector2(374, 64), "Mesa de...", "");
-        Letra(f, 28, 192, 374, 30, "Quien puede entrar", 22, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
-        chipsTipoSala = Chips(f, 28, 224, 182, 54, 10, new[] { "PUBLICA", "CON CODIGO" }, i => { tipoSala = i; siguienteRefrescoMenu = 0f; });
-        Letra(f, 28, 292, 374, 30, "Entrada (monedas)", 22, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
+        Letra(f, 28, 192, 374, 30, "Quién puede entrar", TamDetalle, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
+        chipsTipoSala = Chips(f, 28, 224, 182, 54, 10, new[] { "PÚBLICA", "CON CÓDIGO" }, i => { tipoSala = i; siguienteRefrescoMenu = 0f; });
+        Letra(f, 28, 292, 374, 30, "Entrada (monedas)", TamDetalle, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
         chipsEntradaSala = Chips(f, 28, 324, 86, 54, 10, new[] { "0", "50", "200", "1000" }, i => { entradaSala = i; siguienteRefrescoMenu = 0f; });
-        Letra(f, 28, 392, 374, 30, "Partida a", 22, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
+        Letra(f, 28, 392, 374, 30, "Partida a", TamDetalle, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
         chipsTantosSala = Chips(f, 28, 424, 182, 54, 10, new[] { "30 TANTOS", "40 TANTOS" }, i => { tantosSala = i; siguienteRefrescoMenu = 0f; });
-        Letra(f, 28, 492, 374, 30, "Tiempo por turno", 22, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
+        Letra(f, 28, 492, 374, 30, "Tiempo por turno", TamDetalle, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
         chipsTiempoSala = Chips(f, 28, 524, 118, 54, 10, new[] { "15 S", "25 S", "40 S" }, i => { tiempoSala = i; siguienteRefrescoMenu = 0f; });
-        Letra(f, 28, 590, 374, 50, "Minimo 2 personas para empezar. Las sillas libres las ocupan bots.", 19, Tinta, false, TextAlignmentOptions.TopLeft, false);
-        botonCrearSalaMenu = BotonEn(f, 28, 650, 374, 70, "verde", "CREAR SALA", CrearSalaDesdeMenu, 30);
+        Letra(f, 28, 590, 374, 50, "Mínimo 2 personas para empezar. Las sillas libres las ocupan bots.", TamDetalle, Tinta, false, TextAlignmentOptions.TopLeft, false);
+        botonCrearSalaMenu = BotonEn(f, 28, 650, 374, 70, "verde", "CREAR SALA", CrearSalaDesdeMenu);
 
         // Entrar con codigo
-        RectTransform c = Caja("Codigo", p, 1130, 756, 430, 244, "panel_madera");
-        Letra(c, 28, 16, 374, 50, "¿Tienes un codigo?", 38, Crema, true);
-        campoCodigoSala = Campo(c, new Vector2(0, -76), new Vector2(374, 64), "Codigo de la sala", "");
-        BotonEn(c, 28, 158, 374, 64, "azul", "ENTRAR CON CODIGO", () =>
+        RectTransform c = Caja("Código", p, 1130, 756, 430, 244, "panel_madera");
+        Letra(c, 28, 16, 374, 50, "¿Tienes un código?", TamTarjeta, Crema, true);
+        campoCodigoSala = Campo(c, new Vector2(0, -76), new Vector2(374, 64), "Código de la sala", "");
+        BotonEn(c, 28, 158, 374, 64, "azul", "ENTRAR CON CÓDIGO", () =>
         {
             GuardarNombre(campoNombreUI.text);
 #if !MUS_TINKO_SIN_INTERNET
             SalaInternet()?.UnirseConCodigo(campoCodigoSala.text, NombreLocal);
 #endif
-        }, 24);
+        });
 
         return p.gameObject;
     }
@@ -626,10 +633,10 @@ public partial class VistaMesaOnlineMus
         TarjetaSala t = new();
         RectTransform c = Caja("Sala", padre, x, y, 357, 302, "panel_madera");
         t.Raiz = c.gameObject;
-        t.Nombre = Letra(c, 20, 14, 317, 50, "", 36, Crema, true);
+        t.Nombre = Letra(c, 20, 14, 317, 50, "", TamTarjeta, Crema, true);
         t.Nombre.enableAutoSizing = true;
         t.Nombre.fontSizeMin = 20;
-        t.Nombre.fontSizeMax = 36;
+        t.Nombre.fontSizeMax = TamTarjeta;
         t.Nombre.enableWordWrapping = false;
 
         // Mini mesa con las 4 sillas.
@@ -647,9 +654,9 @@ public partial class VistaMesaOnlineMus
         foreach (Transform hijo in mapa)
             ((RectTransform)hijo).anchorMin = ((RectTransform)hijo).anchorMax = new Vector2(0.5f, 0.5f);
 
-        t.Info = Letra(c, 146, 78, 196, 110, "", 23, CremaApagada);
+        t.Info = Letra(c, 146, 78, 196, 110, "", TamTexto, CremaApagada);
         RectTransform amigo = Caja("Amigo", c, 236, 196, 102, 34, "placa", new Color(0.5f, 0.3f, 0.78f));
-        Letra(amigo, 0, 0, 102, 34, "AMIGO", 18, Color.white, false, TextAlignmentOptions.Center, false).fontStyle = FontStyles.Bold;
+        Letra(amigo, 0, 0, 102, 34, "AMIGO", TamDetalle, Color.white, false, TextAlignmentOptions.Center, false).fontStyle = FontStyles.Bold;
         t.Amigo = amigo.gameObject;
         t.Boton = BotonEn(c, 20, 214, 317, 70, "verde", "ENTRAR", () =>
         {
@@ -749,7 +756,7 @@ public partial class VistaMesaOnlineMus
             t.TxtBoton.text = puede ? "ENTRAR" : "SIN MONEDAS";
         }
 
-        txtMasSalas.text = lista.Count > tarjetasSalas.Length ? "y " + (lista.Count - tarjetasSalas.Length) + " salas mas" : "";
+        txtMasSalas.text = lista.Count > tarjetasSalas.Length ? "y " + (lista.Count - tarjetasSalas.Length) + " salas más" : "";
 
         if (ocupado)
             txtInfoSalasMenu.text = s.Estado;
@@ -762,10 +769,10 @@ public partial class VistaMesaOnlineMus
         else if (filtroSalas != 0 && s.Salas.Count > 0)
             txtInfoSalasMenu.text = "Ninguna sala con este filtro.";
         else
-            txtInfoSalasMenu.text = "No hay salas abiertas ahora mismo.\n<size=80%>¡Crea la tuya! Saldra aqui para que entren los demas.</size>";
+            txtInfoSalasMenu.text = "No hay salas abiertas ahora mismo.\n<size=80%>¡Crea la tuya! Saldrá aquí para que entren los demás.</size>";
 #else
         foreach (TarjetaSala t in tarjetasSalas) t.Raiz.SetActive(false);
-        txtInfoSalasMenu.text = "Las salas por Internet estan desactivadas.";
+        txtInfoSalasMenu.text = "Las salas por Internet están desactivadas.";
 #endif
     }
 
@@ -788,28 +795,28 @@ public partial class VistaMesaOnlineMus
 
         RectTransform card = Caja("Jugador", p, 0, 0, 430, 1000, "panel_madera");
         caraPerfil = Circulo(card, 105, 28, 220);
-        txtNombrePerfil = Letra(card, 20, 262, 390, 70, "", 60, Crema, true, TextAlignmentOptions.Center);
+        txtNombrePerfil = Letra(card, 20, 262, 390, 70, "", TamTarjeta, Crema, true, TextAlignmentOptions.Center);
         txtNombrePerfil.enableAutoSizing = true;
         txtNombrePerfil.fontSizeMin = 30;
-        txtNombrePerfil.fontSizeMax = 60;
-        txtCodigoPerfil = Letra(card, 20, 334, 390, 34, "", 22, CremaApagada, false, TextAlignmentOptions.Center);
+        txtNombrePerfil.fontSizeMax = TamTarjeta;
+        txtCodigoPerfil = Letra(card, 20, 334, 390, 34, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.Center);
         BotonEn(card, 125, 372, 180, 48, "gris", "COPIAR", () =>
         {
 #if !MUS_TINKO_SIN_INTERNET
             if (ServiciosUnityMus.CodigoAmigo.Length > 0)
                 GUIUtility.systemCopyBuffer = ServiciosUnityMus.CodigoAmigo;
 #endif
-        }, 20);
+        });
         RectTransform chip = Caja("Titulo", card, 55, 434, 320, 46, "placa", new Color(0.95f, 0.89f, 0.75f));
-        txtTituloPerfil = Letra(chip, 0, 0, 320, 46, "", 22, Tinta, false, TextAlignmentOptions.Center, false);
+        txtTituloPerfil = Letra(chip, 0, 0, 320, 46, "", TamDetalle, Tinta, false, TextAlignmentOptions.Center, false);
         txtTituloPerfil.fontStyle = FontStyles.Bold;
-        txtNivelPerfil = Letra(card, 28, 496, 200, 36, "", 30, Crema, true, TextAlignmentOptions.MidlineLeft);
+        txtNivelPerfil = Letra(card, 28, 496, 200, 36, "", TamBoton, Crema, true, TextAlignmentOptions.MidlineLeft);
         txtNivelPerfil.fontStyle = FontStyles.Bold;
-        txtXpPerfil = Letra(card, 200, 496, 202, 36, "", 20, CremaApagada, false, TextAlignmentOptions.MidlineRight);
+        txtXpPerfil = Letra(card, 200, 496, 202, 36, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.MidlineRight);
         barraXpPerfil = Barra(card, 28, 538, 374, 22);
-        txtParejaPerfil = Letra(card, 28, 574, 374, 72, "", 22, CremaApagada);
-        BotonEn(card, 28, 652, 374, 70, "morado", "MI PERSONAJE", () => AbrirCreador(false), 28);
-        Letra(card, 28, 738, 374, 32, "Tu nombre", 22, Crema).fontStyle = FontStyles.Bold;
+        txtParejaPerfil = Letra(card, 28, 574, 374, 72, "", TamDetalle, CremaApagada);
+        BotonEn(card, 28, 652, 374, 70, "morado", "MI PERSONAJE", () => AbrirCreador(false));
+        Letra(card, 28, 738, 374, 32, "Tu nombre", TamDetalle, Crema).fontStyle = FontStyles.Bold;
         campoNombreUI = Campo(card, new Vector2(0, -774), new Vector2(374, 66), "Escribe tu apodo", NombreLocal);
         campoNombreUI.characterLimit = PartidaOnlineMus.LargoMaximoNombre;
         Button cambiar = BotonEn(card, 28, 856, 374, 66, "verde", "CAMBIAR NOMBRE", () =>
@@ -823,10 +830,10 @@ public partial class VistaMesaOnlineMus
                 MostrarAvisoMonedas("Ese ya es tu nombre.");
             else
                 MostrarAvisoMonedas("Nombre guardado: " + NombreLocal + (precio > 0 ? "  (-" + MonederoMus.Formato(precio) + " monedas)" : ""));
-        }, 22);
+        });
         txtBotonNombre = cambiar.GetComponentInChildren<TextMeshProUGUI>(true);
 
-        Letra(p, 450, 0, 600, 74, "Perfil", 62, Oro, true);
+        Letra(p, 450, 0, 600, 74, "Perfil", TamTitulo, Oro, true);
 
         valoresStats = new TextMeshProUGUI[6];
         textosStats = new TextMeshProUGUI[6];
@@ -834,14 +841,14 @@ public partial class VistaMesaOnlineMus
         for (int i = 0; i < 6; i++)
         {
             RectTransform t = Caja("Dato", p, 450 + (i % 3) * 375, 84 + (i / 3) * 136, 355, 122, "panel_madera_oscura");
-            valoresStats[i] = Letra(t, 22, 10, 311, 62, "", 52, Oro, true);
-            textosStats[i] = Letra(t, 22, 72, 311, 36, "", 22, CremaApagada);
+            valoresStats[i] = Letra(t, 22, 10, 311, 62, "", TamTarjeta, Oro, true);
+            textosStats[i] = Letra(t, 22, 72, 311, 36, "", TamDetalle, CremaApagada);
         }
 
         // Los rangos (antes, logros): de Bronce a Diamante, con las copas que pide cada uno.
         RectTransform rangos = Caja("Rangos", p, 450, 362, 650, 638, "panel_madera");
-        Letra(rangos, 24, 16, 400, 56, "Rangos", 46, Crema, true);
-        txtCopasRangos = Letra(rangos, 300, 24, 324, 40, "", 22, CremaApagada, false, TextAlignmentOptions.MidlineRight);
+        Letra(rangos, 24, 16, 400, 56, "Rangos", TamTarjeta, Crema, true);
+        txtCopasRangos = Letra(rangos, 300, 24, 324, 40, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.MidlineRight);
         int n = PerfilMus.Rangos.Length;
         filasRangos = new (Image, Image, TextMeshProUGUI, TextMeshProUGUI)[n];
 
@@ -855,33 +862,33 @@ public partial class VistaMesaOnlineMus
             Rect(medalla.gameObject, t, new Vector2(0f, 0.5f), new Vector2(54, 0), new Vector2(70, 70));
             Image anillo = Imagen("Anillo", medalla.transform, "anillo", 70, new Color(0.25f, 0.17f, 0.08f));
             anillo.rectTransform.anchorMin = anillo.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            TextMeshProUGUI nombre = Letra(t, 108, 0, 260, 96, PerfilMus.Rangos[k].Nombre, 36, Tinta, true, TextAlignmentOptions.MidlineLeft, false);
-            TextMeshProUGUI detalle = Letra(t, 340, 0, 240, 96, "", 22, Tinta, false, TextAlignmentOptions.MidlineRight, false);
+            TextMeshProUGUI nombre = Letra(t, 108, 0, 260, 96, PerfilMus.Rangos[k].Nombre, TamTarjeta, Tinta, true, TextAlignmentOptions.MidlineLeft, false);
+            TextMeshProUGUI detalle = Letra(t, 340, 0, 240, 96, "", TamDetalle, Tinta, false, TextAlignmentOptions.MidlineRight, false);
             filasRangos[k] = (medalla, fondo, nombre, detalle);
         }
 
-        RectTransform ultimas = Caja("Ultimas", p, 1120, 362, 440, 638, "panel_madera_oscura");
-        Letra(ultimas, 24, 16, 392, 56, "Ultimas partidas", 42, Crema, true);
-        txtSinPartidas = Letra(ultimas, 24, 90, 392, 100, "Aun no has jugado partidas.", 24, CremaApagada, false, TextAlignmentOptions.Top);
+        RectTransform ultimas = Caja("Últimas", p, 1120, 362, 440, 638, "panel_madera_oscura");
+        Letra(ultimas, 24, 16, 392, 56, "Últimas partidas", TamTarjeta, Crema, true);
+        txtSinPartidas = Letra(ultimas, 24, 90, 392, 100, "Aún no has jugado partidas.", TamTexto, CremaApagada, false, TextAlignmentOptions.Top);
         filasPartidas = new (GameObject, Image, TextMeshProUGUI, TextMeshProUGUI, TextMeshProUGUI, TextMeshProUGUI, TextMeshProUGUI)[6];
 
         for (int i = 0; i < filasPartidas.Length; i++)
         {
             RectTransform f = Caja("Partida", ultimas, 20, 80 + i * 92, 400, 84);
             RectTransform chipR = Caja("Resultado", f, 0, 18, 112, 44, "placa", Verde);
-            TextMeshProUGUI res = Letra(chipR, 0, 0, 112, 44, "", 18, Color.white, false, TextAlignmentOptions.Center, false);
+            TextMeshProUGUI res = Letra(chipR, 0, 0, 112, 44, "", TamDetalle, Color.white, false, TextAlignmentOptions.Center, false);
             res.fontStyle = FontStyles.Bold;
             res.enableAutoSizing = true;
             res.fontSizeMin = 10;
-            res.fontSizeMax = 18;
+            res.fontSizeMax = TamDetalle;
             res.lineSpacing = -20;
-            TextMeshProUGUI con = Letra(f, 124, 4, 190, 38, "", 22, Crema, false, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI con = Letra(f, 124, 4, 190, 38, "", TamDetalle, Crema, false, TextAlignmentOptions.MidlineLeft);
             con.fontStyle = FontStyles.Bold;
             con.enableWordWrapping = false;
-            TextMeshProUGUI contra = Letra(f, 124, 42, 190, 34, "", 17, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI contra = Letra(f, 124, 42, 190, 34, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.MidlineLeft);
             contra.enableWordWrapping = false;
-            TextMeshProUGUI marcador = Letra(f, 300, 2, 100, 42, "", 30, Crema, true, TextAlignmentOptions.MidlineRight);
-            TextMeshProUGUI cuando = Letra(f, 280, 44, 120, 32, "", 16, CremaApagada, false, TextAlignmentOptions.MidlineRight);
+            TextMeshProUGUI marcador = Letra(f, 300, 2, 100, 42, "", TamBoton, Crema, true, TextAlignmentOptions.MidlineRight);
+            TextMeshProUGUI cuando = Letra(f, 280, 44, 120, 32, "", TamDetalle, CremaApagada, false, TextAlignmentOptions.MidlineRight);
             filasPartidas[i] = (f.gameObject, chipR.GetComponent<Image>(), res, con, contra, marcador, cuando);
         }
 
@@ -898,7 +905,7 @@ public partial class VistaMesaOnlineMus
         txtBotonNombre.text = precioNombre == 0 ? "CAMBIAR NOMBRE (GRATIS)" : "CAMBIAR NOMBRE · " + MonederoMus.Formato(precioNombre);
 #if !MUS_TINKO_SIN_INTERNET
         string codigo = ServiciosUnityMus.CodigoAmigo;
-        txtCodigoPerfil.text = codigo.Length > 0 ? "Codigo de amigo: <b><color=#FFF2D6>" + codigo + "</color></b>" : "Codigo de amigo: (conectando...)";
+        txtCodigoPerfil.text = codigo.Length > 0 ? "Código de amigo: <b><color=" + PaletaMus.HexCrema + ">" + codigo + "</color></b>" : "Código de amigo: (conectando...)";
         if (codigo.Length == 0) _ = ServiciosUnityMus.Preparar();
 #else
         txtCodigoPerfil.text = "";
@@ -915,8 +922,8 @@ public partial class VistaMesaOnlineMus
         txtXpPerfil.text = MonederoMus.Formato(PerfilMus.Copas) + " copas";
         Llenar(barraXpPerfil, PerfilMus.ProgresoRango);
         PerfilMus.Pareja pareja = PerfilMus.ParejaFavorita;
-        txtParejaPerfil.text = pareja == null ? "Pareja favorita: aun ninguna" :
-            "Pareja favorita: <b><color=#FFF2D6>" + pareja.Nombre + "</color></b> · " + pareja.Partidas + " partidas juntos, " + pareja.Ganadas + " ganadas";
+        txtParejaPerfil.text = pareja == null ? "Pareja favorita: aún ninguna" :
+            "Pareja favorita: <b><color=" + PaletaMus.HexCrema + ">" + pareja.Nombre + "</color></b> · " + pareja.Partidas + " partidas juntos, " + pareja.Ganadas + " ganadas";
 
         string[] valores =
         {
@@ -926,7 +933,7 @@ public partial class VistaMesaOnlineMus
         string[] textos =
         {
             "partidas jugadas", "victorias (" + PerfilMus.Ganadas + ")", "ordagos ganados",
-            "mejor racha", "el lance que mas ganas", "monedas ganadas"
+            "mejor racha", "el lance que más ganas", "monedas ganadas"
         };
 
         for (int i = 0; i < 6; i++)
@@ -967,7 +974,7 @@ public partial class VistaMesaOnlineMus
                 (g.CopasCambio != 0 ? "\n<size=85%>" + (g.CopasCambio > 0 ? "+" : "") + g.CopasCambio + " copas</size>" : "");
             filasPartidas[i].Con.text = g.Con;
             filasPartidas[i].Contra.text = g.Contra;
-            filasPartidas[i].Marcador.text = g.Ordago ? "Ordago" : g.Nos + "-" + g.Ellos;
+            filasPartidas[i].Marcador.text = g.Ordago ? "Órdago" : g.Nos + "-" + g.Ellos;
             filasPartidas[i].Cuando.text = PerfilMus.Hace(g.Fecha);
         }
     }
@@ -985,9 +992,9 @@ public partial class VistaMesaOnlineMus
     private GameObject CrearPantallaAmigos()
     {
         RectTransform p = Caja("Amigos", contenidoMenu, 0, 0, 1560, 1000);
-        Letra(p, 0, 0, 400, 74, "Amigos", 62, Oro, true);
-        botonPestanaAmigosLista = BotonEn(p, 330, 8, 300, 62, "gris", "AMIGOS", () => { pestanaSolicitudes = false; versionAmigosPintada = -1; }, 24);
-        botonPestanaSolicitudes = BotonEn(p, 646, 8, 330, 62, "gris", "SOLICITUDES", () => { pestanaSolicitudes = true; versionAmigosPintada = -1; }, 24);
+        Letra(p, 0, 0, 400, 74, "Amigos", TamTitulo, Oro, true);
+        botonPestanaAmigosLista = BotonEn(p, 330, 8, 300, 62, "gris", "AMIGOS", () => { pestanaSolicitudes = false; versionAmigosPintada = -1; });
+        botonPestanaSolicitudes = BotonEn(p, 646, 8, 330, 62, "gris", "SOLICITUDES", () => { pestanaSolicitudes = true; versionAmigosPintada = -1; });
         txtPestanaAmigosLista = botonPestanaAmigosLista.GetComponentInChildren<TextMeshProUGUI>();
         txtPestanaSolicitudes = botonPestanaSolicitudes.GetComponentInChildren<TextMeshProUGUI>();
 
@@ -996,33 +1003,33 @@ public partial class VistaMesaOnlineMus
 
         for (int i = 0; i < filasAmigos.Length; i++)
         {
-            FilaAmigo f = CrearFilaAmigo(lista, 26, 22 + i * 108, 1058, 78, 26, 170);
+            FilaAmigo f = CrearFilaAmigo(lista, 26, 22 + i * 108, 1058, 78, 170);
             // Segunda accion (rechazar) a la izquierda de la primera.
-            f.Accion2 = BotonEn(f.Raiz.transform, 1058 - 170 - 180, 12, 170, 54, "rojo", "RECHAZAR", () => f.AlPulsar2?.Invoke(), 20);
+            f.Accion2 = BotonEn(f.Raiz.transform, 1058 - 170 - 180, 12, 170, 54, "rojo", "RECHAZAR", () => f.AlPulsar2?.Invoke());
             f.TxtAccion2 = f.Accion2.GetComponentInChildren<TextMeshProUGUI>();
             filasAmigos[i] = f;
         }
 
-        txtInfoAmigos = Letra(lista, 40, 40, 1030, 400, "", 28, CremaApagada, false, TextAlignmentOptions.Top);
+        txtInfoAmigos = Letra(lista, 40, 40, 1030, 400, "", TamTexto, CremaApagada, false, TextAlignmentOptions.Top);
 
         RectTransform codigo = Caja("TuCodigo", p, 1130, 0, 430, 294, "panel_pergamino");
-        Letra(codigo, 28, 18, 374, 50, "Tu codigo de amigo", 40, Tinta, true, TextAlignmentOptions.TopLeft, false);
-        txtCodigoAmigoGrande = Letra(codigo, 20, 78, 390, 76, "", 50, Tinta, true, TextAlignmentOptions.Center, false);
+        Letra(codigo, 28, 18, 374, 50, "Tu código de amigo", TamTarjeta, Tinta, true, TextAlignmentOptions.TopLeft, false);
+        txtCodigoAmigoGrande = Letra(codigo, 20, 78, 390, 76, "", TamTarjeta, Tinta, true, TextAlignmentOptions.Center, false);
         txtCodigoAmigoGrande.enableAutoSizing = true;
         txtCodigoAmigoGrande.fontSizeMin = 26;
-        txtCodigoAmigoGrande.fontSizeMax = 50;
-        BotonEn(codigo, 28, 168, 374, 64, "gris", "COPIAR CODIGO", () =>
+        txtCodigoAmigoGrande.fontSizeMax = TamTarjeta;
+        BotonEn(codigo, 28, 168, 374, 64, "gris", "COPIAR CÓDIGO", () =>
         {
 #if !MUS_TINKO_SIN_INTERNET
             if (ServiciosUnityMus.CodigoAmigo.Length > 0)
                 GUIUtility.systemCopyBuffer = ServiciosUnityMus.CodigoAmigo;
 #endif
-        }, 24);
-        Letra(codigo, 28, 240, 374, 44, "Pasaselo a tus amigos para que te anadan.", 19, Tinta, false, TextAlignmentOptions.TopLeft, false);
+        });
+        Letra(codigo, 28, 240, 374, 44, "Pásaselo a tus amigos para que te añadan.", TamDetalle, Tinta, false, TextAlignmentOptions.TopLeft, false);
 
-        RectTransform anadir = Caja("Anadir", p, 1130, 312, 430, 300, "panel_madera");
-        Letra(anadir, 28, 16, 374, 50, "Anadir amigo", 40, Crema, true);
-        Letra(anadir, 28, 70, 374, 32, "Su codigo (Nombre#1234)", 20, CremaApagada);
+        RectTransform anadir = Caja("Añadir", p, 1130, 312, 430, 300, "panel_madera");
+        Letra(anadir, 28, 16, 374, 50, "Añadir amigo", TamTarjeta, Crema, true);
+        Letra(anadir, 28, 70, 374, 32, "Su código (Nombre#1234)", TamDetalle, CremaApagada);
         campoCodigoAmigo = Campo(anadir, new Vector2(0, -106), new Vector2(374, 66), "Nombre#1234", "");
         BotonEn(anadir, 28, 196, 374, 66, "verde", "ENVIAR SOLICITUD", () =>
         {
@@ -1031,7 +1038,7 @@ public partial class VistaMesaOnlineMus
                 campoCodigoAmigo.text = "";
                 MostrarAvisoMonedas(MonederoMus.CanjearCodigoDesarrollador()
                     ? "+" + MonederoMus.Formato(MonederoMus.PremioDesarrollador) + " monedas. ¡A disfrutar!"
-                    : "Ese codigo ya lo has usado.");
+                    : "Ese código ya lo has usado.");
                 return;
             }
 
@@ -1039,10 +1046,10 @@ public partial class VistaMesaOnlineMus
             SocialMus.Instancia.AnadirPorCodigo(campoCodigoAmigo.text);
             campoCodigoAmigo.text = "";
 #endif
-        }, 24);
+        });
 
         RectTransform recientes = Caja("Recientes", p, 1130, 630, 430, 370, "panel_madera_oscura");
-        Letra(recientes, 28, 16, 374, 48, "Jugasteis hace poco", 36, Crema, true);
+        Letra(recientes, 28, 16, 374, 48, "Jugasteis hace poco", TamTarjeta, Crema, true);
         filasRecientes = new (GameObject, Cara, TextMeshProUGUI, Button)[3];
 
         for (int i = 0; i < filasRecientes.Length; i++)
@@ -1050,9 +1057,9 @@ public partial class VistaMesaOnlineMus
             int indice = i;
             RectTransform f = Caja("Reciente", recientes, 24, 80 + i * 92, 382, 76);
             Cara cara = Circulo(f, 0, 6, 62);
-            TextMeshProUGUI nombre = Letra(f, 76, 6, 170, 62, "", 24, Crema, false, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI nombre = Letra(f, 76, 6, 170, 62, "", TamTexto, Crema, false, TextAlignmentOptions.MidlineLeft);
             nombre.enableWordWrapping = false;
-            Button b = BotonEn(f, 256, 10, 126, 54, "morado", "ANADIR", () => AnadirReciente(indice), 20);
+            Button b = BotonEn(f, 256, 10, 126, 54, "morado", "AÑADIR", () => AnadirReciente(indice));
             filasRecientes[i] = (f.gameObject, cara, nombre, b);
         }
 
@@ -1101,7 +1108,7 @@ public partial class VistaMesaOnlineMus
             PintarListaAmigos(filasAmigos, txtInfoAmigos, false);
 
             if (s.AmigosListos && s.Amigos.Count == 0)
-                txtInfoAmigos.text = "Aun no tienes amigos.\n<size=80%>Pasa tu codigo o anade el de un amigo a la derecha.</size>";
+                txtInfoAmigos.text = "Aún no tienes amigos.\n<size=80%>Pasa tu código o añade el de un amigo a la derecha.</size>";
             return;
         }
 
@@ -1144,7 +1151,7 @@ public partial class VistaMesaOnlineMus
 #else
         foreach (FilaAmigo f in filasAmigos) f.Raiz.SetActive(false);
         foreach (var r in filasRecientes) r.Raiz.SetActive(false);
-        txtInfoAmigos.text = "Amigos no disponible en esta version.";
+        txtInfoAmigos.text = "Amigos no disponible en esta versión.";
 #endif
     }
 
@@ -1161,15 +1168,15 @@ public partial class VistaMesaOnlineMus
 
     private GameObject CrearPantallaClasificacion()
     {
-        RectTransform p = Caja("Clasificacion", contenidoMenu, 0, 0, 1560, 1000);
-        Letra(p, 0, 0, 470, 74, "Clasificacion", 62, Oro, true);
+        RectTransform p = Caja("Clasificación", contenidoMenu, 0, 0, 1560, 1000);
+        Letra(p, 0, 0, 470, 74, "Clasificación", TamTitulo, Oro, true);
         chipsClasificacion = Chips(p, 480, 8, 196, 62, 14, new[] { "ESTA SEMANA", "GLOBAL", "AMIGOS" }, i =>
         {
             pestanaClasificacion = i;
 #if !MUS_TINKO_SIN_INTERNET
             SocialMus.Instancia.CargarClasificacion(TipoClasificacion);
 #endif
-        }, 22);
+        });
 
         // Podio: 2.o, 1.o, 3.o
         podio = new (GameObject, Cara, TextMeshProUGUI, RectTransform, TextMeshProUGUI, TextMeshProUGUI)[3];
@@ -1182,13 +1189,13 @@ public partial class VistaMesaOnlineMus
             float tam = i == 0 ? 112 : 92;
             float peanaY = 384 - altos[i];
             Cara cara = Circulo(col, (240 - tam) * 0.5f, peanaY - tam - 52, tam);
-            TextMeshProUGUI nombre = Letra(col, 0, peanaY - 48, 240, 44, "", 26, Crema, false, TextAlignmentOptions.Center);
+            TextMeshProUGUI nombre = Letra(col, 0, peanaY - 48, 240, 44, "", TamTexto, Crema, false, TextAlignmentOptions.Center);
             nombre.fontStyle = FontStyles.Bold;
             nombre.enableWordWrapping = false;
             Color[] medallas = { Oro, new(0.85f, 0.82f, 0.77f), new(0.85f, 0.58f, 0.35f) };
             RectTransform peana = Caja("Peana", col, 0, peanaY, 240, altos[i], "placa", medallas[i]);
-            TextMeshProUGUI puesto = Letra(peana, 0, 10, 240, 64, (i + 1) + ".º", 56, Tinta, true, TextAlignmentOptions.Center, false);
-            TextMeshProUGUI puntos = Letra(peana, 0, 74, 240, 34, "", 22, Tinta, false, TextAlignmentOptions.Center, false);
+            TextMeshProUGUI puesto = Letra(peana, 0, 10, 240, 64, (i + 1) + ".º", TamTarjeta, Tinta, true, TextAlignmentOptions.Center, false);
+            TextMeshProUGUI puntos = Letra(peana, 0, 74, 240, 34, "", TamDetalle, Tinta, false, TextAlignmentOptions.Center, false);
             podio[i] = (col.gameObject, cara, nombre, peana, puesto, puntos);
         }
 
@@ -1203,31 +1210,30 @@ public partial class VistaMesaOnlineMus
             resalte.type = Image.Type.Sliced;
             resalte.color = new Color(1f, 0.8f, 0.3f, 0.35f);
             resalte.raycastTarget = false;
-            TextMeshProUGUI puesto = Letra(f, 12, 4, 96, 56, "", 38, Oro, true, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI puesto = Letra(f, 12, 4, 96, 56, "", TamTarjeta, Oro, true, TextAlignmentOptions.MidlineLeft);
             Cara cara = Circulo(f, 110, 6, 52);
-            TextMeshProUGUI nombre = Letra(f, 176, 4, 640, 56, "", 28, Crema, false, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI nombre = Letra(f, 176, 4, 640, 56, "", TamTexto, Crema, false, TextAlignmentOptions.MidlineLeft);
             nombre.fontStyle = FontStyles.Bold;
-            TextMeshProUGUI puntos = Letra(f, 830, 4, 230, 56, "", 38, Crema, true, TextAlignmentOptions.MidlineRight);
+            TextMeshProUGUI puntos = Letra(f, 830, 4, 230, 56, "", TamTarjeta, Crema, true, TextAlignmentOptions.MidlineRight);
             filasClasif[i] = (f.gameObject, resalte, puesto, cara, nombre, puntos);
         }
 
-        txtInfoClasif = Letra(p, 0, 200, 1110, 300, "", 28, CremaApagada, false, TextAlignmentOptions.Top);
+        txtInfoClasif = Letra(p, 0, 200, 1110, 300, "", TamTexto, CremaApagada, false, TextAlignmentOptions.Top);
 
         RectTransform info = Caja("ComoPuntua", p, 1130, 0, 430, 1000, "panel_pergamino");
-        Letra(info, 28, 20, 374, 56, "Como se puntua", 46, Tinta, true, TextAlignmentOptions.TopLeft, false);
-        Letra(info, 28, 86, 374, 200, "3 puntos por victoria y 1 por partida jugada.\n\nSolo cuentan las partidas con al menos 2 personas: contra bots no.",
-            24, Tinta, false, TextAlignmentOptions.TopLeft, false);
-        Letra(info, 28, 300, 374, 40, "Tus puntos", 30, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
-        txtMisPuntos = Letra(info, 28, 344, 374, 130, "", 24, Tinta, false, TextAlignmentOptions.TopLeft, false);
+        Letra(info, 28, 20, 374, 56, "Cómo se puntúa", TamTarjeta, Tinta, true, TextAlignmentOptions.TopLeft, false);
+        Letra(info, 28, 86, 374, 200, "3 puntos por victoria y 1 por partida jugada.\n\nSolo cuentan las partidas con al menos 2 personas: contra bots no.", TamTexto, Tinta, false, TextAlignmentOptions.TopLeft, false);
+        Letra(info, 28, 300, 374, 40, "Tus puntos", TamTexto, Tinta, false, TextAlignmentOptions.TopLeft, false).fontStyle = FontStyles.Bold;
+        txtMisPuntos = Letra(info, 28, 344, 374, 130, "", TamTexto, Tinta, false, TextAlignmentOptions.TopLeft, false);
         RectTransform reinicio = Caja("Reinicio", info, 28, 494, 374, 126, "panel_madera_oscura");
-        Letra(reinicio, 22, 14, 330, 32, "La semanal se reinicia en", 20, CremaApagada);
-        txtReinicio = Letra(reinicio, 22, 50, 330, 60, "", 44, Oro, true);
+        Letra(reinicio, 22, 14, 330, 32, "La semanal se reinicia en", TamDetalle, CremaApagada);
+        txtReinicio = Letra(reinicio, 22, 50, 330, 60, "", TamTarjeta, Oro, true);
         BotonEn(info, 28, 900, 374, 70, "gris", "ACTUALIZAR", () =>
         {
 #if !MUS_TINKO_SIN_INTERNET
             SocialMus.Instancia.CargarClasificacion(TipoClasificacion);
 #endif
-        }, 26);
+        });
 
         return p.gameObject;
     }
@@ -1236,7 +1242,7 @@ public partial class VistaMesaOnlineMus
     {
         PintarChips(chipsClasificacion, pestanaClasificacion);
         TimeSpan queda = PerfilMus.QuedaSemana;
-        txtReinicio.text = queda.Days + " dias " + queda.Hours + " h";
+        txtReinicio.text = queda.Days + " días " + queda.Hours + " h";
 
 #if !MUS_TINKO_SIN_INTERNET
         SocialMus s = SocialMus.Instancia;
@@ -1281,11 +1287,11 @@ public partial class VistaMesaOnlineMus
 
         txtInfoClasif.text = s.CargandoClasificacion && lista.Count == 0 ? "Cargando..." :
             !string.IsNullOrEmpty(s.ErrorClasificacion) ? "<size=85%>" + s.ErrorClasificacion + "</size>" :
-            lista.Count == 0 && s.TipoCargado == TipoClasificacion ? "Aun no hay nadie en esta clasificacion.\n<size=80%>¡Juega una partida con otra persona y seras el primero!</size>" : "";
+            lista.Count == 0 && s.TipoCargado == TipoClasificacion ? "Aún no hay nadie en esta clasificación.\n<size=80%>¡Juega una partida con otra persona y serás el primero!</size>" : "";
 #else
         foreach (var f in filasClasif) f.Raiz.SetActive(false);
         foreach (var c in podio) c.Raiz.SetActive(false);
-        txtInfoClasif.text = "La clasificacion no esta disponible en esta version.";
+        txtInfoClasif.text = "La clasificación no está disponible en esta versión.";
         txtMisPuntos.text = "Esta semana: " + PerfilMus.PuntosSemana + "\nEn total: " + PerfilMus.PuntosTotal;
 #endif
     }
@@ -1295,8 +1301,8 @@ public partial class VistaMesaOnlineMus
     private GameObject CrearPantallaWifi()
     {
         RectTransform p = Caja("Wifi", contenidoMenu, 0, 0, 1560, 1000);
-        Letra(p, 0, 0, 700, 74, "Misma WiFi", 62, Oro, true);
-        BotonEn(p, 1310, 8, 250, 62, "gris", "VOLVER", () => IrA(PantallaMenu.Inicio), 24);
+        Letra(p, 0, 0, 700, 74, "Misma WiFi", TamTitulo, Oro, true);
+        BotonEn(p, 1310, 8, 250, 62, "gris", "VOLVER", () => IrA(PantallaMenu.Inicio));
 
         RectTransform caja = Caja("Caja", p, 250, 96, 1060, 900, "panel_madera");
         Transform c = caja;

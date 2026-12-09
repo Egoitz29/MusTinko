@@ -50,17 +50,17 @@ Reglas:
 | Textos | **Bitter** (`fuenteTextos`) | Todo lo demás |
 | Cartel especial | Pirata One | Solo trailer y momentos muy puntuales (órdago), nunca en menús |
 
-Escala de tamaños (en unidades del marco de 1880×1000). **Solo estos cinco:**
+Escala de tamaños (en unidades del marco de 1880×1000), en `EscalaLetraMus` (`Assets/Scripts/EscalaLetraMus.cs`). **Solo estos cinco:**
 
 | Rol | Tamaño | Fuente |
 |---|---|---|
 | Título de pantalla | 62 | Alfa Slab, Oro |
 | Título de tarjeta / sección | 44 | Alfa Slab |
-| Botón | 28 | Alfa Slab (lo pone `Boton`) |
+| Botón, chip y cifra pequeña | 28 | Alfa Slab (lo pone `Boton`) |
 | Texto | 26 | Bitter |
 | Texto pequeño / detalle | 22 | Bitter, color apagado |
 
-Nada por debajo de 22 salvo créditos legales. Ver el apartado 6 sobre lo que estos tamaños significan en un iPhone.
+Nada por debajo de 22 salvo créditos legales (`EscalaLetraMus.Legal`, 18). Las cifras grandes (monedas, estadísticas, código de amigo, puesto) van a 44. Ver el apartado 6 sobre lo que estos tamaños significan en un iPhone.
 
 - Mayúsculas solo en botones y chips. Los títulos van en tipo frase ("Salas por Internet").
 - **Siempre con tildes y eñes**: "Clasificación", "Código", "Añadir", "Últimas", "Mínimo", "mañana", "señas". Alfa Slab y Bitter las tienen.
@@ -199,6 +199,5 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 
 ## 10. Deudas conocidas (diciembre 2026)
 
-- El menú usa más de 20 tamaños de letra distintos.
-- Muchos textos van sin tildes.
+- El menú principal (`MenuNuevo.cs`) ya usa solo los cinco tamaños y lleva tildes. Faltan la sala, el creador, la taquilla y el HUD de la partida (`Salas.cs`, `Creador.cs`, `Taquilla.cs`, `Interfaz.cs`, `HudMovil.cs`): siguen con tamaños sueltos y algunos textos sin tildes.
 - El fondo del menú es un color liso: no se ve nada de la taberna.

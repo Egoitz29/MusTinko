@@ -70,7 +70,7 @@ public partial class VistaMesaOnlineMus
         filasInvitar = new FilaAmigo[5];
 
         for (int i = 0; i < filasInvitar.Length; i++)
-            filasInvitar[i] = CrearFilaAmigo(panelInvitarSala.transform, 22, 96 + i * 106, 496, 70, 24, 150);
+            filasInvitar[i] = CrearFilaAmigo(panelInvitarSala.transform, 22, 96 + i * 106, 496, 70, 150);
 
         txtInfoInvitar = Letra(panelInvitarSala.transform, 26, 100, 488, 400, "", 24, CremaApagada, false, TextAlignmentOptions.Top);
         panelInvitarSala.SetActive(false);
