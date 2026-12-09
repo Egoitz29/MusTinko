@@ -78,6 +78,10 @@ public class BotProbabilistaMus : IBotMus
 
     public string Nombre { get; }
 
+    // true: decide el mus con la regla de persona (BotReglasMus.CortaMusComoPersona).
+    // false: usa CortarMus y PesoPares (lo que se ajusta entrenando).
+    public bool MusHumano { get; set; } = true;
+
     public BotProbabilistaMus(string nombre, ParametrosProbabilistaMus parametros)
     {
         Nombre = nombre;
@@ -158,6 +162,10 @@ public class BotProbabilistaMus : IBotMus
 
         if (!Contiene(legales, TipoAccionMus.Mus))
             return AccionMus.NoHayMus;
+
+        // En la mesa se corta como una persona (si no, casi nunca hay descarte).
+        if (MusHumano)
+            return BotReglasMus.CortaMusComoPersona(obs) ? AccionMus.NoHayMus : AccionMus.Mus;
 
         int pos = obs.PosicionRespectoMano;
         float g = TablasProbabilidadMus.Probabilidad(obs.Cartas, pos, TablasProbabilidadMus.Grande);

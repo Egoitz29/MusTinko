@@ -465,7 +465,8 @@ public class BotAprendidoMus : IBotMus
 
     public AccionMus Decidir(ObservacionMus obs, IReadOnlyList<AccionMus> legales, Random azar)
     {
-        if (obs.Manas != null || (int)obs.Fase >= 6)
+        // El mus lo decide el respaldo con la regla de persona: la red aprendio a cortarlo casi siempre.
+        if (obs.Manas != null || (int)obs.Fase >= 6 || obs.Fase == FaseMus.Mus)
             return respaldo.Decidir(obs, legales, azar);
 
         List<AccionMus> candidatas = Candidatas(obs, legales);

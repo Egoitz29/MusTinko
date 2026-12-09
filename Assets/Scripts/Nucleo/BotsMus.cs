@@ -353,6 +353,38 @@ public class BotReglasMus : IBotMus
         }
     }
 
+    // Corte del mus "de persona": solo se corta con una mano buena de verdad o si el companero
+    // ha hecho una sena fuerte. Los bots entrenados aprendieron a cortar casi siempre (entre bots
+    // les compensaba) y asi casi nunca se llegaba al descarte.
+    public static bool CortaMusComoPersona(ObservacionMus obs)
+    {
+        EvaluadorManoMus.Resultado e = obs.Evaluacion;
+
+        if (e.Pares == EvaluadorManoMus.TipoPares.Duples || e.Pares == EvaluadorManoMus.TipoPares.Medias)
+            return true;
+
+        if (e.TieneJuego && (e.PuntosJuego == 31 || e.PuntosJuego == 32))
+            return true;
+
+        int reyes = 0;
+        int ases = 0;
+
+        foreach (int rango in e.RangosOrdenados)
+        {
+            if (rango == 8) reyes++;
+            if (rango == 1) ases++;
+        }
+
+        if (reyes >= 3 || ases >= 3)
+            return true;
+
+        if (reyes >= 2 && e.TieneJuego)
+            return true;
+
+        // Sena fuerte del companero (31, duples, tres reyes o tres ases).
+        return FuerzaMusCompanero(obs) >= 0.8f;
+    }
+
     public static float FuerzaMus(EvaluadorManoMus.Resultado e, int[] cartas)
     {
         float f = 0f;
