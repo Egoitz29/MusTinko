@@ -282,32 +282,49 @@ public partial class VistaMesaOnlineMus
     {
         estorbosAhora.Clear();
 
+        // La lista de lo que podria estorbar se hace MIENTRAS NO miras las cartas (buscar todos los objetos de la
+        // escena es caro: si se hiciera al bajar la vista, daria un tiron justo al mover la camara).
+        if (manoJugador != null && (rendersEscena == null || (!activo && Time.time > proximoRepasoEscena)))
+        {
+            rendersEscena = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            proximoRepasoEscena = Time.time + 15f;
+            estorbosPosibles.Clear();
+
+            foreach (Renderer r in rendersEscena)
+                if (r != null && !(r is ParticleSystemRenderer) && !r.transform.IsChildOf(manoJugador) && !EsDeTusManos(r))
+                    estorbosPosibles.Add(r);
+        }
+
         if (activo && manoJugador != null)
         {
-            if (rendersEscena == null || Time.time > proximoRepasoEscena)
-            {
-                rendersEscena = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
-                proximoRepasoEscena = Time.time + 3f;
-            }
-
             Vector3 origen = cam.transform.position;
-            List<Vector3> puntos = new();
+            puntosVista.Clear();
 
             foreach (Transform carta in PuntosDeLaMano())
                 for (int esq = 0; esq < 5; esq++)
                 {
                     Vector2 p = esq == 4 ? Vector2.zero : new Vector2(esq % 2 == 0 ? -0.6f : 0.6f, esq < 2 ? -0.6f : 0.6f);
-                    puntos.Add(carta.TransformPoint(p.x, p.y, 0f));
+                    puntosVista.Add(carta.TransformPoint(p.x, p.y, 0f));
                 }
 
-            foreach (Renderer r in rendersEscena)
+            // La caja que va de tu camara a tus cartas: solo lo que la toca puede taparlas (se descarta casi todo
+            // sin lanzar ningun rayo).
+            Bounds pasillo = new(origen, Vector3.zero);
+
+            foreach (Vector3 punto in puntosVista)
+                pasillo.Encapsulate(punto);
+
+            foreach (Renderer r in estorbosPosibles)
             {
-                if (r == null || (!r.enabled && !estorbosOcultos.Contains(r)) || r.transform.IsChildOf(manoJugador) || r is ParticleSystemRenderer)
+                if (r == null || (!r.enabled && !estorbosOcultos.Contains(r)))
                     continue;
 
                 Bounds b = r.bounds;
 
-                foreach (Vector3 punto in puntos)
+                if (!b.Intersects(pasillo))
+                    continue;
+
+                foreach (Vector3 punto in puntosVista)
                 {
                     Vector3 hacia = punto - origen;
                     float distancia = hacia.magnitude;
@@ -322,7 +339,8 @@ public partial class VistaMesaOnlineMus
         }
 
         // Se vuelve a ensenar lo que ya no estorba, y se esconde lo nuevo.
-        List<Renderer> volver = new();
+        List<Renderer> volver = estorbosQueVuelven;
+        volver.Clear();
 
         foreach (Renderer r in estorbosOcultos)
             if (!estorbosAhora.Contains(r))
@@ -342,6 +360,18 @@ public partial class VistaMesaOnlineMus
                 r.enabled = false;
                 estorbosOcultos.Add(r);
             }
+    }
+
+    private readonly List<Renderer> estorbosPosibles = new();
+    private readonly List<Renderer> estorbosQueVuelven = new();
+    private readonly List<Vector3> puntosVista = new();
+
+    // Tus manos (las de Blender y las de antes) estan delante o detras de las cartas: nunca son un estorbo.
+    private bool EsDeTusManos(Renderer r)
+    {
+        Transform t = r.transform;
+        return (poseManos != null && t.IsChildOf(poseManos.transform)) || t.name.StartsWith("TusManos") ||
+               (t.root != null && (t.root.name.StartsWith("TusManos") || t.root.name.StartsWith("ManoHumana"))) || r.GetComponentInParent<ManoHumanaMus>() != null;
     }
 
     private IEnumerable<Transform> PuntosDeLaMano()

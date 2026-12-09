@@ -295,19 +295,30 @@ public partial class VistaMesaOnlineMus
             rendersOcultos.Clear();
             modeloOculto = modelo;
             sillaOculta = silla;
+            proximoRepasoOcultos = 0f;   // al cambiar de silla se esconde ya, sin esperar
         }
 
-        // Cada frame, por si han aparecido piezas nuevas (complementos, cartas...).
+        // Por si han aparecido piezas nuevas (complementos, cartas...): dos veces por segundo basta, y recorrer todas
+        // las piezas en cada fotograma costaba (y llenaba la memoria de basura, que luego da tirones).
+        if (Time.unscaledTime < proximoRepasoOcultos)
+            return;
+
+        proximoRepasoOcultos = Time.unscaledTime + 0.5f;
         Ocultar(modeloOculto);
         Ocultar(sillaOculta);
     }
+
+    private float proximoRepasoOcultos;
+    private readonly List<Renderer> piezasParaOcultar = new();
 
     private void Ocultar(GameObject objeto)
     {
         if (objeto == null)
             return;
 
-        foreach (Renderer r in objeto.GetComponentsInChildren<Renderer>(true))
+        objeto.GetComponentsInChildren(true, piezasParaOcultar);
+
+        foreach (Renderer r in piezasParaOcultar)
         {
             if (!r.enabled)
                 continue;

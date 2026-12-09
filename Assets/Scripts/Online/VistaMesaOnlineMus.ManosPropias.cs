@@ -163,9 +163,13 @@ public partial class VistaMesaOnlineMus
                 yield return t;
     }
 
+    private static readonly List<Renderer> piezasCarta = new();
+
     private static bool AlgoSeVe(Transform t)
     {
-        foreach (Renderer r in t.GetComponentsInChildren<Renderer>())
+        t.GetComponentsInChildren(piezasCarta);   // lista reutilizada: sin basura en memoria cada fotograma
+
+        foreach (Renderer r in piezasCarta)
             if (r.enabled && !(r is ParticleSystemRenderer))
                 return true;
 
