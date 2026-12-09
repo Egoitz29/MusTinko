@@ -500,7 +500,7 @@ public class ManoHumanaMus : MonoBehaviour
         if (puno != null)
         {
             puno.SetPositionAndRotation(fin - haciaDedos * (rFin * 0.35f), Quaternion.LookRotation(haciaDedos, raiz.up));
-            puno.localScale = new Vector3(rFin * 2.7f, rFin * 2.7f, rFin * 1.5f);
+            puno.localScale = new Vector3(rFin * 2.15f, rFin * 2.15f, rFin * 0.9f);
         }
     }
 

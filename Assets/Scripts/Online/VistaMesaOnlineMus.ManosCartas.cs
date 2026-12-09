@@ -273,10 +273,20 @@ public partial class VistaMesaOnlineMus
     }
 
     // Mirando las cartas, cada pocos segundos se saca un poco una y se vuelve a meter (como ordenando la mano).
+    // Quitado (quedaba raro): si se vuelve a querer, marca recolocarCartas en el Inspector.
+    [Tooltip("De vez en cuando sacan un poco una carta del abanico y la vuelven a meter.")]
+    [SerializeField] private bool recolocarCartas = false;
+
     private void RecolocarDeVezEnCuando(AbanicoMano a, float w)
     {
         if (a.CartaRecolocar >= 0 && Time.time - a.InicioRecolocar > 1.3f)
             a.CartaRecolocar = -1;
+
+        if (!recolocarCartas)
+        {
+            a.CartaRecolocar = -1;
+            return;
+        }
 
         if (a.ProximoRecolocar <= 0f)
             a.ProximoRecolocar = Time.time + Random.Range(2f, 6f);
