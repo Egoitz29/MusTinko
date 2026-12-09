@@ -91,6 +91,7 @@ Todos se construyen con las piezas que ya existen; no crear sprites ni estilos p
 - **Cara**: `Circulo` con la inicial y el color del jugador.
 - **Barra de progreso**: `Barra` y `Llenar` (`barra_nosotros` o `barra_ellos`).
 - **Placa**: sprite `placa` teñido para etiquetas (rango, "AMIGO", resultado).
+- **Icono**: `IconosMus.Sprite(IconoMus.X)`, de una sola tinta y dibujado por código (`Assets/Scripts/Online/IconosMus.cs`); se tiñe con el color del texto al que acompaña. Uno por pantalla: Inicio = naipe, Salas = puerta, Perfil = txapela, Amigos = dos vasos, Clasificación = copa, Misma WiFi = farol, Taquilla = percha. Un icono nuevo se añade ahí con el mismo grosor de trazo, no como sprite suelto.
 - **Insignia**: círculo rojo oscuro con número blanco, arriba a la derecha del botón.
 - **Campo de texto**: `Campo` (pergamino con tinta).
 
@@ -143,7 +144,7 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - "JUGAR YA" **voltea el naipe** y de ahí se pasa a la mesa.
 
 ### Navegación
-- La pestaña elegida tiene una marca que **se desliza** hasta la nueva al cambiar, en vez de cambiar de golpe.
+- La pestaña elegida tiene una marca que **se desliza** hasta la nueva al cambiar, en vez de cambiar de golpe. En la barra lateral las pestañas no llevan papel: icono y texto en crema apagada sobre la madera, y la elegida en crema sobre la marca naranja (`PintarNavegacion`).
 - Cambio de pantalla: la que sale se funde y la que entra llega desplazándose unas 40 unidades.
 
 ### Monedas y premios (el momento más satisfactorio)

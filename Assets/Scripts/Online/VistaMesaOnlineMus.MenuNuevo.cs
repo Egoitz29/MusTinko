@@ -23,6 +23,9 @@ public partial class VistaMesaOnlineMus
     private PantallaMenu pantallaMenu = PantallaMenu.Inicio;
     private readonly Dictionary<PantallaMenu, GameObject> pantallasMenu = new();
     private readonly Dictionary<PantallaMenu, Button> botonesNav = new();
+    private readonly Dictionary<PantallaMenu, Image> iconosNav = new();
+    private RectTransform marcaNav;
+    private bool marcaNavColocada;
     private float siguienteRefrescoMenu;
     private GameObject insigniaAmigos;
     private TextMeshProUGUI txtInsigniaAmigos;
@@ -186,8 +189,7 @@ public partial class VistaMesaOnlineMus
         foreach (KeyValuePair<PantallaMenu, GameObject> par in pantallasMenu)
             par.Value.SetActive(par.Key == p);
 
-        foreach (KeyValuePair<PantallaMenu, Button> par in botonesNav)
-            PintarPestana(par.Value, par.Key == p || (p == PantallaMenu.Wifi && par.Key == PantallaMenu.Inicio));
+        PintarNavegacion(p == PantallaMenu.Wifi ? PantallaMenu.Inicio : p);
 
 #if !MUS_TINKO_SIN_INTERNET
         if (p == PantallaMenu.Salas)
@@ -212,19 +214,27 @@ public partial class VistaMesaOnlineMus
         TextMeshProUGUI logo = Letra(nav, 14, 10, 272, 120, "<size=70%>Mus</size>\nTINKO", TamTitulo, Oro, true, TextAlignmentOptions.Center);
         logo.lineSpacing = -28f;
 
-        (PantallaMenu, string)[] items =
+        (PantallaMenu, string, IconoMus)[] items =
         {
-            (PantallaMenu.Inicio, "INICIO"), (PantallaMenu.Salas, "SALAS"), (PantallaMenu.Perfil, "PERFIL"),
-            (PantallaMenu.Amigos, "AMIGOS"), (PantallaMenu.Clasificacion, "CLASIFICACIÓN")
+            (PantallaMenu.Inicio, "INICIO", IconoMus.Naipe), (PantallaMenu.Salas, "SALAS", IconoMus.Puerta),
+            (PantallaMenu.Perfil, "PERFIL", IconoMus.Txapela), (PantallaMenu.Amigos, "AMIGOS", IconoMus.Vasos),
+            (PantallaMenu.Clasificacion, "CLASIFICACIÓN", IconoMus.Copa)
         };
+
+        // La marca de la pestaña elegida va por debajo de las pestañas y se desliza de una a otra.
+        marcaNav = Caja("MarcaPestana", nav, 22, 140, 256, 74, "boton_naranja");
+        marcaNav.GetComponent<Image>().sprite = SpriteUI("boton_naranja", 22);
 
         for (int i = 0; i < items.Length; i++)
         {
             PantallaMenu destino = items[i].Item1;
-            botonesNav[destino] = BotonEn(nav, 22, 140 + i * 88, 256, 74, "gris", items[i].Item2, () => IrA(destino));
+            Button b = BotonEn(nav, 22, 140 + i * 88, 256, 74, "gris", items[i].Item2, () => IrA(destino));
+            b.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f); // sin papel: texto sobre la madera
+            iconosNav[destino] = PonerIcono(b, items[i].Item3);
+            botonesNav[destino] = b;
         }
 
-        BotonEn(nav, 22, 140 + items.Length * 88, 256, 74, "morado", "TAQUILLA", AbrirTaquilla);
+        PonerIcono(BotonEn(nav, 22, 140 + items.Length * 88, 256, 74, "morado", "TAQUILLA", AbrirTaquilla), IconoMus.Percha);
 
         // Aviso de solicitudes de amistad sobre el boton AMIGOS.
         RectTransform insignia = Caja("Insignia", botonesNav[PantallaMenu.Amigos].transform, 214, -8, 46, 46);
@@ -250,6 +260,57 @@ public partial class VistaMesaOnlineMus
                 ParticulasUIMus.Destellos(moneda.rectTransform, 2);
             }
         });
+    }
+
+    // Icono a la izquierda del botón y el texto alineado detrás (barra lateral).
+    private Image PonerIcono(Button b, IconoMus icono)
+    {
+        GameObject go = new("Icono", typeof(RectTransform), typeof(Image));
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.SetParent(b.transform, false);
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.pivot = new Vector2(0f, 0.5f);
+        rt.anchoredPosition = new Vector2(16f, 0f);
+        rt.sizeDelta = new Vector2(48f, 48f);
+        Image img = go.GetComponent<Image>();
+        img.sprite = IconosMus.Sprite(icono);
+        img.raycastTarget = false;
+
+        TextMeshProUGUI t = b.GetComponentInChildren<TextMeshProUGUI>(true);
+        t.rectTransform.offsetMin = new Vector2(76f, t.rectTransform.offsetMin.y);
+        t.alignment = TextAlignmentOptions.MidlineLeft;
+        t.fontSizeMin = TamDetalle;
+        img.color = t.color;
+        return img;
+    }
+
+    // Pestaña elegida en crema sobre la marca naranja; las demás, en crema apagada sobre la madera.
+    // La marca se desliza a la nueva pestaña (la primera vez se coloca sin animar).
+    private void PintarNavegacion(PantallaMenu elegida)
+    {
+        foreach (KeyValuePair<PantallaMenu, Button> par in botonesNav)
+        {
+            bool activa = par.Key == elegida;
+            TextMeshProUGUI t = par.Value.GetComponentInChildren<TextMeshProUGUI>(true);
+            t.color = activa ? Crema : CremaApagada;
+            t.outlineWidth = 0.18f;
+            iconosNav[par.Key].color = t.color;
+        }
+
+        if (!botonesNav.TryGetValue(elegida, out Button destino))
+            return;
+
+        Vector2 sitio = ((RectTransform)destino.transform).anchoredPosition;
+
+        if (!marcaNavColocada)
+        {
+            marcaNav.anchoredPosition = sitio;
+            AnimUIMus.Desplazar(marcaNav, sitio, 0f);
+            marcaNavColocada = true;
+            return;
+        }
+
+        AnimUIMus.Desplazar(marcaNav, sitio, AnimUIMus.Pantalla, AnimUIMus.Curva.Rebote);
     }
 
     // ------------------------------------------------------------------ aviso / invitaciones
@@ -1309,7 +1370,11 @@ public partial class VistaMesaOnlineMus
     private GameObject CrearPantallaWifi()
     {
         RectTransform p = Caja("Wifi", contenidoMenu, 0, 0, 1560, 1000);
-        Letra(p, 0, 0, 700, 74, "Misma WiFi", TamTitulo, Oro, true);
+        Image farol = Caja("Farol", p, 0, 8, 56, 56).gameObject.AddComponent<Image>();
+        farol.sprite = IconosMus.Sprite(IconoMus.Farol);
+        farol.color = Oro;
+        farol.raycastTarget = false;
+        Letra(p, 72, 0, 700, 74, "Misma WiFi", TamTitulo, Oro, true);
         BotonEn(p, 1310, 8, 250, 62, "gris", "VOLVER", () => IrA(PantallaMenu.Inicio));
 
         RectTransform caja = Caja("Caja", p, 250, 96, 1060, 900, "panel_madera");
