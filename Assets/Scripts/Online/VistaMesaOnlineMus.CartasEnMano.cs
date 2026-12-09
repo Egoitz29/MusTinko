@@ -24,6 +24,10 @@ public partial class VistaMesaOnlineMus
     [SerializeField] private float subidaCartasAlMirar = 0.2f;
     [Tooltip("Cuanto se acercan a la cara al mirarlas (en altos de carta).")]
     [SerializeField] private float acercarCartasAlMirar = 0.35f;
+    [Tooltip("A que distancia del cuerpo sujetan los Tinkos las cartas (comparado con su altura). Menos = brazos mas cortos.")]
+    [UnityEngine.Range(0.2f, 0.5f)][SerializeField] private float distanciaCartasPecho = 0.33f;
+    [Tooltip("Cuanto mas bajas que la barbilla van las cartas (en altos de carta).")]
+    [UnityEngine.Range(0f, 0.5f)][SerializeField] private float bajadaCartasPecho = 0.2f;
 
     [Header("Tamano segun el personaje")]
     [Tooltip("Alto de la carta comparado con la distancia entre las dos manos del personaje.")]
@@ -330,10 +334,12 @@ public partial class VistaMesaOnlineMus
             // hacia la mesa ni a la altura de la tripa), asi los brazos quedan cortos y doblados.
             if (manosConCartas && a.ManoD != null && a.ManoI != null && !probador)
             {
-                Vector3 pecho = cabeza + haciaCentro * (minimo + altoCarta * 0.08f);
+                // Mas cerca del cuerpo y algo mas bajas que la barbilla: con los brazos de goma, cuanto mas lejos, mas
+                // largos se ven. Por debajo de la cabeza ya no hace falta separarlas tanto (la cabeza queda encima).
+                Vector3 pecho = cabeza + haciaCentro * (altoPersonaje * distanciaCartasPecho + altoCarta * 0.1f);
                 ancla.x = pecho.x;
                 ancla.z = pecho.z;
-                ancla.y = techo - altoCarta * 0.08f;
+                ancla.y = techo - altoCarta * bajadaCartasPecho;
             }
 
             a.Raiz.transform.localScale = Vector3.one * escala;
