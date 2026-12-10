@@ -136,6 +136,7 @@ public partial class VistaMesaOnlineMus
         SitioMapa s = new();
         GameObject raiz = new("Sitio_" + puesto, typeof(RectTransform));
         s.Raiz = Rect(raiz, centroMapa, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(TamCaraMapa, TamCaraMapa));
+        CrearVozMapaFondo(puesto, s.Raiz);   // chat de voz: zona de toque y aro de quien habla (Voz.cs)
 
         s.Halo = Imagen("Halo", s.Raiz, "brillo", TamCaraMapa * 1.9f, new Color(1f, 0.82f, 0.35f, 0f));
         s.Aro = Imagen("Aro", s.Raiz, "anillo", TamCaraMapa + 26f, Color.white);
@@ -198,6 +199,7 @@ public partial class VistaMesaOnlineMus
         s.Amistad = boton.GetComponent<Button>();
         s.Amistad.onClick.AddListener(() => PedirAmistadEnMesa(puestoAmigo));
         s.Amistad.gameObject.SetActive(false);
+        CrearVozMapaMarca(puesto, s.Raiz);
         return s;
     }
 
@@ -308,6 +310,7 @@ public partial class VistaMesaOnlineMus
             s.Placa.color = fuera ? placa * 0.6f : placa;
             s.Nombre.text = p == local ? "TÚ" : NombreCorto(p, 10);
             s.Amistad.gameObject.SetActive(PuedePedirAmistad(p, local, e));
+            ActualizarVozMapa(p, local);
         }
 
         // Flecha hacia el que habla.

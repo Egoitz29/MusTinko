@@ -249,6 +249,7 @@ public class PartidaOnlineMus : NetworkBehaviour
         if (!IsServer)
             return;
 
+        canalVoz = "mus" + Guid.NewGuid().ToString("N").Substring(0, 16);   // canal de voz de esta mesa (VozMus)
         NetworkManager.OnClientConnectedCallback += ClienteConectado;
         NetworkManager.OnClientDisconnectCallback += ClienteDesconectado;
         PrepararSala();
@@ -261,6 +262,8 @@ public class PartidaOnlineMus : NetworkBehaviour
         ModoManasSala = false;
         ManasLocales = null;
         estado = EstadoInicial();
+        canalVoz = "";
+        CanalVozVisto = "";
 
         if (IsServer && NetworkManager != null)
         {
@@ -356,9 +359,14 @@ public class PartidaOnlineMus : NetworkBehaviour
 
     private string IdJugadorDe(ulong id) => id != SinCliente && idsJugadorClientes.TryGetValue(id, out string s) ? s : "";
 
+    // Canal de voz de la mesa (Vivox, ver VozMus): lo inventa el anfitrion y se reparte con los ids.
+    private string canalVoz = "";
+    public string CanalVozVisto { get; private set; } = "";
+
     [Rpc(SendTo.ClientsAndHost)]
-    private void IdsJugadorRpc(string i0, string i1, string i2, string i3)
+    private void IdsJugadorRpc(string i0, string i1, string i2, string i3, string canal)
     {
+        CanalVozVisto = canal ?? "";
         idsJugadorVistos[0] = i0;
         idsJugadorVistos[1] = i1;
         idsJugadorVistos[2] = i2;
@@ -436,7 +444,7 @@ public class PartidaOnlineMus : NetworkBehaviour
         SalaRpc(sitiosSala[0], sitiosSala[1], sitiosSala[2], sitiosSala[3], n[0], n[1], n[2], n[3], string.Join(", ", sinSitio), ApuestasPermitidas ? apuestaSala : 0,
             AspectoDe(sitiosSala[0]), AspectoDe(sitiosSala[1]), AspectoDe(sitiosSala[2]), AspectoDe(sitiosSala[3]),
             pj[0] * 1000 + pj[1] * 100 + pj[2] * 10 + pj[3], modoManas);
-        IdsJugadorRpc(IdJugadorDe(sitiosSala[0]), IdJugadorDe(sitiosSala[1]), IdJugadorDe(sitiosSala[2]), IdJugadorDe(sitiosSala[3]));
+        IdsJugadorRpc(IdJugadorDe(sitiosSala[0]), IdJugadorDe(sitiosSala[1]), IdJugadorDe(sitiosSala[2]), IdJugadorDe(sitiosSala[3]), canalVoz);
     }
 
     private bool EstaConectado(ulong id)

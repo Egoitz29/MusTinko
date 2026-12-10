@@ -99,6 +99,11 @@ Todos se construyen con las piezas que ya existen; no crear sprites ni estilos p
 - **Campo de texto**: `Campo` (pergamino con tinta).
 - **Chapas de la mesa** (lo que dice cada jugador: "2 MÁS", "PASO", "QUIERO"…): ya no hay bocadillos flotando sobre las cabezas. Cada jugador tiene una **plaquita de `panel_madera_oscura` de pie en el borde de la mesa**, delante de él, vuelta hacia ti y echada unos 30° hacia atrás, con un punto del color del jugador y el texto en mayúsculas, Alfa Slab 44 y crema. Va un poco torcida (±1,2°), como un naipe. Al aparecer cae sobre la mesa con un pequeño rebote (con "Reducir movimiento", solo aparece). Está en `VistaMesaOnlineMus.Chapas.cs`. Si se desmarca `chapasEnLaMesa`, vuelven los bocadillos de antes.
 - **Tira de lo dicho**: mientras miras tus cartas no se ven ni chapas ni bocadillos (taparían las cartas). Lo que dicen los demás sale en una fila de pastillas de madera oscura, centrada debajo de "LEVANTA LA CABEZA": nombre en el color del jugador y lo dicho en crema, Alfa Slab 28 (40 en el móvil). Lo tuyo no sale: ya lo sabes.
+- **Chat de voz** (`VistaMesaOnlineMus.Voz.cs`, servicio `VozMus` con Unity Vivox): solo se ve si estás sentado con otra persona y "VOZ" está encendido en el Perfil.
+  - **Botón del micro**: redondo, de 118 × 118 (44 pt en el iPhone), abajo a la izquierda, a la derecha del minimapa y separado 16. Va en **naranja con el micro** si está abierto y en **gris con el micro tachado** si está cerrado o no hay permiso, como un chip. Mientras conecta se ve medio transparente.
+  - **Quién habla**: un **aro verde** (`PaletaMus.Verde`) que late alrededor de su cara en el minimapa y alrededor de tu botón del micro cuando hablas tú. Con "Reducir movimiento" no late: se queda fijo. El verde se usa porque significa "conectado" y no choca con el aro dorado del turno.
+  - **Silenciar a alguien**: se toca su cara en el minimapa (zona invisible de 160 alrededor de la cara). Sale una chapita redonda de madera oscura con el micro tachado en crema, abajo a la derecha de la cara, y un aviso de una línea. Al tocar tu propia cara se abre o se cierra tu micro.
+  - Iconos `IconoMus.Micro` y `IconoMus.MicroTachado` en `IconosMus`.
 
 ## 6. Móvil e iOS (lo más importante)
 
@@ -197,7 +202,7 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Es la forma de decir "empieza por aquí" sin escribir un tutorial.
 
 ### Ajustes y accesibilidad
-- Interruptores de **sonido** y **vibración** en el perfil, guardados en `PlayerPrefs` (`SonidosUIMus.Activo` y `VibracionMus.Activo`). Son dos chips arriba a la derecha, junto al título "Perfil": naranja encendido y gris apagado, como cualquier chip. Al encender uno se oye o se nota al momento, para que se sepa que funciona.
+- Interruptores de **chat de voz**, **sonido** y **vibración** en el perfil, guardados en `PlayerPrefs` (`VozMus.Activo`, `SonidosUIMus.Activo` y `VibracionMus.Activo`). Son tres chips de 200 arriba a la derecha, junto al título "Perfil" (VOZ, SONIDO y VIBRACIÓN): naranja encendido y gris apagado, como cualquier chip. Al encender uno se oye o se nota al momento, para que se sepa que funciona.
 - Respetar el modo silencio del iPhone y "Reducir movimiento" de iOS: sin rebotes ni vuelos, solo fundidos.
 
 ### Cómo se monta (para mantenerlo uniforme)

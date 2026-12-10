@@ -19,6 +19,7 @@ public static class IOSMus
     private const string EscenaCarga = "Assets/Scenes/Carga.unity";
     private const string Identificador = "com.mustinko.juego";
     private const string CarpetaBuilds = "Builds/iOS";
+    private const string TextoMicro = "Para hablar con los jugadores de tu mesa en el chat de voz. Puedes apagarlo cuando quieras.";
 
     [MenuItem("Mus TINKO/iOS/1. Preparar ajustes de iOS")]
     public static void Preparar()
@@ -33,6 +34,7 @@ public static class IOSMus
         PlayerSettings.iOS.hideHomeButton = true;   // la rayita de abajo se esconde sola
         PlayerSettings.statusBarHidden = true;
         PlayerSettings.iOS.appleEnableAutomaticSigning = true;
+        PlayerSettings.iOS.microphoneUsageDescription = TextoMicro;   // chat de voz (VozMus)
 
         string actual = PlayerSettings.GetApplicationIdentifier(ios);
         if (string.IsNullOrEmpty(actual) || actual.StartsWith("com.DefaultCompany") || actual.StartsWith("com.Unity"))
@@ -136,6 +138,8 @@ public static class IOSMus
 
         // El modo "Misma WiFi" busca mesas en la red de casa: iOS pregunta permiso con este texto.
         raiz.SetString("NSLocalNetworkUsageDescription", "Para encontrar mesas de Mus TINKO en tu misma WiFi.");
+        // El chat de voz de la mesa (Vivox) usa el micro: sin este texto, iOS cierra la app al pedirlo.
+        raiz.SetString("NSMicrophoneUsageDescription", TextoMicro);
         // Solo se usa el cifrado normal de Internet (HTTPS): asi App Store Connect no pregunta cada vez.
         raiz.SetBoolean("ITSAppUsesNonExemptEncryption", false);
         raiz.SetBoolean("UIRequiresFullScreen", true);

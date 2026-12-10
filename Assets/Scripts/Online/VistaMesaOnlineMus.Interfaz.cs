@@ -1566,6 +1566,7 @@ public partial class VistaMesaOnlineMus
         ActualizarSala(enMesa, empezada);
         AjustarInterfazDemo(enMesa, empezada, revision);
         ActualizarMinimapa(empezada, revision);
+        ActualizarVoz(enMesa, revision);
         ActualizarMandoMirada(empezada && !revision);
         ActualizarManasUI(enMesa, empezada, revision);
 

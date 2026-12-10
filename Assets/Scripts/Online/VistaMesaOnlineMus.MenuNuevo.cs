@@ -1171,10 +1171,15 @@ public partial class VistaMesaOnlineMus
         });
         txtBotonNombre = cambiar.GetComponentInChildren<TextMeshProUGUI>(true);
 
-        Letra(p, 450, 0, 600, 74, "Perfil", TamTitulo, Oro, true);
+        Letra(p, 450, 0, 460, 74, "Perfil", TamTitulo, Oro, true);
 
-        // Interruptores de sonido y vibración: chips junto al título, naranja encendido y gris apagado.
-        Button chipSonido = null, chipVibracion = null;
+        // Interruptores de chat de voz, sonido y vibración: chips junto al título, naranja encendido y gris apagado.
+        Button chipVoz = null, chipSonido = null, chipVibracion = null;
+        chipVoz = BotonEn(p, 928, 9, 200, 56, "gris", "VOZ", () =>
+        {
+            VozMus.Activo = !VozMus.Activo;
+            PintarPestana(chipVoz, VozMus.Activo);
+        });
         chipSonido = BotonEn(p, 1144, 9, 200, 56, "gris", "SONIDO", () =>
         {
             SonidosUIMus.Activo = !SonidosUIMus.Activo;
@@ -1187,6 +1192,7 @@ public partial class VistaMesaOnlineMus
             PintarPestana(chipVibracion, VibracionMus.Activo);
             VibracionMus.Impacto(VibracionMus.Fuerza.Media);   // al encenderla, se nota al momento
         });
+        PintarPestana(chipVoz, VozMus.Activo);
         PintarPestana(chipSonido, SonidosUIMus.Activo);
         PintarPestana(chipVibracion, VibracionMus.Activo);
 

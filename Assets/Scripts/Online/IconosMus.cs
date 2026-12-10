@@ -4,7 +4,7 @@ using UnityEngine;
 // Iconos de una sola tinta (blancos, se tiñen con Image.color) dibujados por código con formas:
 // así no hace falta importar sprites y todos comparten el mismo grosor de trazo.
 // Docs/ESTILO_UI.md, apartado 5 ("Icono").
-public enum IconoMus { Naipe, Puerta, Txapela, Vasos, Copa, Farol, Percha }
+public enum IconoMus { Naipe, Puerta, Txapela, Vasos, Copa, Farol, Percha, Micro, MicroTachado }
 
 public static class IconosMus
 {
@@ -27,6 +27,8 @@ public static class IconosMus
             IconoMus.Vasos => Vasos,
             IconoMus.Copa => Copa,
             IconoMus.Farol => Farol,
+            IconoMus.Micro => Micro,
+            IconoMus.MicroTachado => MicroTachado,
             _ => Percha
         };
 
@@ -113,6 +115,23 @@ public static class IconosMus
         Vector2 a = new(0f, 0.18f), b = new(-0.86f, -0.42f), c = new(0.86f, -0.42f);
         float triangulo = Mathf.Min(Segmento(p, a, b), Mathf.Min(Segmento(p, a, c), Segmento(p, b, c))) - Trazo;
         return Mathf.Min(Mathf.Min(gancho, cuello), triangulo);
+    }
+
+    // Chat de voz: micrófono de pie (cápsula, horquilla y peana).
+    private static float Micro(Vector2 p)
+    {
+        float capsula = Caja(p, new Vector2(0f, 0.3f), new Vector2(0.22f, 0.4f), 0.22f);
+        float horquilla = Mathf.Max(Mathf.Abs(Circulo(p, new Vector2(0f, 0.14f), 0.42f)) - Trazo, p.y - 0.14f);
+        float pie = Segmento(p, new Vector2(0f, -0.28f), new Vector2(0f, -0.58f)) - Trazo;
+        float peana = Segmento(p, new Vector2(-0.26f, -0.62f), new Vector2(0.26f, -0.62f)) - Trazo;
+        return Mathf.Min(Mathf.Min(capsula, horquilla), Mathf.Min(pie, peana));
+    }
+
+    // Micrófono cerrado: el mismo, cruzado por una raya con un hueco alrededor.
+    private static float MicroTachado(Vector2 p)
+    {
+        float raya = Segmento(p, new Vector2(-0.66f, 0.74f), new Vector2(0.66f, -0.74f));
+        return Mathf.Min(Mathf.Max(Micro(p), -(raya - Trazo * 2.6f)), raya - Trazo);
     }
 
     // ------------------------------------------------------------------ formas (distancia con signo)

@@ -22,7 +22,7 @@ public class SalaInternetMus : MonoBehaviour
     private const string ClaveApuesta = "apuesta";
     private const string ClaveTantos = "tantos";
     private const string ClaveNombre = "nombre";
-    private const string VersionSalas = "mus1";   // si cambian las reglas de red, se sube y no se mezclan versiones
+    private const string VersionSalas = "mus2";   // si cambian las reglas de red, se sube y no se mezclan versiones
 
     public struct SalaPublica
     {
