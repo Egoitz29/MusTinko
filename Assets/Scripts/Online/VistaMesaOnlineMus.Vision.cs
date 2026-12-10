@@ -367,6 +367,11 @@ public partial class VistaMesaOnlineMus
     // Toque corto: segun la zona de la pantalla.
     private void TocarZona(Vector2 puntero)
     {
+        // Tocar una de tus cartas (para descartarla) no mueve la vista: las cartas son 3D y, si no,
+        // un toque en la mitad de la pantalla contaba como "mirar al frente" y te levantaba la cabeza.
+        if (TocaTusCartas(puntero))
+            return;
+
         float x = puntero.x / Mathf.Max(1f, Screen.width);
         float y = puntero.y / Mathf.Max(1f, Screen.height);
 
@@ -378,6 +383,16 @@ public partial class VistaMesaOnlineMus
             MirarPosicion(MirarDerecha);
         else
             RecentrarMirada();
+    }
+
+    private bool TocaTusCartas(Vector2 puntero)
+    {
+        Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
+
+        if (cam == null || manoJugador == null)
+            return false;
+
+        return Physics.Raycast(cam.ScreenPointToRay(puntero), out RaycastHit impacto, 10f) && impacto.transform.IsChildOf(manoJugador);
     }
 
     private int SitioDePosicion(int posicion) => posicion switch
