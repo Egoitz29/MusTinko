@@ -102,6 +102,24 @@ public static partial class PruebasNucleoMus
         Comprobar(log, lineas.Length == 3, "Se escriben las dos decisiones y el fin de partida");
         Comprobar(log, lineas.Length == 3 && lineas[0].Contains("\"idJugador\":\"j0123456789ab\""), "La decisión con permiso lleva su id anónimo");
         Comprobar(log, lineas.Length == 3 && !lineas[1].Contains("idJugador"), "La decisión de un bot no lleva id");
+
+        // Alguien de la mesa sin permiso: la mano se tira entera (lo de antes y lo de despues).
+        System.IO.StringWriter sinPermiso = new();
+        registro = new RegistroExperienciasMus(sinPermiso) { EscribirPorMano = true };
+        registro.EmpezarPartida(2);
+        registro.RegistrarDecision(obs, "PROBABILISTA", legales, legales[0], 0);
+        registro.DescartarMano(0);
+        registro.RegistrarDecision(obs, "PROBABILISTA", legales, legales[0], 0);
+        registro.TerminarPartida(0);
+        Comprobar(log, sinPermiso.ToString().Length == 0, "Sin el permiso de toda la mesa no se escribe nada, ni el fin de partida");
+
+        registro.EmpezarPartida(3);
+        registro.RegistrarDecision(obs, "PROBABILISTA", legales, legales[0], 0);
+        registro.DescartarMano(0);
+        registro.RegistrarDecision(obs, "HUMANO_" + quien, legales, legales[0], 1, "j0123456789ab");
+        registro.Abandonar();
+        lineas = sinPermiso.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Comprobar(log, lineas.Length == 2 && lineas[0].Contains("\"mano\":1,"), "Con el permiso dado a mitad se guarda desde la mano siguiente");
     }
 
     private static int C(string valor, string palo) => CartasMus.Desde(valor, palo);

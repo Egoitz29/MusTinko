@@ -360,7 +360,8 @@ public class PartidaOnlineMus : NetworkBehaviour
     private string IdJugadorDe(ulong id) => id != SinCliente && idsJugadorClientes.TryGetValue(id, out string s) ? s : "";
 
     // ---------- Estudio del TFG: id anonimo de cada persona que ha dado permiso (DatosEstudioMus) ----------
-    // Solo lo ve el anfitrion, que es quien guarda el registro. Vacio = sin permiso: sus jugadas no se guardan.
+    // Solo lo ve el anfitrion, que es quien guarda el registro. Vacio = sin permiso: mientras esa persona este
+    // sentada no se guarda nada de la mesa, porque sus jugadas tambien salen en el historial de los demas.
 
     private readonly Dictionary<ulong, string> idsEstudioClientes = new();
 
@@ -369,7 +370,24 @@ public class PartidaOnlineMus : NetworkBehaviour
     [Rpc(SendTo.Server)]
     private void IdEstudioRpc(string id, RpcParams parametros = default)
     {
-        idsEstudioClientes[parametros.Receive.SenderClientId] = DatosEstudioMus.IdValido(id) ? id : "";
+        ulong cliente = parametros.Receive.SenderClientId;
+        string nuevo = DatosEstudioMus.IdValido(id) ? id : "";
+        bool cambia = idsEstudioClientes.TryGetValue(cliente, out string anterior) && anterior != nuevo;
+        idsEstudioClientes[cliente] = nuevo;
+
+        // Si da o quita el permiso a mitad de una mano, esa mano no se guarda: cuenta desde la siguiente.
+        if (cambia && partida != null && PuestoDeCliente(cliente) >= 0)
+            registro?.DescartarMano(partida.ManosJugadas);
+    }
+
+    // Todas las personas sentadas han dado permiso (los bots no cuentan).
+    private bool MesaConPermiso()
+    {
+        for (int p = 0; p < 4; p++)
+            if (bots[p] == null && clientes[p] != SinCliente && IdEstudioDe(clientes[p]).Length == 0)
+                return false;
+
+        return true;
     }
 
     private string IdEstudioDe(ulong id) => id != SinCliente && idsEstudioClientes.TryGetValue(id, out string s) ? s : "";
@@ -544,6 +562,10 @@ public class PartidaOnlineMus : NetworkBehaviour
 
     private void ClienteDesconectado(ulong id)
     {
+        // Antes de olvidar su permiso: si no lo dio, la mano que deja a medias no se guarda.
+        if (partida != null && !MesaConPermiso())
+            registro?.DescartarMano(partida.ManosJugadas);
+
         nombresClientes.Remove(id);
         aspectosClientes.Remove(id);
         idsJugadorClientes.Remove(id);
@@ -1194,12 +1216,16 @@ public class PartidaOnlineMus : NetworkBehaviour
             return;
         }
 
-        // Las jugadas de una persona solo se guardan si ha dado permiso para el estudio (y van con su id anonimo).
-        // Las de los bots y las que se eligen solas al acabarse el tiempo no son de nadie: se guardan siempre.
+        // Si alguna persona de la mesa no ha dado permiso para el estudio, no se guarda nada de la mano.
+        if (!MesaConPermiso())
+            registro?.DescartarMano(manoAntes);
+
+        // Las jugadas de una persona van con su id anonimo.
+        // Las de los bots y las que se eligen solas al acabarse el tiempo no son de nadie: van sin id.
         if (bots[puesto] != null || !autor.StartsWith("HUMANO_", StringComparison.Ordinal))
             registro?.RegistrarDecision(obs, autor, legales, accion, manoAntes);
-        else if (IdEstudioDe(clientes[puesto]) is string idEstudio && idEstudio.Length > 0)
-            registro?.RegistrarDecision(obs, autor, legales, accion, manoAntes, idEstudio);
+        else
+            registro?.RegistrarDecision(obs, autor, legales, accion, manoAntes, IdEstudioDe(clientes[puesto]));
         momentoAccionBot = Time.time + EsperaBot;
         decisiones++;
 

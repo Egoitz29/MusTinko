@@ -8,6 +8,10 @@ Sirve para la memoria (apartado de ética y datos) y para quien trabaje con el r
 - La primera vez que se abre el menú sale una tarjeta que explica el estudio y pregunta. Hay dos respuestas: "SÍ, CUENTA CONMIGO" y "NO, GRACIAS".
 - La respuesta se guarda en el aparato (`PlayerPrefs`, `MusTinko.PermisoEstudio`). Se cambia cuando se quiera con el chip **DATOS** del Perfil.
 - **Sin permiso no se guarda ninguna jugada de esa persona.** Hasta que contesta cuenta como "no".
+- **Si alguna persona de la mesa no ha dado permiso, no se guarda nada de esa mesa**, tampoco lo de los demás.
+  Cada línea lleva el historial de la mano y las señas, así que las jugadas de quien dijo "no" saldrían en las líneas de los otros.
+- Si alguien da o quita el permiso a mitad de una mano, esa mano no se guarda. Lo nuevo vale desde la mano siguiente.
+  Las manos que ya se habían guardado con permiso siguen guardadas, salvo que pida que se borren.
 - Si un día cambia lo que se guarda o para qué, se sube `DatosEstudioMus.VersionAviso` y se vuelve a preguntar a todo el mundo.
 
 ## Id anónimo
@@ -25,7 +29,7 @@ Sirve para la memoria (apartado de ética y datos) y para quien trabaje con el r
 3. Las jugadas se escriben en `decisiones_online.jsonl`, en la carpeta de datos del anfitrión (ver `Entrenamiento/LEEME.md`):
    - las de personas con permiso, con el campo `"idJugador"`;
    - las de los bots y las que se eligen solas al acabarse el tiempo, sin id: no son decisiones de nadie;
-   - las de personas sin permiso no se escriben.
+   - si en la mesa hay alguna persona sin permiso, no se escribe nada.
 4. Cada línea guarda lo que veía el jugador al decidir: sus cartas, la fase, el marcador, los envites, las señas que le hicieron y el historial de la mano. También guarda las jugadas posibles y la que eligió. Nunca guarda nombres.
 
 ## Pendiente

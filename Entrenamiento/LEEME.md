@@ -81,7 +81,7 @@ El anfitrión guarda las suyas en `decisiones_online.jsonl`, dentro de la carpet
 al terminar con `"resultadoPartida":0`, y al final de la partida hay una línea
 `"tipo":"finPartida"` con `parejaGanadora`, para unirlas por el campo `partida`.
 
-Las jugadas de una persona solo se guardan si ha dado permiso para el estudio del TFG (chip DATOS del Perfil).
-Esas líneas llevan `"idJugador":"j…"`, su id anónimo, que sirve para juntar todo lo que ha hecho una misma persona
+Solo se guarda si todas las personas de la mesa han dado permiso para el estudio del TFG (chip DATOS del Perfil).
+Las jugadas de personas llevan `"idJugador":"j…"`, su id anónimo, que sirve para juntar todo lo que ha hecho una misma persona
 aunque cambie de silla o de mesa. Las de los bots y las que se eligen solas al acabarse el tiempo no llevan id.
 Ver `Docs/TFG_DATOS.md`.

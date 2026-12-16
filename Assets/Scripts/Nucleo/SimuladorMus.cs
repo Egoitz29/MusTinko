@@ -321,6 +321,8 @@ public class RegistroExperienciasMus : IDisposable
     private readonly List<Decision> partidaActual = new();
     private int idPartida;
     private bool hayPartida;
+    private int manoDescartada = -1;
+    private bool algoEscrito;   // si no se ha guardado ninguna jugada, tampoco se escribe el fin de partida
 
     public int LineasEscritas { get; private set; }
 
@@ -341,13 +343,26 @@ public class RegistroExperienciasMus : IDisposable
 
         idPartida = id;
         partidaActual.Clear();
+        manoDescartada = -1;
+        algoEscrito = false;
         hayPartida = true;
+    }
+
+    // Tira todo lo apuntado de esa mano y no apunta nada mas de ella. Se tira entera, y no solo las jugadas de
+    // una persona, porque el "historial" y las senas de las lineas de los demas tambien cuentan lo que ha hecho.
+    public void DescartarMano(int mano)
+    {
+        manoDescartada = mano;
+        partidaActual.RemoveAll(d => d.Mano == mano);
     }
 
     // idJugador: id anonimo de la persona que decide (DatosEstudioMus), solo si dio permiso para el estudio
     // del TFG. Asi se pueden juntar todas las decisiones de una misma persona aunque cambie de silla.
     public void RegistrarDecision(ObservacionMus obs, string bot, IReadOnlyList<AccionMus> legales, AccionMus accion, int mano, string idJugador = null)
     {
+        if (mano == manoDescartada)
+            return;
+
         StringBuilder sb = new();
         sb.Append('{');
         if (EscribirPorMano)
@@ -492,11 +507,12 @@ public class RegistroExperienciasMus : IDisposable
         sb.Append("\"resultadoPartida\":").Append(resultadoPartida).Append('}');
         salida.WriteLine(sb.ToString());
         LineasEscritas++;
+        algoEscrito = true;
     }
 
     private void EscribirFinPartida(bool terminada, int parejaGanadora, PartidaMus partida)
     {
-        if (salida == null)
+        if (salida == null || !algoEscrito)
             return;
 
         StringBuilder sb = new();
