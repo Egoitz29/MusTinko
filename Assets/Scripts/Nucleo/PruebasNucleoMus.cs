@@ -70,6 +70,59 @@ public static partial class PruebasNucleoMus
             TablasProbabilidadMus.Olvidar();
     }
 
+    // El freno de ordagos del bot aprendido, con jugadas reales que salieron mal en la mesa.
+    private static void PruebasFrenoOrdagos(Action<string> log)
+    {
+        bool yaCargadas = TablasProbabilidadMus.Cargadas;
+        string guardadas = yaCargadas ? TablasProbabilidadMus.Guardar() : null;
+        TablasProbabilidadMus.Generar(2000, 99, null);
+
+        // Una red que siempre prefiere echar o querer un ordago: solo la puede parar el freno.
+        RedMus loca = new(CaracteristicasMus.Total, 1);
+        loca.W1[CaracteristicasMus.Estado + (int)TipoAccionMus.Ordago] = 1f;
+        loca.W1[CaracteristicasMus.Estado + (int)TipoAccionMus.Quiero] = 1f;
+        loca.W2[0] = 1f;
+        loca.W3[0] = 1f;
+        BotAprendidoMus bot = new("Loco", loca);
+
+        TipoAccionMus Juega(FaseMus fase, int[] cartas, int posicion, bool ordagoPendiente)
+        {
+            ObservacionMus obs = new()
+            {
+                Jugador = posicion, Mano = 0, JugadorActual = posicion, Fase = fase, Limite = 40, Cartas = cartas,
+                Evaluacion = CartasMus.Evaluar(cartas), ParejaEnvidante = ordagoPendiente ? 1 - posicion % 2 : -1,
+                EstadoEnvite = ordagoPendiente ? MotorEnvitesMus.EstadoEnvite.OrdagoPendiente : MotorEnvitesMus.EstadoEnvite.SinApuesta
+            };
+            List<AccionMus> legales = ordagoPendiente
+                ? new() { AccionMus.Quiero, AccionMus.NoQuiero }
+                : new() { AccionMus.Pasar, AccionMus.Envidar(2), AccionMus.Ordago };
+            return bot.Decidir(obs, legales, new Random(1)).Tipo;
+        }
+
+        int[] dosReyesDosAses = { C("3", "OROS"), C("3", "COPAS"), C("AS", "ESPADAS"), C("2", "BASTOS") };
+        int[] dosReyesFlojos = { C("REY", "OROS"), C("REY", "COPAS"), C("7", "OROS"), C("4", "BASTOS") };
+        int[] dosAsesSeisRey = { C("6", "ESPADAS"), C("3", "ESPADAS"), C("AS", "BASTOS"), C("2", "COPAS") };
+        int[] dosAsesCuatroSiete = { C("7", "OROS"), C("2", "ESPADAS"), C("4", "OROS"), C("AS", "ESPADAS") };
+        int[] cuatroReyes = { C("REY", "OROS"), C("REY", "COPAS"), C("3", "ESPADAS"), C("REY", "BASTOS") };
+        int[] cuatroAses = { C("AS", "OROS"), C("AS", "COPAS"), C("2", "ESPADAS"), C("2", "BASTOS") };
+
+        Comprobar(log, Juega(FaseMus.Grande, dosReyesDosAses, 1, true) == TipoAccionMus.NoQuiero &&
+                       Juega(FaseMus.Chica, dosAsesSeisRey, 1, true) == TipoAccionMus.NoQuiero,
+            "No quiere un ordago a grande con dos reyes y dos ases, ni a chica con dos ases, 6 y rey");
+        Comprobar(log, Juega(FaseMus.Grande, dosReyesFlojos, 2, false) != TipoAccionMus.Ordago &&
+                       Juega(FaseMus.Chica, dosAsesCuatroSiete, 2, false) != TipoAccionMus.Ordago,
+            "Con 0-0 no echa ordago a grande con dos reyes, 7 y 4, ni a chica con dos ases, 4 y 7");
+        Comprobar(log, Juega(FaseMus.Grande, cuatroReyes, 1, true) == TipoAccionMus.Quiero &&
+                       Juega(FaseMus.Chica, cuatroAses, 1, true) == TipoAccionMus.Quiero &&
+                       Juega(FaseMus.Grande, cuatroReyes, 1, false) == TipoAccionMus.Ordago,
+            "Con cuatro reyes o cuatro ases si quiere el ordago, y tambien lo puede echar");
+
+        if (yaCargadas)
+            TablasProbabilidadMus.Cargar(guardadas);
+        else
+            TablasProbabilidadMus.Olvidar();
+    }
+
     private static void Comprobar(Action<string> log, bool condicion, string mensaje)
     {
         if (condicion)
@@ -648,6 +701,9 @@ public static partial class PruebasNucleoMus
 
         log("== Bot probabilista ==");
         PruebasProbabilista(log);
+
+        log("== Freno de ordagos ==");
+        PruebasFrenoOrdagos(log);
 
         PruebasManas(log);
 

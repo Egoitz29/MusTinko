@@ -13,6 +13,7 @@ public enum TrucoTrampaMus
     SiempreSeRaja,     // no envida nunca y dice "no quiero" a todo
     EnvidaMaximo,      // envida y sube lo maximo posible sin echar ordago, y lo quiere todo
     Farolero,          // envida 2 siempre, pero ante cualquier subida se raja
+    OrdagoDeFarol,     // juega normal, pero de vez en cuando echa un ordago sin mirar las cartas
 }
 
 public class BotTrampaMus : IBotMus
@@ -43,6 +44,10 @@ public class BotTrampaMus : IBotMus
 
         switch (truco)
         {
+            case TrucoTrampaMus.OrdagoDeFarol:
+                if (azar.NextDouble() < 0.15 && Busca(legales, TipoAccionMus.Ordago, out a)) return a;
+                break;
+
             case TrucoTrampaMus.SiempreOrdago:
                 if (Busca(legales, TipoAccionMus.Ordago, out a)) return a;
                 if (Busca(legales, TipoAccionMus.Quiero, out a)) return a;

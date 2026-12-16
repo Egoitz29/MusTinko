@@ -129,6 +129,9 @@ En las partidas no hubo jugadas inválidas, y C# y Python dan las mismas probabi
 
 ## Límites
 
+- **El bot Aprendido cambió después de esta prueba** (16-12-2026): ahora echa y quiere muchos menos órdagos (`Entrenamiento/LEEME.md`).
+  Las cifras del Aprendido de este documento son del anterior. Para el estudio con personas solo valen las partidas jugadas
+  con los bots nuevos; las cuatro de prueba de ese día son con los antiguos.
 - **Los bots son mucho más regulares que las personas**, que cambian de humor, aprenden y se equivocan. Con personas habrá que esperar
   NLL más altas y diferencias más pequeñas. Las cifras de "cuántos datos hacen falta" son orientativas hasta repetirlo con ellas.
 - El general de esta prueba se entrena con bots. Con personas hay que decidir si se entrena solo con las demás personas o también con bots.

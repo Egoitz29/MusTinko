@@ -440,6 +440,19 @@ public class RedMus
     }
 }
 
+// Lo que tiene que valer la mano (probabilidad de ganar el lance contra cartas al azar) para cada locura.
+// "Apurado" es cuando los rivales estan a punto de ganar y van por delante.
+// Quien echa un ordago no lleva cartas al azar sino una mano muy buena, asi que para quererlo hace falta mucho
+// mas que una mano normal tirando a buena: con el 75 % que se pedia antes se queria con dos reyes y dos ases.
+// Tampoco se puede pedir el 100 %: alguien que echara ordagos de farol se llevaria siempre el lance.
+// Los valores se han elegido con el simulador:  dotnet run -c Release -- ordagos
+public class FrenoOrdagosMus
+{
+    public float Echar = 0.97f, EcharApurado = 0.80f;
+    public float Querer = 0.92f, QuererApurado = 0.80f;
+    public float QuererEnorme = 0.85f, QuererEnormeApurado = 0.70f;   // envites de 10 tantos o mas
+}
+
 public class BotAprendidoMus : IBotMus
 {
     private readonly RedMus red;
@@ -449,6 +462,9 @@ public class BotAprendidoMus : IBotMus
     private readonly float[] h1, h2;
 
     public string Nombre { get; }
+
+    // Se puede cambiar para probar otros valores en el simulador.
+    public FrenoOrdagosMus Freno { get; set; } = new();
 
     // exploracion: probabilidad de hacer una jugada al azar (solo para generar partidas de entrenamiento).
     public BotAprendidoMus(string nombre, RedMus red, ParametrosProbabilistaMus respaldo = null, float exploracion = 0f)
@@ -503,11 +519,9 @@ public class BotAprendidoMus : IBotMus
     // ordagos y envites enormes) sin llevar casi nada, porque a esos bots les funcionaba. Contra personas
     // queda fatal, asi que esas jugadas solo se permiten si la mano (con lo que dice el companero) lo vale.
     // Si los rivales estan a punto de ganar, se arriesga mas.
-    private const float MinimoOrdago = 0.85f, MinimoOrdagoApurado = 0.70f;
-    private const float MinimoQuererOrdago = 0.75f, MinimoQuererOrdagoApurado = 0.60f;
     private const float MinimoEnviteGrande = 0.62f;
     private const int EnviteGrande = 6;
-    private const int EnviteEnorme = 10;   // querer 10 tantos o mas es casi como querer un ordago
+    private const int EnviteEnorme = 10;
 
     private void FrenarLocuras(ObservacionMus obs, List<AccionMus> c)
     {
@@ -522,10 +536,13 @@ public class BotAprendidoMus : IBotMus
         if (!hayAlternativa)
             return;
 
+        float minimoEchar = apurado ? Freno.EcharApurado : Freno.Echar;
+        float minimoQuerer = ordagoPendiente ? (apurado ? Freno.QuererApurado : Freno.Querer)
+            : obs.TantosApostados >= EnviteEnorme ? (apurado ? Freno.QuererEnormeApurado : Freno.QuererEnorme) : 0f;
+
         c.RemoveAll(a =>
-            (a.Tipo == TipoAccionMus.Ordago && prob < (apurado ? MinimoOrdagoApurado : MinimoOrdago)) ||
-            ((ordagoPendiente || obs.TantosApostados >= EnviteEnorme) && a.Tipo == TipoAccionMus.Quiero &&
-             prob < (apurado ? MinimoQuererOrdagoApurado : MinimoQuererOrdago)) ||
+            (a.Tipo == TipoAccionMus.Ordago && prob < minimoEchar) ||
+            (a.Tipo == TipoAccionMus.Quiero && prob < minimoQuerer) ||
             (!apurado && (a.Tipo == TipoAccionMus.Envidar || a.Tipo == TipoAccionMus.Reenvidar) && a.Valor >= EnviteGrande &&
              prob < MinimoEnviteGrande));
     }

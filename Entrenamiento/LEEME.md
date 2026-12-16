@@ -53,15 +53,40 @@ Cambia el número del lote inicial (101, 121, 141…) cada vez para no repetir p
 Ojo: si en la base de datos hay demasiadas partidas del bot aprendido contra sí mismo, se
 especializa en guerras de órdagos y empeora contra los demás; por eso el paso 5 no lo guarda.
 
-### Resultados del bot actual (2.000 partidas contra cada uno)
+### Resultados del bot actual (8.000 partidas contra cada uno)
 
 | Rival        | Gana el aprendido |
 |--------------|-------------------|
-| Probabilista | 75,7 %            |
-| Entrenado    | 88,1 %            |
-| Equilibrado  | 64,8 %            |
-| Agresivo     | 56,9 %            |
-| Prudente     | 80,0 %            |
+| Probabilista | 64,6 %            |
+| Entrenado    | 55,5 %            |
+| Equilibrado  | 58,8 %            |
+| Agresivo     | 63,9 %            |
+| Prudente     | 88,8 %            |
+
+### El freno de los órdagos
+
+La red echaba y quería órdagos con manos flojas, así que `FrenoOrdagosMus` (en `BotAprendidoMus.cs`) pide una mano mínima.
+El valor es la probabilidad de ganar el lance contra cartas al azar. Quien echa un órdago no lleva cartas al azar, y por eso
+para quererlo hay que pedir mucho más que un 75 %. Entre paréntesis, cuando los rivales están a punto de ganar y van por delante.
+
+| | Antes | Ahora |
+|---|---:|---:|
+| Para echar un órdago | 85 % (70 %) | 97 % (80 %) |
+| Para querer un órdago | 75 % (60 %) | 92 % (80 %) |
+| Para querer 10 tantos o más | 75 % (60 %) | 85 % (70 %) |
+| **Mesa de cuatro bots iguales** | | |
+| Partidas que acaban por órdago | 60,7 % | 13,1 % |
+| Partidas de una sola mano | 17,6 % | 6,6 % |
+| Manos por partida | 3,7 | 4,4 |
+| **Victorias** | | |
+| Media contra los demás bots | 65,0 % | 66,4 % |
+| Media contra los bots trampa | 88,5 % | 86,9 % |
+| Contra el que echa órdagos de farol | 72,8 % | 62,9 % |
+
+Lo que se pierde: al querer menos órdagos, un rival que los eche de farol saca más que antes, aunque sigue perdiendo.
+
+Para probar otros valores: `dotnet run -c Release -- ordagos 8000 0.97/0.80/0.92/0.80/0.85/0.70`
+(echar / echar apurado / querer / querer apurado / 10 tantos o más / 10 o más apurado; se pueden poner varios seguidos).
 
 ## Formato
 

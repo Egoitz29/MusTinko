@@ -32,12 +32,14 @@ public static class Program
             case "evaluarprob": EvaluarProbabilista(n > 0 ? n : 20000); return 0;
             case "manas": SimulacionManas.Salud(n > 0 ? n : 4000); return 0;
             case "trampas": Trampas(n > 0 ? n : 2000); return 0;
+            case "ordagos": OrdagosMus.Medir(n > 0 ? n : 4000, args.Skip(2).ToArray()); return 0;
             default:
                 Console.WriteLine("Uso: pruebas | comparar [partidas] | entrenar [generaciones] [partidasPorGen] | registrar [partidas] [archivo]\n" +
                                   "     basedatos [partidas] [carpeta] [lote inicial]\n" +
                                   "     aprender [epocas] [maxEjemplos] [neuronas] [partidasEvaluacion] | evaluaraprendido [partidas]\n" +
                                   "     tablas [muestrasPorCaso] | probabilista [generaciones] [partidasPorRival] | evaluarprob [partidas]\n" +
                                   "     manas [partidas] | trampas [partidas]\n" +
+                                  "     ordagos [partidas] [echar/echarApurado/querer/quererApurado/enorme/enormeApurado ...]\n" +
                                   "     imitador partidas modelo.txt botOriginal carpetaSalida");
                 return 1;
         }
@@ -133,14 +135,14 @@ public static class Program
     private const string CarpetaBaseDatos = "../../Entrenamiento/BaseDatos";
     private const string ArchivoAprendido = CarpetaBots + "BotAprendidoMus.txt";
 
-    private static RedMus CargarAprendido() =>
+    internal static RedMus CargarAprendido() =>
         File.Exists(ArchivoAprendido) ? RedMus.Cargar(File.ReadAllText(ArchivoAprendido)) : null;
 
-    private static ParametrosProbabilistaMus CargarProbabilista() =>
+    internal static ParametrosProbabilistaMus CargarProbabilista() =>
         (File.Exists(ArchivoProbabilista) ? ParametrosProbabilistaMus.Cargar(File.ReadAllText(ArchivoProbabilista)) : null)
         ?? new ParametrosProbabilistaMus();
 
-    private static Func<IBotMus>[] RivalesAprendido()
+    internal static Func<IBotMus>[] RivalesAprendido()
     {
         ParametrosProbabilistaMus prob = CargarProbabilista();
         List<Func<IBotMus>> r = new() { () => new BotProbabilistaMus("Probabilista", prob) };
@@ -456,7 +458,7 @@ public static class Program
         }
     }
 
-    private static bool CargarTablas()
+    internal static bool CargarTablas()
     {
         if (TablasProbabilidadMus.Cargadas)
             return true;
