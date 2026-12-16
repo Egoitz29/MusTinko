@@ -98,7 +98,7 @@ Responsable: [NOMBRE Y APELLIDOS], EUNEIZ. Contacto: [CORREO DE CONTACTO].
   Licencia [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.es), también para esta versión.
 - Sonidos: [Kenney](https://www.kenney.nl) (CC0).
 - Letras: Alfa Slab One, Bitter y Pirata One (SIL Open Font License).
-- Taberna: Low Poly Tavern Pack. Manos: SimpleHands. [PONER LOS AUTORES]
+- Taberna: Stylized Tavern Prop Pack, de VEE-TREX. Manos: SimpleHands [AUTOR].
 - Hecho con Unity.
 
 ## Mensaje para pasar el enlace (grupos y redes)
@@ -116,7 +116,7 @@ Responsable: [NOMBRE Y APELLIDOS], EUNEIZ. Contacto: [CORREO DE CONTACTO].
 
 - [ ] Respuesta de Yeray sobre ética, sitio donde se guardan los datos y menores.
 - [ ] Rellenar todos los [CORCHETES]. Para el contacto, mejor un correo aparte que el personal.
-- [ ] Comprobar que las licencias de la taberna y las manos permiten repartir el juego, y poner sus autores.
+- [ ] Comprobar que las licencias de la taberna y las manos permiten repartir el juego, y poner el autor de las manos.
 - [ ] APK y versión de Windows **nuevas**, hechas después del aviso 2 y sin la opción de desarrollo.
 - [ ] Instalar el APK en un móvil que no haya tenido el juego, aceptar, jugar una partida y ver que llega a Drive.
 - [ ] Repetirlo diciendo que no, y ver que no llega nada.
