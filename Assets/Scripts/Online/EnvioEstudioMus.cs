@@ -11,7 +11,8 @@ using UnityEngine.Networking;
 public class EnvioEstudioMus : MonoBehaviour
 {
     // La direccion que da Google al publicar el receptor (acaba en /exec). Vacia = no se envia nada.
-    private static readonly string Direccion = "";
+    private static readonly string Direccion =
+        "https://script.google.com/macros/s/AKfycbz_M7YGRspb_IOv6vdWG20AQL1mVFXiye1BzS-PNg9Kg7f7JuF3ymGs-9Jz4meMmSP0Hw/exec";
 
     // Se sube cuando cambia como juegan los bots, para no mezclar partidas contra bots distintos.
     // 2 = desde el freno de ordagos (16-12-2026).
