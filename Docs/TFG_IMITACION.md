@@ -85,11 +85,54 @@ La cifra incluye las de validar, así que es el total de decisiones que hay que 
 - El Aleatorio elige por igual entre las jugadas que le da el motor, así que su NLL mínima se puede calcular: 1,080.
   Ningún modelo baja de ahí (el mejor se queda en 1,081). Si bajara, habría una fuga de datos.
 
+## El imitador jugando partidas
+
+`BotImitadorMus` (`Assets/Scripts/Nucleo`) juega con la red de una persona. En cada decisión calcula la probabilidad de cada jugada y
+elige al azar según esas probabilidades, porque una persona no hace siempre lo mismo con las mismas cartas. Si sale un tramo de envite, usa una
+cantidad que esa persona haya envidado. Los descartes y las señas no se han aprendido: los hace el bot Probabilista.
+
+```
+cd Herramientas/ImitacionMus
+.venv/Scripts/python exportar_mus.py modelo.txt "bot:Agresivo" datos.jsonl.gz [--decisiones 2000]
+cd ../SimuladorMus
+dotnet run -c Release -- imitador 2000 ../ImitacionMus/modelo.txt Agresivo carpeta
+cd ../ImitacionMus
+.venv/Scripts/python comparar_mus.py modelo.txt carpeta
+```
+
+`exportar_mus.py` entrena la red ajustada y la individual, y guarda la que mejor predice las partidas de validación.
+Después el original y el imitador juegan, cada uno por su lado, las mismas 2.000 partidas con los mismos compañeros y rivales.
+
+| Bot | Decisiones | NLL donde llega el original | NLL donde llega el imitador | JS con el original | Envida (original → imitador) | Gana (original → imitador) |
+|---|---:|---:|---:|---:|---|---|
+| Agresivo | 2.021 | 0,327 | 0,357 | 0,0016 | 50,9 → 50,2 % | 46,7 → 46,2 % |
+| Agresivo | 16.157 | 0,217 | 0,237 | 0,0004 | 50,9 → 51,0 % | 46,7 → 46,5 % |
+| Prudente | 2.024 | 0,161 | 0,183 | 0,0019 | 9,5 → 9,0 % | 45,0 → 46,0 % |
+| Prudente | 19.329 | 0,094 | 0,107 | 0,0005 | 9,5 → 9,2 % | 45,0 → 46,6 % |
+| Probabilista | 2.000 | 0,465 | 0,503 | 0,0041 | 50,6 → 50,4 % | 52,8 → 49,2 % |
+| Probabilista | 63.121 | 0,253 | 0,267 | 0,0006 | 50,6 → 50,1 % | 52,8 → 51,2 % |
+| Aprendido | 2.021 | 0,890 | 0,947 | 0,0073 | 69,7 → 71,1 % | 55,1 → 40,1 % |
+| Aprendido | 49.176 | 0,545 | 0,579 | 0,0009 | 69,7 → 70,9 % | 55,1 → 52,8 % |
+
+- **NLL donde llega el imitador:** en cada situación a la que llega jugando, se pregunta al bot original qué habría hecho. Es la medida
+  del desfase de Ross et al. Solo se puede hacer con bots, porque a una persona no se le puede preguntar miles de veces.
+- **JS:** comparado consigo mismo en otras partidas, el original da entre 0,0002 y 0,0005. Es lo mínimo alcanzable.
+
+**Qué se ve**
+1. **Los errores casi no se acumulan.** El imitador predice algo peor donde llega él que donde llega el original (entre un 6 % y un 14 % más
+   de NLL). Es poco, y tiene sentido: en el mus cada mano empieza de cero, con cartas nuevas.
+2. **Con muchos datos se comporta casi como el original**, también en cuánto gana.
+3. **Parecerse en las frecuencias no es jugar igual de bien.** Con 2.000 decisiones, el imitador del Aprendido envida casi lo mismo
+   pero gana el 40 % en vez del 55 %: envida otras manos. Por eso no basta con comparar frecuencias.
+
+En las partidas no hubo jugadas inválidas, y C# y Python dan las mismas probabilidades (diferencia máxima, una millonésima).
+
 ## Límites
 
 - **Los bots son mucho más regulares que las personas**, que cambian de humor, aprenden y se equivocan. Con personas habrá que esperar
   NLL más altas y diferencias más pequeñas. Las cifras de "cuántos datos hacen falta" son orientativas hasta repetirlo con ellas.
 - El general de esta prueba se entrena con bots. Con personas hay que decidir si se entrena solo con las demás personas o también con bots.
 - En la tabla de "A prediciendo a B", el modelo de A parte de un general que incluye a B. Eso favorece a los demás, no al suyo.
-- Falta comprobar qué pasa cuando el modelo juega partidas enteras y sus errores se acumulan (Ross et al.).
-- El experimento todavía no guarda las redes entrenadas. Hará falta para que el modelo juegue en la mesa.
+- El imitador no descarta ni hace señas como la persona, así que no es una copia completa de su juego.
+- Todavía no se puede elegir al imitador en la mesa de Unity.
+- El modelo de una persona es un dato suyo: no se sube a Git ni se pone en el juego sin su permiso.

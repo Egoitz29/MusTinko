@@ -122,6 +122,42 @@ public static partial class PruebasNucleoMus
         Comprobar(log, lineas.Length == 2 && lineas[0].Contains("\"mano\":1,"), "Con el permiso dado a mitad se guarda desde la mano siguiente");
     }
 
+    // El bot que imita a una persona (TFG). Con una red diminuta hecha a mano: una entrada y un peso por jugada.
+    private static void PruebasImitador(Action<string> log)
+    {
+        const string modelo = "# prueba\nimitador\t1\njugador\tj0123456789ab\nnumero\tlimite\t0\t40\n" +
+                              "accion\tenvidar_3a5\naccion\tmus\naccion\tno_hay_mus\naccion\tno_quiero\naccion\tpasar\n" +
+                              "cantidad\tenvidar_3a5\t4\t7\ncapa\t1\t5\t0 0 0 0 0\t50 0 50 50 0\n";
+        ModeloImitacionMus red = ModeloImitacionMus.Cargar(modelo);
+        Comprobar(log, red != null && red.Jugador == "j0123456789ab", "Se carga el modelo de una persona");
+        Comprobar(log, ModeloImitacionMus.Cargar(modelo.Replace("imitador\t1", "imitador\t99")) == null &&
+                       ModeloImitacionMus.Cargar(modelo.Replace("accion\tpasar\n", "")) == null, "Un modelo de otra versión o que no encaja no se carga");
+
+        PartidaMus partida = new(5);
+        partida.IniciarPartida();
+        BotImitadorMus bot = new("Imitador", red);
+        Random azar = new(1);
+        int j = partida.JugadorActual;
+        AccionMus a = bot.Decidir(partida.Observar(j), partida.AccionesLegales(j), azar);
+        Comprobar(log, a.Equals(AccionMus.NoHayMus), "Elige la jugada que la red da por segura");
+        partida.Aplicar(j, a);
+        j = partida.JugadorActual;
+        a = bot.Decidir(partida.Observar(j), partida.AccionesLegales(j), azar);
+        Comprobar(log, a.Equals(AccionMus.Envidar(4)), "Envida la cantidad que suele envidar esa persona");
+        Comprobar(log, EstadoImitacionMus.Tramo(2) == "2" && EstadoImitacionMus.Tramo(5) == "3a5" && EstadoImitacionMus.Tramo(6) == "6a10" &&
+                       EstadoImitacionMus.Tramo(39) == "11mas", "Los tramos de envite son los del formato del TFG");
+
+        SimuladorMus sim = new();
+        int invalidas = 0, abortadas = 0;
+        for (int i = 0; i < 30; i++)
+        {
+            ResultadoPartidaMus r = sim.JugarPartida(new IBotMus[] { bot, new BotAleatorioMus(), bot, new BotAleatorioMus() }, 900 + i);
+            invalidas += r.AccionesInvalidas;
+            if (r.Abortada) abortadas++;
+        }
+        Comprobar(log, invalidas == 0 && abortadas == 0, "El imitador acaba las partidas sin jugadas inválidas");
+    }
+
     private static int C(string valor, string palo) => CartasMus.Desde(valor, palo);
 
     public static int Ejecutar(Action<string> log)
@@ -617,6 +653,9 @@ public static partial class PruebasNucleoMus
 
         log("== Registro para el estudio ==");
         PruebasRegistroEstudio(log);
+
+        log("== Imitador ==");
+        PruebasImitador(log);
 
         log("");
         log(fallos == 0 ? "TODAS LAS PRUEBAS SUPERADAS" : fallos + " PRUEBAS FALLIDAS");

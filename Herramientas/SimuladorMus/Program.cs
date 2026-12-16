@@ -24,6 +24,9 @@ public static class Program
             case "aprender": Aprender(n > 0 ? n : 4, Arg(args, 2, 4000000), Arg(args, 3, 64), Arg(args, 4, 4000)); return 0;
             case "evaluaraprendido": EvaluarAprendido(n > 0 ? n : 4000); return 0;
             case "basedatos": BaseDatos(n > 0 ? n : 100000, args.Length > 2 ? args[2] : "../../Entrenamiento/BaseDatos", args.Length > 3 ? int.Parse(args[3]) : 1); return 0;
+            case "imitador":
+                if (args.Length < 5) goto default;
+                return Imitador(n, args[2], args[3], args[4]);
             case "tablas": Tablas(n > 0 ? n : 40000); return 0;
             case "probabilista": Probabilista(n > 0 ? n : 60, args.Length > 2 ? int.Parse(args[2]) : 800); return 0;
             case "evaluarprob": EvaluarProbabilista(n > 0 ? n : 20000); return 0;
@@ -34,7 +37,8 @@ public static class Program
                                   "     basedatos [partidas] [carpeta] [lote inicial]\n" +
                                   "     aprender [epocas] [maxEjemplos] [neuronas] [partidasEvaluacion] | evaluaraprendido [partidas]\n" +
                                   "     tablas [muestrasPorCaso] | probabilista [generaciones] [partidasPorRival] | evaluarprob [partidas]\n" +
-                                  "     manas [partidas] | trampas [partidas]");
+                                  "     manas [partidas] | trampas [partidas]\n" +
+                                  "     imitador partidas modelo.txt botOriginal carpetaSalida");
                 return 1;
         }
     }
@@ -254,9 +258,9 @@ public static class Program
     // decision con "recompensaMano" y "resultadoPartida" (1 gana su pareja, -1 pierde).
     // Cada lote usa sus propias semillas, asi que se puede seguir otro dia con [lote inicial]
     // sin repetir partidas. Los lotes que ya existen se saltan.
-    private static void BaseDatos(int partidas, string carpeta, int loteInicial)
+    // Los bots que juegan en la base de datos, cada uno con su peso.
+    private static List<(int Peso, Func<IBotMus> Crear)> Mezcla()
     {
-        Directory.CreateDirectory(carpeta);
         bool hayTablas = CargarTablas();
 
         ParametrosProbabilistaMus prob = hayTablas && File.Exists(ArchivoProbabilista)
@@ -276,6 +280,13 @@ public static class Program
         mezcla.Add((10, () => new BotReglasMus("Prudente", ParametrosBotMus.Prudente())));
         mezcla.Add((10, () => new BotReglasMus("SinSenales", ParametrosBotMus.SinSenales())));
         mezcla.Add((5, () => new BotAleatorioMus()));
+        return mezcla;
+    }
+
+    private static void BaseDatos(int partidas, string carpeta, int loteInicial)
+    {
+        Directory.CreateDirectory(carpeta);
+        List<(int Peso, Func<IBotMus> Crear)> mezcla = Mezcla();
         int pesoTotal = mezcla.Sum(m => m.Peso);
 
         int lotes = (partidas + PartidasPorLote - 1) / PartidasPorLote;
@@ -304,11 +315,7 @@ public static class Program
                 {
                     IBotMus[] bots = new IBotMus[4];
                     for (int j = 0; j < 4; j++)
-                    {
-                        int r = azar.Next(pesoTotal), b = 0;
-                        while (r >= mezcla[b].Peso) r -= mezcla[b++].Peso;
-                        bots[j] = mezcla[b].Crear();
-                    }
+                        bots[j] = Sortear(mezcla, pesoTotal, azar);
 
                     int id = lote * PartidasPorLote + i;
                     sim.JugarPartida(bots, id, id);
@@ -323,6 +330,89 @@ public static class Program
         });
 
         Console.WriteLine($"Hecho: {decisiones:N0} decisiones nuevas en {reloj.Elapsed.TotalMinutes:0.0} min");
+    }
+
+    private static IBotMus Sortear(List<(int Peso, Func<IBotMus> Crear)> mezcla, int pesoTotal, Random azar)
+    {
+        int r = azar.Next(pesoTotal), b = 0;
+        while (r >= mezcla[b].Peso) r -= mezcla[b++].Peso;
+        return mezcla[b].Crear();
+    }
+
+    // ---------------------------------------------------------------- bot imitador (TFG)
+
+    private class BotRenombrado : IBotMus
+    {
+        private readonly IBotMus bot;
+        public string Nombre { get; }
+        public BotRenombrado(string nombre, IBotMus bot) { Nombre = nombre; this.bot = bot; }
+        public AccionMus Decidir(ObservacionMus obs, IReadOnlyList<AccionMus> legales, Random azar) => bot.Decidir(obs, legales, azar);
+        public IEnumerable<TipoSenalMus> ElegirSenales(ObservacionMus obs, Random azar) => bot.ElegirSenales(obs, azar);
+    }
+
+    // El original y su imitador juegan, cada uno por su lado, las mismas partidas con los mismos companeros y rivales.
+    // Tambien el original con otras cartas: es lo que cambia uno mismo de unas partidas a otras, el minimo alcanzable.
+    // Las tres tandas las compara Herramientas/ImitacionMus/comparar_mus.py.
+    private static int Imitador(int partidas, string archivoModelo, string original, string carpeta)
+    {
+        List<(int Peso, Func<IBotMus> Crear)> mezcla = Mezcla();
+        int pesoTotal = mezcla.Sum(m => m.Peso);
+        Func<IBotMus> crearOriginal = mezcla.Select(m => m.Crear).FirstOrDefault(c => c().Nombre == original);
+        ModeloImitacionMus modelo = ModeloImitacionMus.Cargar(File.ReadAllText(archivoModelo));
+
+        if (crearOriginal == null || modelo == null)
+        {
+            Console.WriteLine(modelo == null ? "El modelo no es valido." : "No hay ningun bot que se llame " + original);
+            return 1;
+        }
+
+        Directory.CreateDirectory(carpeta);
+        using StreamWriter probabilidades = new(Path.Combine(carpeta, "probabilidades.txt"));
+        ParametrosProbabilistaMus prob = File.Exists(ArchivoProbabilista)
+            ? ParametrosProbabilistaMus.Cargar(File.ReadAllText(ArchivoProbabilista)) : null;
+        // Se apunta tambien que habria hecho el original en cada sitio al que llega el imitador: si sus errores
+        // le llevan a situaciones que no conoce, ahi es donde se nota (Ross et al.).
+        IBotMus consultado = crearOriginal();
+        Random azarConsulta = new(1);
+        BotImitadorMus imitador = new("Imitador", modelo, prob)
+        {
+            AlDecidir = (obs, jugadas, p) =>
+            {
+                // Como en la partida, con el envite de 2 como unica cantidad de la lista.
+                List<AccionMus> legales = jugadas.Where(a => a.Tipo != TipoAccionMus.Envidar && a.Tipo != TipoAccionMus.Reenvidar || a.Valor == 2).ToList();
+                probabilidades.WriteLine(EstadoImitacionMus.Nombre(consultado.Decidir(obs, legales, azarConsulta)) + "\t" +
+                    string.Join(" ", jugadas.Select((a, i) =>
+                        EstadoImitacionMus.Nombre(a) + "=" + p[i].ToString("R", System.Globalization.CultureInfo.InvariantCulture))));
+            }
+        };
+
+        Tanda("Original", () => new BotRenombrado("Original", crearOriginal()), 700_000_000);
+        Tanda("Imitador", () => imitador, 700_000_000);
+        Tanda("OtraVez", () => new BotRenombrado("OtraVez", crearOriginal()), 800_000_000);
+        return 0;
+
+        void Tanda(string nombre, Func<IBotMus> crear, int semilla)
+        {
+            using RegistroExperienciasMus registro = new(new StreamWriter(Path.Combine(carpeta, nombre + ".jsonl")));
+            SimuladorMus sim = new() { Registro = registro };
+            Random azar = new(semilla);
+            int ganadas = 0, invalidas = 0, abortadas = 0;
+
+            for (int i = 0; i < partidas; i++)
+            {
+                IBotMus[] bots = new IBotMus[4];
+                int silla = i % 4;
+                for (int j = 0; j < 4; j++)
+                    bots[j] = j == silla ? crear() : Sortear(mezcla, pesoTotal, azar);
+
+                ResultadoPartidaMus r = sim.JugarPartida(bots, semilla + i, semilla + i);
+                if (r.ParejaGanadora == silla % 2) ganadas++;
+                if (r.Abortada) abortadas++;
+                invalidas += r.AccionesInvalidas;
+            }
+
+            Console.WriteLine($"{nombre}: gana {100.0 * ganadas / partidas:0.0} % de {partidas} partidas, {invalidas} jugadas invalidas, {abortadas} abortadas");
+        }
     }
 
     // ---------------------------------------------------------------- bot probabilista

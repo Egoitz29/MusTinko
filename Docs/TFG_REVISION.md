@@ -68,9 +68,9 @@ Lo que está en negrita es lo mínimo para tener resultados.
    - **Modelo general** con varios jugadores y **modelo individual**: desde cero y con ajuste fino desde el general, como Maia 2022.
 3. **Evaluación**
    - **Accuracy, NLL, Jensen-Shannon por situación**, frecuencias de envite y órdago, y matriz jugador × modelo.
-   - Evaluar también jugando (el bot imitador en el simulador o en la mesa) para ver el desfase de Ross et al.
+   - ✅ Evaluar también jugando para ver el desfase de Ross et al. Hecho con bots en el simulador.
 4. **Integración**
-   - `BotImitadorMus : IBotMus` que carga la política de un jugador desde `Resources`. Elegirlo en la mesa sería la demo del TFG ("juega como Egoitz").
+   - ✅ `BotImitadorMus : IBotMus`, que juega con la red de un jugador. Hecho y medido en el simulador: ver `Docs/TFG_IMITACION.md`. Falta cargarlo en la mesa. Elegirlo en la mesa sería la demo del TFG ("juega como Egoitz").
 
 ## 5. Primer paso recomendado
 
