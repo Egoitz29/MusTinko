@@ -124,7 +124,7 @@ def convertir(d, turno):
 
 def motivo_para_saltar(d):
     if d.get("tipo", "decision") != "decision":
-        return "fin de partida"
+        return "cabecera de envío" if d["tipo"] == "envio" else "fin de partida"
     if "limite" not in d or "legales" not in d:
         return "registro antiguo (sin límite de tantos)"
     if "tipo" in d and not d.get("idJugador"):

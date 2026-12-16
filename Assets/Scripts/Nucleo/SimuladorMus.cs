@@ -331,6 +331,10 @@ public class RegistroExperienciasMus : IDisposable
     // el juego a mitad. Si es false, todo se escribe junto al final de la partida (simulador).
     public bool EscribirPorMano { get; set; }
 
+    // Para enviar las partidas del estudio: cada linea que se guarda y el final de cada partida.
+    public Action<string> AlEscribir;
+    public Action AlAcabarPartida;
+
     public RegistroExperienciasMus(TextWriter salida)
     {
         this.salida = salida;
@@ -505,8 +509,7 @@ public class RegistroExperienciasMus : IDisposable
         if (EscribirPorMano)
             Campo(sb, "manoTerminada", manoTerminada);
         sb.Append("\"resultadoPartida\":").Append(resultadoPartida).Append('}');
-        salida.WriteLine(sb.ToString());
-        LineasEscritas++;
+        Escribir(sb.ToString());
         algoEscrito = true;
     }
 
@@ -533,8 +536,15 @@ public class RegistroExperienciasMus : IDisposable
 
         sb.Length--;
         sb.Append('}');
-        salida.WriteLine(sb.ToString());
+        Escribir(sb.ToString());
+        AlAcabarPartida?.Invoke();
+    }
+
+    private void Escribir(string linea)
+    {
+        salida.WriteLine(linea);
         LineasEscritas++;
+        AlEscribir?.Invoke(linea);
     }
 
     public void Dispose()

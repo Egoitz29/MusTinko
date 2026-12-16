@@ -175,6 +175,62 @@ public static partial class PruebasNucleoMus
         Comprobar(log, lineas.Length == 2 && lineas[0].Contains("\"mano\":1,"), "Con el permiso dado a mitad se guarda desde la mano siguiente");
     }
 
+    // La cola de partidas por enviar, con archivos de verdad en una carpeta temporal.
+    private static void PruebasEnvios(Action<string> log)
+    {
+        string carpeta = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mus_envios_" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            ColaEnviosMus cola = new(carpeta, "\"aviso\":2");
+            PartidaMus partida = new(11);
+            partida.IniciarPartida();
+            int quien = partida.JugadorActual;
+            ObservacionMus obs = partida.Observar(quien);
+            List<AccionMus> legales = partida.AccionesLegales(quien);
+            RegistroExperienciasMus registro = new(new System.IO.StringWriter())
+            {
+                EscribirPorMano = true, AlEscribir = cola.Apuntar, AlAcabarPartida = cola.AcabarPartida
+            };
+
+            registro.EmpezarPartida(1);
+            registro.RegistrarDecision(obs, "HUMANO_0", legales, legales[0], partida.ManosJugadas, "j0123456789ab");
+            registro.TerminarMano(partida);
+            Comprobar(log, cola.Siguiente() == null, "Una partida a medias no se envía");
+            registro.TerminarPartida(0);
+            string archivo = cola.Siguiente();
+            string[] lineas = archivo == null ? new string[0] : System.IO.File.ReadAllLines(archivo);
+            Comprobar(log, lineas.Length == 3 && lineas[0] == "{\"tipo\":\"envio\",\"envio\":\"" + ColaEnviosMus.IdDe(archivo) + "\",\"aviso\":2}" &&
+                           lineas[1].Contains("j0123456789ab") && lineas[2].Contains("finPartida"), "Al acabar queda lista, con su cabecera");
+
+            registro.EmpezarPartida(2);
+            registro.RegistrarDecision(obs, "PROBABILISTA", legales, legales[0], 0);
+            registro.TerminarPartida(0);
+            Comprobar(log, cola.CuantasPendientes == 1, "Una partida sin personas no se envía");
+
+            Comprobar(log, archivo != null && ColaEnviosMus.Confirmado(archivo, "OK " + ColaEnviosMus.IdDe(archivo) + "\n") &&
+                           !ColaEnviosMus.Confirmado(archivo, "OK") && !ColaEnviosMus.Confirmado(archivo, "<html>Acepta el wifi</html>") &&
+                           !ColaEnviosMus.Confirmado(archivo, null), "Solo se da por enviada si el receptor dice que tiene esa partida");
+            cola.Enviada(archivo);
+            Comprobar(log, cola.Siguiente() == null, "Lo enviado se borra de la cola");
+
+            // Se cierra el juego de golpe a mitad de partida.
+            cola.Apuntar("{\"idJugador\":\"j0123456789ab\"}");
+            cola = new ColaEnviosMus(carpeta, "\"aviso\":2");
+            Comprobar(log, cola.CuantasPendientes == 1, "Si el juego se cierra a medias, se recupera al volver a abrirlo");
+
+            cola.Apuntar("{\"idJugador\":\"j0123456789ab\"}");
+            cola.Vaciar();
+            cola.AcabarPartida();
+            Comprobar(log, System.IO.Directory.GetFiles(carpeta).Length == 0, "Al quitar el permiso no queda nada por enviar");
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(carpeta))
+                System.IO.Directory.Delete(carpeta, true);
+        }
+    }
+
     // El bot que imita a una persona (TFG). Con una red diminuta hecha a mano: una entrada y un peso por jugada.
     private static void PruebasImitador(Action<string> log)
     {
@@ -709,6 +765,9 @@ public static partial class PruebasNucleoMus
 
         log("== Registro para el estudio ==");
         PruebasRegistroEstudio(log);
+
+        log("== Envíos del estudio ==");
+        PruebasEnvios(log);
 
         log("== Imitador ==");
         PruebasImitador(log);

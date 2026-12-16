@@ -17,7 +17,8 @@ public static class DatosEstudioMus
     private const string ClaveId = "MusTinko.IdEstudio";
 
     // Si cambia lo que se guarda o para que, se sube la version y se vuelve a preguntar a todos.
-    public const int VersionAviso = 1;
+    // 1 = se guardan en el aparato del anfitrion. 2 = ademas se envian por internet (EnvioEstudioMus).
+    public const int VersionAviso = 2;
     private const string ClaveVersion = "MusTinko.PermisoEstudioVersion";
 
     public static event Action Cambio;

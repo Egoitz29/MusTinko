@@ -1,0 +1,36 @@
+<!-- Pruebas de Codigo.gs con un Drive de mentira: abrir este archivo en el navegador. -->
+<meta charset="utf-8"><pre id="salida"></pre>
+<script>
+var disco = {}, propiedades = {}, candado = 0;
+var iterador = lista => ({ hasNext: () => lista.length > 0, next: () => lista.shift() });
+var archivo = n => ({ getBlob: () => ({ getDataAsString: () => disco[n] }), setTrashed: () => { delete disco[n]; } });
+var carpeta = { getFilesByName: n => iterador(n in disco ? [archivo(n)] : []), createFile: (n, t) => { disco[n] = t; },
+  getFiles: () => iterador(Object.keys(disco).map(archivo)), getUrl: () => '' };
+var DriveApp = { getFoldersByName: () => iterador([carpeta]) };
+var LockService = { getScriptLock: () => ({ waitLock: () => candado++, releaseLock: () => candado-- }) };
+var PropertiesService = { getScriptProperties: () => ({ getProperty: c => propiedades[c] || null, setProperty: (c, v) => { propiedades[c] = v; } }) };
+var Utilities = { formatDate: () => '2026-01-01' };
+var ContentService = { MimeType: {}, createTextOutput: t => ({ setMimeType: () => t }) };
+var Logger = { log: () => {} };
+</script>
+<script src="Codigo.gs"></script>
+<script>
+var fallos = 0;
+function comprobar(bien, que) { if (!bien) fallos++; salida.textContent += (bien ? '  OK    ' : '  FALLO ') + que + '\n'; }
+var mandar = t => doPost({ postData: { contents: t } });
+var id = n => String(n).padStart(32, '0');
+var partida = (n, j) => '{"tipo":"envio","envio":"' + id(n) + '","aviso":2}\n{"tipo":"decision","idJugador":"' + j + '"}\n{"tipo":"finPartida"}\n';
+var ana = 'j0123456789ab', blas = 'jffffffffffff';
+comprobar(mandar(partida(1, ana)) === 'OK ' + id(1) && disco[id(1) + '.jsonl'] === partida(1, ana), 'Guarda la partida tal cual y lo confirma');
+comprobar(mandar(partida(1, ana)) === 'OK ' + id(1) && Object.keys(disco).length === 1, 'Si llega dos veces, se guarda una');
+comprobar(['', 'hola', '{}', '{"tipo":"envio","envio":"../x"}\n{"tipo":"decision"}', partida(2, 'Ana'), partida(2, ana) + '{"tipo":"otro"}\n',
+  partida(2, ana) + ' '.repeat(3000001)].every(t => mandar(t) === 'NO VALE') && doPost() === 'NO VALE', 'Rechaza lo que no es una partida');
+mandar(partida(3, blas));
+comprobar(borrarPartidasDe(ana) === 1 && Object.keys(disco).join() === id(3) + '.jsonl', 'Borra las partidas de una persona y deja las demás');
+propiedades.cuenta = '2026-01-01 3000';
+comprobar(mandar(partida(4, ana)) === 'LLENO', 'Tiene un tope al día');
+propiedades.cuenta = '2025-12-31 3000';
+comprobar(mandar(partida(4, ana)) === 'OK ' + id(4), 'Al día siguiente vuelve a aceptar');
+comprobar(candado === 0, 'Siempre suelta el cerrojo');
+salida.textContent += fallos ? fallos + ' PRUEBAS FALLIDAS' : 'TODAS LAS PRUEBAS SUPERADAS';
+</script>

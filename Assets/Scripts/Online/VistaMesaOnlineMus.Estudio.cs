@@ -14,19 +14,20 @@ public partial class VistaMesaOnlineMus
 
     private const string TextoEstudio =
         "Egoitz estudia en su TFG si una IA puede aprender a jugar como una persona. " +
-        "Si dices que sí, se guardan tus jugadas en las mesas (tus cartas, lo que apuestas y cuándo) " +
-        "con un número al azar: sin tu nombre ni tu cuenta. Puedes quitarlo cuando quieras en Perfil → DATOS.";
+        "Si dices que sí, tus jugadas en las mesas (tus cartas, lo que apuestas y cuándo) se guardan y se le envían " +
+        "por internet con un número al azar: sin tu nombre ni tu cuenta. Puedes quitarlo cuando quieras en " +
+        "Perfil → DATOS. Si tienes menos de 14 años, di que no.";
 
-    // Tarjeta centrada sobre el contenido del menú: 1000 × 440 con botones de 118 de alto (44 pt en el iPhone).
+    // Tarjeta centrada sobre el contenido del menú: 1000 × 520 con botones de 118 de alto (44 pt en el iPhone).
     private void CrearAvisoEstudio()
     {
-        RectTransform caja = Caja("AvisoEstudio", contenidoMenu, 280, 280, 1000, 440, "panel_pergamino");
+        RectTransform caja = Caja("AvisoEstudio", contenidoMenu, 280, 240, 1000, 520, "panel_pergamino");
         caja.localRotation = Quaternion.Euler(0f, 0f, -0.8f);   // un pequeño giro, como un naipe
         caja.GetComponent<Image>().raycastTarget = true;          // que no se toque lo de debajo sin querer
         Letra(caja, 32, 24, 936, 56, "¿Nos echas una mano?", TamTarjeta, Tinta, true, TextAlignmentOptions.MidlineLeft, false);
-        Letra(caja, 32, 96, 936, 184, TextoEstudio, TamTexto, Tinta, false, TextAlignmentOptions.TopLeft, false);
-        BotonEn(caja, 32, 296, 440, 118, "verde", "SÍ, CUENTA CONMIGO", () => ResponderEstudio(true));
-        BotonEn(caja, 528, 296, 440, 118, "gris", "NO, GRACIAS", () => ResponderEstudio(false));
+        Letra(caja, 32, 96, 936, 264, TextoEstudio, TamTexto, Tinta, false, TextAlignmentOptions.TopLeft, false);
+        BotonEn(caja, 32, 376, 440, 118, "verde", "SÍ, CUENTA CONMIGO", () => ResponderEstudio(true));
+        BotonEn(caja, 528, 376, 440, 118, "gris", "NO, GRACIAS", () => ResponderEstudio(false));
         avisoEstudio = caja.gameObject;
         avisoEstudio.SetActive(DatosEstudioMus.Estado == DatosEstudioMus.Permiso.SinPreguntar);
 

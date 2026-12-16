@@ -365,13 +365,14 @@ public class PartidaOnlineMus : NetworkBehaviour
 
     private readonly Dictionary<ulong, string> idsEstudioClientes = new();
 
-    public void EnviarIdEstudio(string id) => IdEstudioRpc(id ?? "");
+    // Va con la version del aviso que ha leido: un permiso dado a un aviso antiguo no vale para lo que se hace ahora.
+    public void EnviarIdEstudio(string id) => IdEstudioRpc(id ?? "", DatosEstudioMus.VersionAviso);
 
     [Rpc(SendTo.Server)]
-    private void IdEstudioRpc(string id, RpcParams parametros = default)
+    private void IdEstudioRpc(string id, int versionAviso, RpcParams parametros = default)
     {
         ulong cliente = parametros.Receive.SenderClientId;
-        string nuevo = DatosEstudioMus.IdValido(id) ? id : "";
+        string nuevo = versionAviso == DatosEstudioMus.VersionAviso && DatosEstudioMus.IdValido(id) ? id : "";
         bool cambia = idsEstudioClientes.TryGetValue(cliente, out string anterior) && anterior != nuevo;
         idsEstudioClientes[cliente] = nuevo;
 
@@ -1921,7 +1922,12 @@ public class PartidaOnlineMus : NetworkBehaviour
         try
         {
             string ruta = Path.Combine(Application.persistentDataPath, "decisiones_online.jsonl");
-            registro = new RegistroExperienciasMus(new StreamWriter(ruta, true)) { EscribirPorMano = true };
+            registro = new RegistroExperienciasMus(new StreamWriter(ruta, true))
+            {
+                EscribirPorMano = true,
+                AlEscribir = EnvioEstudioMus.Apuntar,
+                AlAcabarPartida = EnvioEstudioMus.AcabarPartida
+            };
             Debug.Log("[MUS ONLINE] Registrando decisiones en " + ruta);
         }
         catch (Exception e)
