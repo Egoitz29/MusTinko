@@ -136,6 +136,7 @@ keystore.properties
 Herramientas/**/bin/
 Herramientas/**/obj/
 Herramientas/**/__pycache__/
+Herramientas/**/.venv/
 
 # Sistema operativo
 .DS_Store

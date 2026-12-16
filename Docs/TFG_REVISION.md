@@ -61,7 +61,7 @@ Lo que está en negrita es lo mínimo para tener resultados.
    - ✅ **Id de jugador anónimo y estable en cada decisión humana**, y aviso de consentimiento la primera vez. Hecho: ver `Docs/TFG_DATOS.md`.
    - ✅ **Esquema genérico** con un adaptador para el mus, que incluye el historial de apuestas de la mano. Hecho: ver `Docs/TFG_FORMATO.md`.
    - Exportar o subir `decisiones_online.jsonl` para juntar los datos de varias personas.
-2. **Herramienta de imitación** (`Herramientas/ImitacionMus`, en C# como el simulador, o en Python si se prefiere scikit-learn o PyTorch para la memoria)
+2. ✅ **Herramienta de imitación** (`Herramientas/ImitacionMus`, en Python con PyTorch). Hecha y probada con bots: ver `Docs/TFG_IMITACION.md`. Falta comparar a las personas con los bots Probabilista y de reglas.
    - Cargar el JSONL y **dividir train/test por partida**.
    - **Referencias:** acción más frecuente (global y por fase), bot Probabilista y bot de reglas, para ver cuánto "se parecen" a cada persona.
    - **Política BC**: una red que puntúa (estado, acción) → softmax sobre las acciones legales, con entropía cruzada.
