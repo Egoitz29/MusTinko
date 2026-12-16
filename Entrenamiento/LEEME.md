@@ -85,3 +85,5 @@ Solo se guarda si todas las personas de la mesa han dado permiso para el estudio
 Las jugadas de personas llevan `"idJugador":"j…"`, su id anónimo, que sirve para juntar todo lo que ha hecho una misma persona
 aunque cambie de silla o de mesa. Las de los bots y las que se eligen solas al acabarse el tiempo no llevan id.
 Ver `Docs/TFG_DATOS.md`.
+
+Para el TFG, estos registros se pasan a un formato que no depende del mus: ver `Docs/TFG_FORMATO.md`.

@@ -47,7 +47,7 @@ Este documento compara el anteproyecto con lo que ya hay en el repositorio y dic
 4. **El formato depende del mus.**
    El anteproyecto promete una herramienta que no dependa del juego. Hoy el registro tiene campos propios del mus (`pares`, `puntosJuego`, `senalesRecibidas`…). Propuesta: un esquema genérico con `juego`, `partida`, `jugador`, `estado` (vector o diccionario), `legales[]`, `accion` y `contexto`. El mus sería solo un adaptador que lo rellena.
 5. **El estado pierde información de estilo.**
-   `EstadoAprendidoMus` no lleva el historial de apuestas de la mano (quién envidó qué en grande y chica), ni los descartes de los rivales, ni las señas en bruto. Para imitar, eso importa: un jugador que "contesta siempre a un envite de grande" solo se ve con el historial.
+   (Resuelto en el formato genérico, que lee el campo `historial` del registro.) `EstadoAprendidoMus` no lleva el historial de apuestas de la mano (quién envidó qué en grande y chica), ni los descartes de los rivales, ni las señas en bruto. Para imitar, eso importa: un jugador que "contesta siempre a un envite de grande" solo se ve con el historial.
 6. **Las señas.**
    Las señas humanas (`ElegirSenales`) no pasan por el registro de decisiones. Hay que decidir si entran en el estudio. Lo recomendable es dejarlas fuera del alcance y decirlo en la memoria.
 7. **No hay división train/test por partida ni métricas de imitación.** Todo eso está por hacer.
@@ -59,7 +59,7 @@ Lo que está en negrita es lo mínimo para tener resultados.
 
 1. **Registro preparado para el TFG**
    - ✅ **Id de jugador anónimo y estable en cada decisión humana**, y aviso de consentimiento la primera vez. Hecho: ver `Docs/TFG_DATOS.md`.
-   - **Esquema genérico** (`Docs/TFG_FORMATO.md`) con un adaptador para el mus. Ampliar el estado con el historial de apuestas de la mano.
+   - ✅ **Esquema genérico** con un adaptador para el mus, que incluye el historial de apuestas de la mano. Hecho: ver `Docs/TFG_FORMATO.md`.
    - Exportar o subir `decisiones_online.jsonl` para juntar los datos de varias personas.
 2. **Herramienta de imitación** (`Herramientas/ImitacionMus`, en C# como el simulador, o en Python si se prefiere scikit-learn o PyTorch para la memoria)
    - Cargar el JSONL y **dividir train/test por partida**.
