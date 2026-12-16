@@ -359,6 +359,21 @@ public class PartidaOnlineMus : NetworkBehaviour
 
     private string IdJugadorDe(ulong id) => id != SinCliente && idsJugadorClientes.TryGetValue(id, out string s) ? s : "";
 
+    // ---------- Estudio del TFG: id anonimo de cada persona que ha dado permiso (DatosEstudioMus) ----------
+    // Solo lo ve el anfitrion, que es quien guarda el registro. Vacio = sin permiso: sus jugadas no se guardan.
+
+    private readonly Dictionary<ulong, string> idsEstudioClientes = new();
+
+    public void EnviarIdEstudio(string id) => IdEstudioRpc(id ?? "");
+
+    [Rpc(SendTo.Server)]
+    private void IdEstudioRpc(string id, RpcParams parametros = default)
+    {
+        idsEstudioClientes[parametros.Receive.SenderClientId] = DatosEstudioMus.IdValido(id) ? id : "";
+    }
+
+    private string IdEstudioDe(ulong id) => id != SinCliente && idsEstudioClientes.TryGetValue(id, out string s) ? s : "";
+
     // Canal de voz de la mesa (Vivox, ver VozMus): lo inventa el anfitrion y se reparte con los ids.
     private string canalVoz = "";
     public string CanalVozVisto { get; private set; } = "";
@@ -532,6 +547,7 @@ public class PartidaOnlineMus : NetworkBehaviour
         nombresClientes.Remove(id);
         aspectosClientes.Remove(id);
         idsJugadorClientes.Remove(id);
+        idsEstudioClientes.Remove(id);
 
         for (int p = 0; p < 4; p++)
             if (sitiosSala[p] == id && !PartidaEnCurso)
@@ -1178,7 +1194,12 @@ public class PartidaOnlineMus : NetworkBehaviour
             return;
         }
 
-        registro?.RegistrarDecision(obs, autor, legales, accion, manoAntes);
+        // Las jugadas de una persona solo se guardan si ha dado permiso para el estudio (y van con su id anonimo).
+        // Las de los bots y las que se eligen solas al acabarse el tiempo no son de nadie: se guardan siempre.
+        if (bots[puesto] != null || !autor.StartsWith("HUMANO_", StringComparison.Ordinal))
+            registro?.RegistrarDecision(obs, autor, legales, accion, manoAntes);
+        else if (IdEstudioDe(clientes[puesto]) is string idEstudio && idEstudio.Length > 0)
+            registro?.RegistrarDecision(obs, autor, legales, accion, manoAntes, idEstudio);
         momentoAccionBot = Time.time + EsperaBot;
         decisiones++;
 

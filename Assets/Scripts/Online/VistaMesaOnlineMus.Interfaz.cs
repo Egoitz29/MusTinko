@@ -1303,6 +1303,7 @@ public partial class VistaMesaOnlineMus
     private string nombreLocal;
     private bool nombreEnviado;
     private string idJugadorEnviado = "";
+    private string idEstudioEnviado = "";
     private int aspectoEnviado = -1;
 
     private string NombreLocal
@@ -1429,7 +1430,18 @@ public partial class VistaMesaOnlineMus
         {
             nombreEnviado = false;
             idJugadorEnviado = "";
+            idEstudioEnviado = "";
             return;
+        }
+
+        // Estudio del TFG: el anfitrion solo guarda tus jugadas si has dado permiso (DatosEstudioMus).
+        // Se vuelve a mandar si lo cambias en el Perfil con la mesa abierta; vacio = sin permiso.
+        string idEstudio = DatosEstudioMus.IdParaRegistro;
+
+        if (idEstudio != idEstudioEnviado)
+        {
+            idEstudioEnviado = idEstudio;
+            partida.EnviarIdEstudio(idEstudio);
         }
 
 #if !MUS_TINKO_SIN_INTERNET

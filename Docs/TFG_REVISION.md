@@ -58,7 +58,7 @@ Este documento compara el anteproyecto con lo que ya hay en el repositorio y dic
 Lo que está en negrita es lo mínimo para tener resultados.
 
 1. **Registro preparado para el TFG**
-   - **Id de jugador anónimo y estable en cada decisión humana**, y aviso de consentimiento la primera vez.
+   - ✅ **Id de jugador anónimo y estable en cada decisión humana**, y aviso de consentimiento la primera vez. Hecho: ver `Docs/TFG_DATOS.md`.
    - **Esquema genérico** (`Docs/TFG_FORMATO.md`) con un adaptador para el mus. Ampliar el estado con el historial de apuestas de la mano.
    - Exportar o subir `decisiones_online.jsonl` para juntar los datos de varias personas.
 2. **Herramienta de imitación** (`Herramientas/ImitacionMus`, en C# como el simulador, o en Python si se prefiere scikit-learn o PyTorch para la memoria)

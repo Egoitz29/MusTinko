@@ -178,6 +178,7 @@ public partial class VistaMesaOnlineMus
         pantallasMenu[PantallaMenu.Clasificacion] = CrearPantallaClasificacion();
         pantallasMenu[PantallaMenu.Wifi] = CrearPantallaWifi();
         CrearAvisoMenu();
+        CrearAvisoEstudio();
         IrA(PantallaMenu.Inicio);
     }
 
@@ -1171,22 +1172,23 @@ public partial class VistaMesaOnlineMus
         });
         txtBotonNombre = cambiar.GetComponentInChildren<TextMeshProUGUI>(true);
 
-        Letra(p, 450, 0, 460, 74, "Perfil", TamTitulo, Oro, true);
+        Letra(p, 450, 0, 358, 74, "Perfil", TamTitulo, Oro, true);
 
-        // Interruptores de chat de voz, sonido y vibración: chips junto al título, naranja encendido y gris apagado.
+        // Interruptores de chat de voz, sonido, vibración y datos del estudio: chips junto al título,
+        // naranja encendido y gris apagado. Cada uno tan ancho como pide su palabra, para que quepan los cuatro.
         Button chipVoz = null, chipSonido = null, chipVibracion = null;
-        chipVoz = BotonEn(p, 928, 9, 200, 56, "gris", "VOZ", () =>
+        chipVoz = BotonEn(p, 824, 9, 152, 56, "gris", "VOZ", () =>
         {
             VozMus.Activo = !VozMus.Activo;
             PintarPestana(chipVoz, VozMus.Activo);
         });
-        chipSonido = BotonEn(p, 1144, 9, 200, 56, "gris", "SONIDO", () =>
+        chipSonido = BotonEn(p, 992, 9, 184, 56, "gris", "SONIDO", () =>
         {
             SonidosUIMus.Activo = !SonidosUIMus.Activo;
             PintarPestana(chipSonido, SonidosUIMus.Activo);
             SonidosUIMus.Tocar(SonidosUIMus.Sonido.Madera);   // al encenderlo, se oye al momento
         });
-        chipVibracion = BotonEn(p, 1360, 9, 200, 56, "gris", "VIBRACIÓN", () =>
+        chipVibracion = BotonEn(p, 1192, 9, 200, 56, "gris", "VIBRACIÓN", () =>
         {
             VibracionMus.Activo = !VibracionMus.Activo;
             PintarPestana(chipVibracion, VibracionMus.Activo);
@@ -1195,6 +1197,7 @@ public partial class VistaMesaOnlineMus
         PintarPestana(chipVoz, VozMus.Activo);
         PintarPestana(chipSonido, SonidosUIMus.Activo);
         PintarPestana(chipVibracion, VibracionMus.Activo);
+        CrearChipDatos(p, 1408, 9, 152, 56);
 
         valoresStats = new TextMeshProUGUI[6];
         textosStats = new TextMeshProUGUI[6];

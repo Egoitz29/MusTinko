@@ -80,3 +80,8 @@ El anfitrión guarda las suyas en `decisiones_online.jsonl`, dentro de la carpet
 (en Windows: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Mus TINKO`). Ahí cada mano se escribe
 al terminar con `"resultadoPartida":0`, y al final de la partida hay una línea
 `"tipo":"finPartida"` con `parejaGanadora`, para unirlas por el campo `partida`.
+
+Las jugadas de una persona solo se guardan si ha dado permiso para el estudio del TFG (chip DATOS del Perfil).
+Esas líneas llevan `"idJugador":"j…"`, su id anónimo, que sirve para juntar todo lo que ha hecho una misma persona
+aunque cambie de silla o de mesa. Las de los bots y las que se eligen solas al acabarse el tiempo no llevan id.
+Ver `Docs/TFG_DATOS.md`.

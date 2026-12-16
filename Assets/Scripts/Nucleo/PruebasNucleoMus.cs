@@ -82,6 +82,28 @@ public static partial class PruebasNucleoMus
         log("  FALLO " + mensaje);
     }
 
+    // Las decisiones con id anonimo (permiso para el estudio del TFG) lo llevan en "idJugador"; las demas no.
+    private static void PruebasRegistroEstudio(Action<string> log)
+    {
+        System.IO.StringWriter texto = new();
+        RegistroExperienciasMus registro = new(texto) { EscribirPorMano = true };
+        PartidaMus partida = new(11);
+        partida.IniciarPartida();
+        registro.EmpezarPartida(1);
+
+        int quien = partida.JugadorActual;
+        ObservacionMus obs = partida.Observar(quien);
+        List<AccionMus> legales = partida.AccionesLegales(quien);
+        registro.RegistrarDecision(obs, "HUMANO_" + quien, legales, legales[0], partida.ManosJugadas, "j0123456789ab");
+        registro.RegistrarDecision(obs, "PROBABILISTA", legales, legales[0], partida.ManosJugadas);
+        registro.Abandonar();
+
+        string[] lineas = texto.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Comprobar(log, lineas.Length == 3, "Se escriben las dos decisiones y el fin de partida");
+        Comprobar(log, lineas.Length == 3 && lineas[0].Contains("\"idJugador\":\"j0123456789ab\""), "La decisión con permiso lleva su id anónimo");
+        Comprobar(log, lineas.Length == 3 && !lineas[1].Contains("idJugador"), "La decisión de un bot no lleva id");
+    }
+
     private static int C(string valor, string palo) => CartasMus.Desde(valor, palo);
 
     public static int Ejecutar(Action<string> log)
@@ -574,6 +596,9 @@ public static partial class PruebasNucleoMus
         PruebasProbabilista(log);
 
         PruebasManas(log);
+
+        log("== Registro para el estudio ==");
+        PruebasRegistroEstudio(log);
 
         log("");
         log(fallos == 0 ? "TODAS LAS PRUEBAS SUPERADAS" : fallos + " PRUEBAS FALLIDAS");

@@ -202,7 +202,12 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Es la forma de decir "empieza por aquí" sin escribir un tutorial.
 
 ### Ajustes y accesibilidad
-- Interruptores de **chat de voz**, **sonido** y **vibración** en el perfil, guardados en `PlayerPrefs` (`VozMus.Activo`, `SonidosUIMus.Activo` y `VibracionMus.Activo`). Son tres chips de 200 arriba a la derecha, junto al título "Perfil" (VOZ, SONIDO y VIBRACIÓN): naranja encendido y gris apagado, como cualquier chip. Al encender uno se oye o se nota al momento, para que se sepa que funciona.
+- Interruptores de **chat de voz**, **sonido**, **vibración** y **datos del estudio** en el perfil, guardados en `PlayerPrefs` (`VozMus.Activo`, `SonidosUIMus.Activo`, `VibracionMus.Activo` y `DatosEstudioMus.Activo`). Son cuatro chips arriba a la derecha, junto al título "Perfil" (VOZ, SONIDO, VIBRACIÓN y DATOS): naranja encendido y gris apagado, como cualquier chip. Al encender uno se oye o se nota al momento, para que se sepa que funciona.
+  - Para que quepan los cuatro, cada chip es tan ancho como pide su palabra, separados 16: VOZ 152, SONIDO 184, VIBRACIÓN 200 y DATOS 152. Antes eran tres de 200; se cambió al añadir DATOS.
+- **Permiso del estudio** (`VistaMesaOnlineMus.Estudio.cs`, servicio `DatosEstudioMus`):
+  - La primera vez que se abre el menú sale una tarjeta de pergamino de 1000 × 440, centrada sobre el contenido y algo girada como un naipe. Lleva título en tinta ("¿Nos echas una mano?"), el texto que explica qué se guarda y dos botones de 118 de alto: "SÍ, CUENTA CONMIGO" en verde y "NO, GRACIAS" en gris.
+  - El "no" va en gris y no en rojo: decir que no es una opción normal, no un peligro.
+  - Encender DATOS en el Perfil vuelve a sacar la tarjeta, para leer lo que se guarda antes de aceptar. Apagarlo se hace al momento, y un aviso dice tu número anónimo por si quieres pedir que se borre lo ya guardado.
 - Respetar el modo silencio del iPhone y "Reducir movimiento" de iOS: sin rebotes ni vuelos, solo fundidos.
 
 ### Cómo se monta (para mantenerlo uniforme)

@@ -344,7 +344,9 @@ public class RegistroExperienciasMus : IDisposable
         hayPartida = true;
     }
 
-    public void RegistrarDecision(ObservacionMus obs, string bot, IReadOnlyList<AccionMus> legales, AccionMus accion, int mano)
+    // idJugador: id anonimo de la persona que decide (DatosEstudioMus), solo si dio permiso para el estudio
+    // del TFG. Asi se pueden juntar todas las decisiones de una misma persona aunque cambie de silla.
+    public void RegistrarDecision(ObservacionMus obs, string bot, IReadOnlyList<AccionMus> legales, AccionMus accion, int mano, string idJugador = null)
     {
         StringBuilder sb = new();
         sb.Append('{');
@@ -354,6 +356,8 @@ public class RegistroExperienciasMus : IDisposable
         Campo(sb, "mano", mano);
         Campo(sb, "jugador", obs.Jugador);
         Campo(sb, "bot", bot);
+        if (!string.IsNullOrEmpty(idJugador))
+            Campo(sb, "idJugador", idJugador);
         Campo(sb, "pareja", obs.Pareja);
         Campo(sb, "fase", obs.Fase.ToString());
         Campo(sb, "posicion", obs.PosicionRespectoMano);
