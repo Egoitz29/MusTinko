@@ -25,7 +25,7 @@ from modelos import Azar, Frecuente, Politica
 MODELOS = ("azar", "frecuente", "general", "individual", "ajustado")
 
 
-def experimento(decisiones, presupuestos, semilla, maximo_general, minimo_prueba, prefijos, avisar=print):
+def experimento(decisiones, presupuestos, semilla, maximo_general, minimo_prueba, prefijos, avisar=print, evaluar_a=None):
     prueba, resto = {}, {}
     for d in decisiones:
         grupo = prueba if dt.en_prueba(d["partida"], semilla) else resto
@@ -34,9 +34,11 @@ def experimento(decisiones, presupuestos, semilla, maximo_general, minimo_prueba
     azar = np.random.default_rng(semilla)
     partidas = {j: dt.por_partidas(resto[j], azar) for j in sorted(resto)}
     jugadores = [j for j in sorted(partidas) if len(prueba.get(j, [])) >= minimo_prueba and len(partidas[j]) >= 10]
+    if evaluar_a is not None:   # los que más han jugado; los demás solo enseñan al general
+        jugadores = sorted(sorted(jugadores, key=lambda j: -sum(map(len, partidas[j])))[:evaluar_a])
     fuera = sorted((set(prueba) | set(resto)) - set(jugadores))
     if fuera:
-        avisar("Sin datos suficientes para evaluarlos: " + ", ".join(fuera))
+        avisar("No se evalúan, pero enseñan al general: " + ", ".join(fuera))
     if len(partidas) < 2 or not jugadores:
         raise SystemExit("Hacen falta al menos 2 jugadores, y alguno con datos suficientes.")
 
@@ -165,12 +167,13 @@ def main():
     a.add_argument("--semilla", type=int, default=1)
     a.add_argument("--maximo-general", type=int, default=10000, help="decisiones que pone cada jugador al general")
     a.add_argument("--minimo-prueba", type=int, default=200, help="decisiones de prueba para evaluar a un jugador")
+    a.add_argument("--evaluar", type=int, help="evaluar solo a los que más han jugado; los demás enseñan al general")
     a.add_argument("--tendencias", nargs="+", default=["envidar", "subir", "ordago", "no_quiero"],
                    help="comienzos de acción cuya frecuencia se compara")
     o = a.parse_args()
     o.salida.mkdir(parents=True, exist_ok=True)
     r = experimento(dt.cargar(o.datos), sorted(set(o.decisiones)) + [None], o.semilla, o.maximo_general,
-                    o.minimo_prueba, o.tendencias)
+                    o.minimo_prueba, o.tendencias, evaluar_a=o.evaluar)
     (o.salida / "resultados.json").write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
     texto = informe(r, o.tendencias)
     (o.salida / "informe.md").write_text(texto, encoding="utf-8")

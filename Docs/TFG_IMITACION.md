@@ -85,6 +85,40 @@ La cifra incluye las de validar, así que es el total de decisiones que hay que 
 - El Aleatorio elige por igual entre las jugadas que le da el motor, así que su NLL mínima se puede calcular: 1,080.
   Ningún modelo baja de ahí (el mejor se queda en 1,081). Si bajara, habría una fuga de datos.
 
+## Segunda prueba: personas reales jugando al póker
+
+No se ha encontrado ninguna base pública de partidas de mus entre personas. Para probar el método con gente real se usa póker:
+Juho Kim, *A Dataset of Poker Hand Histories* (https://doi.org/10.5281/zenodo.13997158, CC BY 4.0), PokerStars NL400, julio de 2009.
+
+```
+.venv/Scripts/python descargar_poker.py ../../Entrenamiento/Imitacion/poker
+.venv/Scripts/python adaptador_poker.py ../../Entrenamiento/Imitacion/poker.jsonl.gz ../../Entrenamiento/Imitacion/poker
+.venv/Scripts/python imitar.py ../../Entrenamiento/Imitacion/resultados_poker_1 ../../Entrenamiento/Imitacion/poker.jsonl.gz --evaluar 15 --maximo-general 3000 --decisiones 500 1000 2000 --tendencias apostar subir igualar no_ir
+```
+
+60 personas con 6.000 decisiones cada una. Se estudian 15; las demás solo enseñan al general. Media de las 15, NLL con las semillas 1 / 2:
+
+| Decisiones de cada persona | frecuente | general | individual | ajustado | el ajustado mejora al general | mejora clara (95 %) |
+|---|---:|---:|---:|---:|---:|---:|
+| unas 580 | 0,761 / 0,795 | 0,689 / 0,723 | 0,796 / 0,805 | 0,664 / 0,678 | 12 / 12 de 15 | 10 / 11 |
+| unas 1.080 | 0,747 / 0,779 | 0,689 / 0,723 | 0,710 / 0,728 | 0,649 / 0,658 | 14 / 15 | 12 / 12 |
+| unas 2.060 | 0,736 / 0,770 | 0,689 / 0,723 | 0,681 / 0,689 | 0,636 / 0,644 | 15 / 15 | 13 / 14 |
+| unas 5.230 | 0,727 / 0,765 | 0,689 / 0,723 | 0,645 / 0,656 | 0,621 / 0,634 | 15 / 15 | 14 / 14 |
+
+**Qué se ve**
+1. **El modelo de cada persona es el que mejor la predice: 15 de 15**, con las dos semillas.
+2. **Partir del general sigue siendo lo mejor con pocos datos.** El individual desde cero no le gana, de media, hasta unas 2.000 decisiones.
+3. **Las diferencias son mucho menores que con bots.** La NLL baja un 10–12 % y los aciertos apenas cambian (de 76–77 % a 77 %),
+   porque la mayoría de las decisiones son retirarse antes del flop y ahí casi todos hacen lo mismo.
+
+**Límites de esta prueba**
+- Las cartas propias no se usan: la base casi nunca las trae, y cuando las trae es porque la mano llegó al final. Se imita la forma de apostar.
+- Son los que más jugaban en esa sala, probablemente jugadores expertos y parecidos entre sí. Alguno podría ser un programa.
+- Los ids son anónimos, pero esas personas no dieron permiso para este estudio. Hay que comentarlo con el tutor antes de incluirlo en la memoria.
+- Las cifras de cuántos datos hacen falta no se pueden trasladar tal cual al mus.
+- En muchas manos de PokerStars la base no dice quién ganó. Se aceptan si las apuestas de cada ronda quedan cerradas: quitarlas
+  eliminaría casi todas las que llegan al final.
+
 ## El imitador jugando partidas
 
 `BotImitadorMus` (`Assets/Scripts/Nucleo`) juega con la red de una persona. En cada decisión calcula la probabilidad de cada jugada y

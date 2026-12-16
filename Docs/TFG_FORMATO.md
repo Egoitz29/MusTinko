@@ -87,6 +87,12 @@ varios anfitriones aunque alguno mande el suyo dos veces. `Entrenamiento/Imitaci
   (`yo`, `rival_siguiente`, `companero`, `rival_anterior`), para que no importe en qué silla esté.
   En el lance de juego pone siempre `juego`, aunque se juegue al punto.
 
+## Adaptador del póker
+
+`adaptador_poker.py` convierte manos sin límite en formato PHH. Las apuestas van por tramos del bote (`apostar_poca`, `_media`, `_bote`,
+`_mas`, `_todo`) y las subidas, por veces la apuesta anterior (`subir_x2`, `_x3`, `_x4mas`, `_todo`). Una `partida` es una mesa y un día.
+Nunca guarda las cartas propias. Sus pruebas están en `pruebas_poker.py`.
+
 ## Para añadir otro juego
 
 1. Escribir un adaptador que convierta su registro en estas líneas.
