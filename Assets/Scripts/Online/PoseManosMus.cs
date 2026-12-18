@@ -107,9 +107,10 @@ public class PoseManosMus : MonoBehaviour
 
     // ---------- Brazos que salen de tus hombros ----------
     // Las mangas del FBX son cilindros fijos pegados a cada mano: al subir y bajar las cartas parecian brazos flotando.
-    // Se esconden y en su lugar va un brazo (tubo) desde un hombro fijo, por debajo de la camara, hasta la muneca.
+    // Se esconden y en su lugar va un brazo con codo desde un hombro fijo, por debajo de la camara, hasta la muneca.
     // Cerca de la muneca sigue la direccion de la manga que posaste en Blender, asi que la mano y el brazo encajan.
-    private const int LadosBrazo = 10, TramosBrazo = 14;
+    private const int LadosBrazo = 12, TramosBrazo = 24;
+    private const int AnillosBrazo = 6, AnillosCodo = 5;   // el resto (13) es el antebrazo, que es lo que mas se ve
 
     private sealed class Brazo
     {
@@ -121,6 +122,8 @@ public class PoseManosMus : MonoBehaviour
         public Vector3[] Puntos, Normales;
         public Vector3 HombroSuave;
         public bool HayHombro;
+        public readonly Vector3[] Ruta = new Vector3[TramosBrazo + 1];
+        public readonly float[] Radios = new float[TramosBrazo + 1];
     }
 
     private Brazo[] brazos = new Brazo[0];
@@ -310,14 +313,19 @@ public class PoseManosMus : MonoBehaviour
         return malla;
     }
 
-    // Cada brazo: del hombro (fijo respecto a tu cabeza) a la muneca, con el codo colgando un poco hacia abajo y
-    // hacia fuera. El tramo de la muneca sale en la direccion de la manga de Blender.
+    // Cada brazo es un brazo de verdad: HOMBRO -> CODO -> MUNECA, con dos tramos del mismo largo.
+    //  - El codo cae hacia abajo y hacia fuera (como al sujetar unas cartas con los codos abiertos) y se
+    //    redondea para que no haga pico.
+    //  - El antebrazo entra en la mano por donde iba la manga posada en Blender, asi la junta no se ve.
+    //  - Grosor de dibujo animado: mas gordo en el hombro, algo menos en el codo y fino en la muneca, con un
+    //    PUNO de manga (un anillo algo mas ancho) justo antes de la mano, que es lo que dice "esto es un brazo".
     private void ActualizarBrazos(Transform cabeza, Vector3 derecha, float alto)
     {
         if (brazos.Length == 0)
             return;
 
         Vector3 escala = transform.localScale;
+        Vector3 adelante = Vector3.ProjectOnPlane(cabeza.forward, Vector3.up).normalized;
 
         foreach (Brazo b in brazos)
         {
@@ -329,11 +337,11 @@ public class PoseManosMus : MonoBehaviour
 
             // De que lado de tu cuerpo esta esta mano (en el mundo, por si el modelo va reflejado).
             float lado = Vector3.Dot(muneca - cabeza.position, derecha) >= 0f ? 1f : -1f;
+            Vector3 fuera = derecha * lado;
 
             // El hombro: por debajo de los ojos, hacia un lado y un poco hacia atras. Se suaviza para que los
             // giros de cabeza no lo hagan saltar.
-            Vector3 adelante = Vector3.ProjectOnPlane(cabeza.forward, Vector3.up).normalized;
-            Vector3 hombro = cabeza.position - Vector3.up * (alto * 1.1f) + derecha * (lado * alto * 0.95f) - adelante * (alto * 0.25f);
+            Vector3 hombro = cabeza.position - Vector3.up * (alto * 1.15f) + fuera * (alto * 1.0f) - adelante * (alto * 0.3f);
 
             if (!b.HayHombro)
             {
@@ -344,29 +352,74 @@ public class PoseManosMus : MonoBehaviour
             b.HombroSuave = Vector3.Lerp(b.HombroSuave, hombro, 1f - Mathf.Exp(-Time.deltaTime * 12f));
             hombro = b.HombroSuave;
 
-            float distancia = Vector3.Distance(hombro, muneca);
+            Vector3 eje = muneca - hombro;
+            float distancia = eje.magnitude;
 
             if (distancia < 1e-4f)
                 continue;
 
-            // Curva de cuatro puntos: sale del hombro hacia abajo y hacia delante, y entra en la muneca por donde
-            // iba la manga. Asi el codo queda abajo y hacia fuera, como al sujetar unas cartas.
-            Vector3 p0 = hombro;
-            Vector3 p1 = hombro + (Vector3.down * 0.55f + adelante * 0.45f + derecha * (lado * 0.2f)).normalized * (distancia * 0.4f);
-            Vector3 p2 = muneca + haciaCodo * (distancia * 0.45f) + Vector3.down * (distancia * 0.1f);
-            Vector3 p3 = muneca;
+            eje /= distancia;
+
+            // Dos tramos iguales algo mas largos que la mitad: el codo siempre queda doblado, con el mismo angulo.
+            float tramo = distancia * 0.6f;
+            float salida = Mathf.Sqrt(Mathf.Max(0f, tramo * tramo - distancia * distancia * 0.25f));
+            Vector3 polo = Vector3.ProjectOnPlane(Vector3.down + fuera * 0.7f - adelante * 0.15f, eje);
+            polo = polo.sqrMagnitude > 1e-6f ? polo.normalized : Vector3.ProjectOnPlane(Vector3.down, eje).normalized;
+            Vector3 codo = hombro + eje * (distancia * 0.5f) + polo * salida;
 
             // Un poco dentro de la mano, para que no se vea la junta.
-            p3 -= haciaCodo * (radio * 0.3f);
+            Vector3 fin = muneca - haciaCodo * (radio * 0.3f);
 
-            float rHombro = radio * 1.5f, rMuneca = radio;
+            Vector3 dirBrazo = (codo - hombro).normalized;
+            Vector3 dirAntebrazo = (fin - codo).normalized;
+            float curva = tramo * 0.22f;                       // cuanto se redondea el codo
+            Vector3 antesCodo = codo - dirBrazo * curva;
+            Vector3 despuesCodo = codo + dirAntebrazo * curva;
+            float largoAntebrazo = Vector3.Distance(despuesCodo, fin);
+            Vector3 c1 = despuesCodo + dirAntebrazo * (largoAntebrazo * 0.35f);
+            Vector3 c2 = fin + haciaCodo * (largoAntebrazo * 0.35f);
+
+            float rHombro = radio * 1.35f, rCodo = radio * 1.15f, rMuneca = radio, rPuno = radio * 1.22f;
             Vector3 normalAntes = Vector3.zero;
 
             for (int i = 0; i <= TramosBrazo; i++)
             {
-                float u = i / (float)TramosBrazo, v = 1f - u;
-                Vector3 p = v * v * v * p0 + 3f * v * v * u * p1 + 3f * v * u * u * p2 + u * u * u * p3;
-                Vector3 tangente = (3f * v * v * (p1 - p0) + 6f * v * u * (p2 - p1) + 3f * u * u * (p3 - p2)).normalized;
+                Vector3 p;
+                float r;
+
+                if (i <= AnillosBrazo)
+                {
+                    // Brazo (recto) del hombro hasta poco antes del codo.
+                    float u = i / (float)AnillosBrazo;
+                    p = Vector3.Lerp(hombro, antesCodo, u);
+                    r = Mathf.Lerp(rHombro, rCodo, u);
+                }
+                else if (i <= AnillosBrazo + AnillosCodo)
+                {
+                    // Codo redondeado (curva de tres puntos).
+                    float u = (i - AnillosBrazo) / (float)AnillosCodo, v = 1f - u;
+                    p = v * v * antesCodo + 2f * v * u * codo + u * u * despuesCodo;
+                    r = rCodo;
+                }
+                else
+                {
+                    // Antebrazo: sale del codo y entra en la mano por donde iba la manga.
+                    float u = (i - AnillosBrazo - AnillosCodo) / (float)(TramosBrazo - AnillosBrazo - AnillosCodo), v = 1f - u;
+                    p = v * v * v * despuesCodo + 3f * v * v * u * c1 + 3f * v * u * u * c2 + u * u * u * fin;
+                    r = Mathf.Lerp(rCodo, rMuneca, Mathf.SmoothStep(0f, 1f, u));
+
+                    // El puno: un anillo algo mas ancho al final de la manga.
+                    if (u > 0.8f)
+                        r = Mathf.Lerp(r, rPuno, Mathf.Sin(Mathf.InverseLerp(0.8f, 1f, u) * Mathf.PI * 0.5f));
+                }
+
+                b.Ruta[i] = p;
+                b.Radios[i] = r;
+            }
+
+            for (int i = 0; i <= TramosBrazo; i++)
+            {
+                Vector3 tangente = (b.Ruta[Mathf.Min(i + 1, TramosBrazo)] - b.Ruta[Mathf.Max(i - 1, 0)]).normalized;
                 Vector3 normal = i == 0 ? Vector3.Cross(tangente, Vector3.up) : Vector3.ProjectOnPlane(normalAntes, tangente);
 
                 if (normal.sqrMagnitude < 1e-6f)
@@ -375,14 +428,13 @@ public class PoseManosMus : MonoBehaviour
                 normal.Normalize();
                 normalAntes = normal;
                 Vector3 binormal = Vector3.Cross(tangente, normal);
-                float r = Mathf.Lerp(rHombro, rMuneca, Mathf.SmoothStep(0f, 1f, u));
 
                 for (int j = 0; j < LadosBrazo; j++)
                 {
                     float ang = j * Mathf.PI * 2f / LadosBrazo;
                     Vector3 radial = Mathf.Cos(ang) * normal + Mathf.Sin(ang) * binormal;
                     int idx = i * LadosBrazo + j;
-                    b.Puntos[idx] = b.T.InverseTransformPoint(p + radial * r);
+                    b.Puntos[idx] = b.T.InverseTransformPoint(b.Ruta[i] + radial * b.Radios[i]);
                     b.Normales[idx] = b.T.InverseTransformDirection(radial);
                 }
             }
