@@ -14,7 +14,7 @@ using UnityEngine.UI;
 //  - Vision periferica: lo que miras se ve nitido; lo demas, borroso y algo oscuro (notas que se mueven, pero
 //    para saber que sena hacen tienes que mirarles).
 //  - Mirada fija: si sigues mirando a alguien, la camara se acerca un poco a su cara.
-//  - Un ojito encima de quien te esta mirando (verde tu companero, rojo un rival).
+//  - Un ojito encima de quien te esta mirando (verde tu companero, rojo un rival). Apagado: ojitosQuienTeMira.
 //  - Ojos de los personajes mas pequenos (ajustable).
 public partial class VistaMesaOnlineMus
 {
@@ -44,6 +44,10 @@ public partial class VistaMesaOnlineMus
     [UnityEngine.Range(1f, 16f)][SerializeField] private float aperturaDesenfoque = 2.2f;
     [UnityEngine.Range(20f, 150f)][SerializeField] private float focalDesenfoque = 70f;
     [UnityEngine.Range(0f, 0.6f)][SerializeField] private float oscurecerBordes = 0.38f;
+
+    [Header("Ojitos de quien te mira")]
+    [Tooltip("Ojito verde o rojo encima de quien te esta mirando. Quitado: no se ensena en ninguna partida.")]
+    [SerializeField] private bool ojitosQuienTeMira = false;
 
     [Header("Ojos de los personajes")]
     [UnityEngine.Range(0.5f, 1f)][SerializeField] private float tamanoOjos = 0.8f;
@@ -687,7 +691,7 @@ public partial class VistaMesaOnlineMus
     {
         Camera cam = camaraJugador != null ? camaraJugador : Camera.main;
         int local = partida.PuestoLocal;
-        bool mostrar = enJuego && !enRevision && partida.SenasConMirada && local >= 0 && cam != null;
+        bool mostrar = ojitosQuienTeMira && enJuego && !enRevision && partida.SenasConMirada && !partida.Estado.SinSenas && local >= 0 && cam != null;
 
         for (int sitio = 0; sitio < 4; sitio++)
         {
