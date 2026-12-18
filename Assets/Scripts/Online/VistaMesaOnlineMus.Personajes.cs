@@ -20,6 +20,9 @@ public partial class VistaMesaOnlineMus
     [SerializeField] private float subirCamara = 0.1f;
     [Tooltip("Distancia de la camara del probador (en alturas de cabeza).")]
     [SerializeField] private float distanciaProbador = 1.25f;
+    [Tooltip("Cuanto se ensancha la mesa redonda (solo a lo ancho: la altura no cambia). 1 = la del pack de la taberna, "
+             + "que para unos personajes cabezones se quedaba pequena (unos 0,66 m de radio con los jugadores a 1,3 m).")]
+    [UnityEngine.Range(1f, 1.6f)][SerializeField] private float anchoMesa = 1.35f;
 
     private GameObject[] modeloDePersonaje;
     private Vector3[] anclaPosicion;      // cadera del que estaba sentado en cada silla al empezar
@@ -33,6 +36,20 @@ public partial class VistaMesaOnlineMus
     private readonly Dictionary<GameObject, Transform> cuerpos = new();
     private readonly Dictionary<GameObject, Transform> cabezas = new();
     private readonly Dictionary<GameObject, List<Renderer>> rendersComplementos = new();
+
+    // La mesa del pack se escalo entera para que su altura casara con la de las cartas (0,865 m), y asi quedo
+    // estrecha. Aqui se ensancha solo en horizontal, antes de que nada mida su radio (chapas, arco del turno...).
+    private void EnsancharMesa()
+    {
+        GameObject mesa = GameObject.Find("MesaRedondaMus");
+
+        if (mesa == null || Mathf.Approximately(anchoMesa, 1f))
+            return;
+
+        Vector3 e = mesa.transform.localScale;
+        mesa.transform.localScale = new Vector3(e.x * anchoMesa, e.y, e.z * anchoMesa);
+        radioMesaMedido = 0f;
+    }
 
     // En tus modelos la raiz (LILA_Posicion...) no tiene giro: el giro y la escala estan en el modelo hijo,
     // y cada uno es distinto. Por eso se trabaja siempre con el cuerpo (CONTROL_RAIZ) y la cabeza (CONTROL_CABEZA).

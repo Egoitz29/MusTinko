@@ -135,6 +135,8 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
 
     private void Awake()
     {
+        EnsancharMesa();
+
         if (usarMesaLocalExistente)
             AdaptarMesaLocal();
 
