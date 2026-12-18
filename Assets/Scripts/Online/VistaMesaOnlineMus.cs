@@ -1114,12 +1114,10 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
         AvisarSena("<color=#FF6B5E>Te ha pillado </color>" + ColoresJugadoresMus.Nombre(rival) + "<color=#FF6B5E>: ya sabe tu " + SenalesMus.Nombre(tipo) + "</color>", 4f);
     }
 
+    // Si tu companero ha visto o no tu sena ya no se avisa en pantalla (era para depurar);
+    // sigue quedando en el historial.
     private void AlResultadoSena(TipoSenalMus tipo, bool vista)
     {
-        if (avisoSena != null && Time.time < finAvisoSena && avisoSena.Contains("pillado"))
-            return;
-
-        AvisarSena(vista ? "Tu companero ha visto tu sena" : "<color=#FFB347>Tu companero no te miraba: no la ha visto</color>", 3f);
     }
 
     private int miMiradaEnviada = -2;
