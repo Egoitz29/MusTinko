@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -54,8 +55,8 @@ public partial class VistaMesaOnlineMus
     private GameObject marcaAyuda;
     private TextMeshProUGUI txtSegundosMovil;
 
-    private Button botonSenasMovil;
-    private bool senasAbiertasMovil;
+    private TextMeshProUGUI txtEtiquetaSenasMovil;
+    private bool senasDoradasMovil;
 
     private bool AyudaAbiertaMovil
     {
@@ -223,15 +224,91 @@ public partial class VistaMesaOnlineMus
         finDetalleLance = cerrar ? 0f : Time.unscaledTime + 3.5f;
     }
 
-    // Boton SENAS abajo a la izquierda: abre y cierra el panel de senas (que sale encima).
-    private const float AnchoBotonSenasMovil = 252f;
-    private const float AltoBotonSenasMovil = 96f;
+    // SENAS en el movil: una fila de madera oscura justo encima de la tarjeta del turno (o abajo del todo si
+    // no te toca), con SOLO las senas que te dejan tus cartas: si tienes dos reyes, sale DOS REYES y la haces
+    // de un toque, sin abrir ningun panel. Si con tus cartas no hay ninguna, la fila no sale.
+    private const float AltoBotonSenaMovil = 96f;
 
-    private void CrearBotonSenasMovil()
+    private void CrearFilaSenasMovil()
     {
-        botonSenasMovil = Boton(raizUI, "gris", "SEÑAS", new Vector2(AnchoBotonSenasMovil, AltoBotonSenasMovil), () => senasAbiertasMovil = !senasAbiertasMovil, 32);
-        Rect(botonSenasMovil.gameObject, raizUI, Vector2.zero, new Vector2(20, 20), new Vector2(AnchoBotonSenasMovil, AltoBotonSenasMovil));
-        botonSenasMovil.gameObject.SetActive(false);
+        panelSenasUI = Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0.5f, 0f), new Vector2(0, MargenTarjeta), new Vector2(400, AltoBotonSenaMovil + 24));
+        HorizontalLayoutGroup h = panelSenasUI.AddComponent<HorizontalLayoutGroup>();
+        h.padding = new RectOffset(20, 12, 12, 12);
+        h.spacing = 12;
+        h.childAlignment = TextAnchor.MiddleCenter;
+        h.childControlWidth = h.childControlHeight = true;
+        h.childForceExpandWidth = h.childForceExpandHeight = false;
+        ContentSizeFitter f = panelSenasUI.AddComponent<ContentSizeFitter>();
+        f.horizontalFit = f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        txtEtiquetaSenasMovil = Texto(Hueco(panelSenasUI.transform, "Etiqueta", 230, AltoBotonSenaMovil), "SEÑA AL COMPAÑERO", 30, Oro, true);
+        txtEtiquetaSenasMovil.enableWordWrapping = true;
+
+        foreach (TipoSenalMus tipo in (TipoSenalMus[])System.Enum.GetValues(typeof(TipoSenalMus)))
+        {
+            TipoSenalMus t = tipo;
+            Vector2 tam = new(240, AltoBotonSenaMovil);
+            Button b = Boton(panelSenasUI.transform, "morado", SenalesMus.Nombre(t), tam, () => HacerSenaLocal(t), 32);
+            LayoutElement le = b.GetComponent<LayoutElement>();
+            le.preferredWidth = le.minWidth = tam.x;
+            le.preferredHeight = tam.y;
+            botonesSenaUI[t] = b;
+        }
+
+        panelSenasUI.SetActive(false);
+    }
+
+    private void ActualizarFilaSenasMovil(EstadoPublicoMus e, bool puedeSenas)
+    {
+        EvaluadorManoMus.Resultado r = CartasMus.Evaluar(cartasLocalesMostradas);
+        int posibles = 0;
+        bool listo = partida.SenasConMirada ? SenaPosibleLocal() && Time.time - ultimaSena > 1.5f : true;
+
+        foreach (KeyValuePair<TipoSenalMus, Button> par in botonesSenaUI)
+        {
+            bool puede = puedeSenas && !e.MusCorrido && PartidaMus.CumpleSenal(cartasLocalesMostradas, r, par.Key)
+                         && (partida.SenasConMirada || !senasHechas.Contains(par.Key));
+            par.Value.gameObject.SetActive(puede);
+            par.Value.interactable = listo;
+            posibles += puede ? 1 : 0;
+        }
+
+        bool ver = posibles > 0;
+        panelSenasUI.SetActive(ver);
+
+        if (!ver)
+            return;
+
+        // Os mirais y los rivales miran sus cartas: los botones se ponen dorados para avisarte.
+        bool dorado = MomentoPerfectoSena();
+
+        if (dorado != senasDoradasMovil)
+        {
+            senasDoradasMovil = dorado;
+            string color = dorado ? "dorado" : "morado";
+
+            foreach (Button b in botonesSenaUI.Values)
+            {
+                b.image.sprite = SpriteUI("boton_" + color, 22);
+                b.spriteState = new SpriteState { pressedSprite = SpriteUI("boton_" + color + "_pulsado", 22) };
+                AjustarTextoBoton(b, color);
+            }
+        }
+
+        string mirada = QuienMeMira();
+        txtEtiquetaSenasMovil.text = !listo && mirada.Length > 0 ? mirada : "SEÑA AL COMPAÑERO";
+
+        // Encima de la tarjeta del turno y del selector de envite, si estan.
+        float y = MargenTarjeta;
+
+        if (tarjetaTurno != null && tarjetaTurno.activeSelf)
+            y += ((RectTransform)tarjetaTurno.transform).rect.height + 12f;
+
+        if (panelEnviteUI != null && panelEnviteUI.activeSelf)
+            y = ((RectTransform)panelEnviteUI.transform).anchoredPosition.y + ((RectTransform)panelEnviteUI.transform).rect.height + 12f;
+
+        RectTransform rs = (RectTransform)panelSenasUI.transform;
+        rs.anchoredPosition = new Vector2(0f, y);
     }
 
     // ZOOM en el movil: un boton con el ojo (naranja cuando esta puesto), en vez de "ZOOM: NO".

@@ -581,15 +581,16 @@ public partial class VistaMesaOnlineMus
 
     private void CrearPanelSenas()
     {
-        // En el movil va cerrado detras de un boton SENAS (abajo a la izquierda) y se abre encima de el,
-        // con letra que se pueda leer. En el ordenador, siempre abierto a la izquierda como antes.
-        bool movil = HudMovil;
-        panelSenasUI = movil
-            ? Panel("Senas", raizUI, "panel_madera_oscura", Vector2.zero, new Vector2(20, 20 + AltoBotonSenasMovil + 14), new Vector2(280, 200))
-            : Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0f, 0.5f), new Vector2(20, 0), new Vector2(270, 200));
+        // En el movil, una fila encima de la tarjeta del turno solo con las senas que te dejan tus cartas
+        // (CrearFilaSenasMovil). En el ordenador, siempre abierto a la izquierda como antes.
+        if (HudMovil)
+        {
+            CrearFilaSenasMovil();
+            return;
+        }
 
-        if (movil)
-            CrearBotonSenasMovil();
+        bool movil = false;
+        panelSenasUI = Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0f, 0.5f), new Vector2(20, 0), new Vector2(270, 200));
         VerticalLayoutGroup v = panelSenasUI.AddComponent<VerticalLayoutGroup>();
         v.padding = new RectOffset(18, 18, 14, 18);
         v.spacing = 8;
@@ -612,15 +613,16 @@ public partial class VistaMesaOnlineMus
         foreach (TipoSenalMus tipo in (TipoSenalMus[])Enum.GetValues(typeof(TipoSenalMus)))
         {
             TipoSenalMus t = tipo;
-            botonesSenaUI[t] = Boton(panelSenasUI.transform, "morado", SenalesMus.Nombre(t), movil ? new Vector2(244, 84) : new Vector2(234, 50), () =>
-            {
-                senasHechas.Add(t);
-                ultimaSena = Time.time;
-                partida.SolicitarSenal(t);
-                PerfilMus.RegistrarSena();
-                senasAbiertasMovil = false;   // hecha la sena, se cierra para volver a ver la mesa
-            }, movil ? 28 : 22);
+            botonesSenaUI[t] = Boton(panelSenasUI.transform, "morado", SenalesMus.Nombre(t), new Vector2(234, 50), () => HacerSenaLocal(t), 22);
         }
+    }
+
+    private void HacerSenaLocal(TipoSenalMus t)
+    {
+        senasHechas.Add(t);
+        ultimaSena = Time.time;
+        partida.SolicitarSenal(t);
+        PerfilMus.RegistrarSena();
     }
 
     private void CrearHistorial()
@@ -1579,7 +1581,6 @@ public partial class VistaMesaOnlineMus
             txtAvisoSena.text = "";
             barraAcciones.SetActive(false);
             panelSenasUI.SetActive(false);
-            if (botonSenasMovil != null) botonSenasMovil.gameObject.SetActive(false);
 
             if (relojPropio != null) relojPropio.SetActive(false);
             if (panelEnviteUI != null) panelEnviteUI.SetActive(false);
@@ -1733,21 +1734,13 @@ public partial class VistaMesaOnlineMus
         bool hayMano = !revision && local >= 0 && cartasLocalesMostradas[0] >= 0 && e.EnCurso && e.FaseActual != FaseMus.FinMano;
         bool puedeSenas = hayMano && mostrarBotonesSenas;
 
-        if (botonSenasMovil != null)
+        if (HudMovil)
         {
-            botonSenasMovil.gameObject.SetActive(puedeSenas);
-            PintarPestana(botonSenasMovil, senasAbiertasMovil);
-
-            // Os mirais y los rivales miran sus cartas: el boton se pone dorado para avisarte.
-            if (!senasAbiertasMovil && puedeSenas && MomentoPerfectoSena())
-            {
-                botonSenasMovil.image.sprite = SpriteUI("boton_dorado", 22);
-                botonSenasMovil.spriteState = new SpriteState { pressedSprite = SpriteUI("boton_dorado_pulsado", 22) };
-                AjustarTextoBoton(botonSenasMovil, "dorado");
-            }
+            ActualizarFilaSenasMovil(e, puedeSenas);
+            return;
         }
 
-        panelSenasUI.SetActive(puedeSenas && (botonSenasMovil == null || senasAbiertasMovil));
+        panelSenasUI.SetActive(puedeSenas);
 
         if (!panelSenasUI.activeSelf)
             return;
@@ -1764,9 +1757,9 @@ public partial class VistaMesaOnlineMus
         }
 
         string mirada = QuienMeMira();
-        txtSenasInfo.text = e.MusCorrido ? "En el mus corrido no se hacen senas"
+        txtSenasInfo.text = e.MusCorrido ? "En el mus corrido no se hacen señas"
             : posibles == 0 ? "Ninguna con estas cartas" + (mirada.Length > 0 ? "\n" + mirada : "")
-            : mirada.Length > 0 ? mirada : "a tu companero";
+            : mirada.Length > 0 ? mirada : "a tu compañero";
     }
 
     // Para esta build de prueba no se ensena el historial (ni la pausa): ponlo a true para recuperarlos.
