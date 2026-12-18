@@ -14,6 +14,10 @@ public partial class VistaMesaOnlineMus
     [SerializeField] private bool manosConCartas = true;
     [Tooltip("Cambia las manoplas por manos con dedos (ManoHumanaMus).")]
     [SerializeField] private bool manosConDedos = true;
+    [Tooltip("Los personajes apoyan los codos en el borde de la mesa (como en una timba de verdad).")]
+    [SerializeField] private bool codosEnLaMesa = true;
+    [Tooltip("Cuanto se abren los codos hacia fuera respecto a los hombros (0 = justo delante de cada hombro).")]
+    [UnityEngine.Range(0f, 1f)][SerializeField] private float abrirCodos = 0.35f;
     [Tooltip("Apertura del abanico (grados entre cartas) mirandolas y sin mirarlas.")]
     [SerializeField] private float aperturaMirando = 15f, aperturaCerrado = 4f;
 
@@ -237,6 +241,71 @@ public partial class VistaMesaOnlineMus
             a.HumanaD.Orientar(arriba * 0.7f - haciaDerecha * 0.6f, -detras);
             a.HumanaD.Postura(0.12f, 0.2f);
         }
+    }
+
+    // CODOS EN LA MESA: cada brazo apoya el codo en el borde de la mesa, delante de su hombro y algo abierto
+    // hacia fuera. Asi las manos ya no flotan delante de la barriga: el brazo baja a la mesa y el antebrazo sube
+    // hasta las cartas (lo que hace ManoHumanaMus con el punto que se le da).
+    private void ApoyarCodosEnLaMesa(AbanicoMano a)
+    {
+        if (!codosEnLaMesa || a == null || a.Modelo == null || !a.Modelo.activeInHierarchy)
+            return;
+
+        Vector3 centro = CentroMesa();
+        float radio = RadioMesa() * 0.88f;
+        Vector3 cuerpo = CuerpoDe(a.Modelo);
+        ApoyarCodo(a.HumanaD, a.MangaD != null ? a.MangaD : a.ManoD, cuerpo, centro, radio);
+        ApoyarCodo(a.HumanaI, a.MangaI != null ? a.MangaI : a.ManoI, cuerpo, centro, radio);
+    }
+
+    private void ApoyarCodo(ManoHumanaMus mano, Transform hombro, Vector3 cuerpo, Vector3 centro, float radio)
+    {
+        if (mano == null || hombro == null)
+            return;
+
+        Vector3 s = hombro.position;
+        Vector3 frente = centro - cuerpo;
+        frente.y = 0f;
+
+        if (frente.sqrMagnitude < 1e-6f)
+            return;
+
+        frente.Normalize();
+
+        // Desde el hombro, hacia delante, hasta el borde de la mesa (corte de una recta con el circulo).
+        Vector3 o = s - centro;
+        o.y = 0f;
+        float b = Vector3.Dot(o, frente);
+        float c = o.sqrMagnitude - radio * radio;
+        float t = 0f;
+
+        if (c > 0f)
+        {
+            float disc = b * b - c;
+
+            if (disc < 0f)
+                return;   // ese hombro no tiene la mesa delante
+
+            t = -b - Mathf.Sqrt(disc);
+
+            if (t < 0f)
+                return;
+        }
+
+        Vector3 p = s + frente * t;
+
+        // Los codos, algo abiertos hacia fuera (como en una timba), pero siempre encima de la mesa.
+        Vector3 fuera = s - cuerpo;
+        fuera.y = 0f;
+        p += fuera * abrirCodos;
+        Vector3 desdeCentro = p - centro;
+        desdeCentro.y = 0f;
+
+        if (desdeCentro.magnitude > radio)
+            p = centro + desdeCentro.normalized * radio;
+
+        p.y = centro.y;
+        mano.ApoyarCodo(p);
     }
 
     // Las manos con dedos se ponen encima de las manoplas la primera vez.

@@ -236,6 +236,9 @@ public partial class VistaMesaOnlineMus
             if (a.Raiz.activeSelf != visible)
                 a.Raiz.SetActive(visible);
 
+            if (!(sitio == SillaCamara && PrimeraPersona))
+                ApoyarCodosEnLaMesa(a);
+
             if (!visible)
             {
                 ManosLibres(a);
