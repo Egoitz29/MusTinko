@@ -317,8 +317,8 @@ public class PoseManosMus : MonoBehaviour
     //  - El codo cae hacia abajo y hacia fuera (como al sujetar unas cartas con los codos abiertos) y se
     //    redondea para que no haga pico.
     //  - El antebrazo entra en la mano por donde iba la manga posada en Blender, asi la junta no se ve.
-    //  - Grosor de dibujo animado: mas gordo en el hombro, algo menos en el codo y fino en la muneca, con un
-    //    PUNO de manga (un anillo algo mas ancho) justo antes de la mano, que es lo que dice "esto es un brazo".
+    //  - Grosor de dibujo animado: mas gordo en el hombro, algo menos en el codo, y al final el RODETE de la manga
+    //    remangada; de ahi a la mano sigue el antebrazo de piel, que va en la malla del FBX.
     private void ActualizarBrazos(Transform cabeza, Vector3 derecha, float alto)
     {
         if (brazos.Length == 0)
@@ -367,8 +367,8 @@ public class PoseManosMus : MonoBehaviour
             polo = polo.sqrMagnitude > 1e-6f ? polo.normalized : Vector3.ProjectOnPlane(Vector3.down, eje).normalized;
             Vector3 codo = hombro + eje * (distancia * 0.5f) + polo * salida;
 
-            // Un poco dentro de la mano, para que no se vea la junta.
-            Vector3 fin = muneca - haciaCodo * (radio * 0.3f);
+            // Un poco dentro del antebrazo de piel, para que el rodete lo abrace.
+            Vector3 fin = muneca - haciaCodo * (radio * 0.5f);
 
             Vector3 dirBrazo = (codo - hombro).normalized;
             Vector3 dirAntebrazo = (fin - codo).normalized;
@@ -379,7 +379,7 @@ public class PoseManosMus : MonoBehaviour
             Vector3 c1 = despuesCodo + dirAntebrazo * (largoAntebrazo * 0.35f);
             Vector3 c2 = fin + haciaCodo * (largoAntebrazo * 0.35f);
 
-            float rHombro = radio * 1.35f, rCodo = radio * 1.15f, rMuneca = radio, rPuno = radio * 1.22f;
+            float rHombro = radio * 1.35f, rCodo = radio * 1.15f, rMuneca = radio, rPuno = radio * 1.3f;
             Vector3 normalAntes = Vector3.zero;
 
             for (int i = 0; i <= TramosBrazo; i++)
@@ -408,9 +408,14 @@ public class PoseManosMus : MonoBehaviour
                     p = v * v * v * despuesCodo + 3f * v * v * u * c1 + 3f * v * u * u * c2 + u * u * u * fin;
                     r = Mathf.Lerp(rCodo, rMuneca, Mathf.SmoothStep(0f, 1f, u));
 
-                    // El puno: un anillo algo mas ancho al final de la manga.
+                    // El rodete de la manga remangada: un anillo gordo que sube y vuelve a cerrarse sobre la piel
+                    // del antebrazo (que va en la malla de la mano, Herramientas/Blender/manos_tinko_d.py).
                     if (u > 0.8f)
-                        r = Mathf.Lerp(r, rPuno, Mathf.Sin(Mathf.InverseLerp(0.8f, 1f, u) * Mathf.PI * 0.5f));
+                    {
+                        float t = Mathf.InverseLerp(0.8f, 1f, u);
+                        r = Mathf.Lerp(r, rMuneca, t) * (1f + (rPuno / rMuneca - 1f) * Mathf.Sin(Mathf.Min(1f, t * 1.15f) * Mathf.PI));
+                        r = Mathf.Max(r, rMuneca * 0.95f);
+                    }
                 }
 
                 b.Ruta[i] = p;

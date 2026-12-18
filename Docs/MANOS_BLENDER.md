@@ -11,7 +11,19 @@ Cómo se hacen las manos que sujetan tus cartas en primera persona, como en los 
 - En el juego, `PoseManosMus` encaja la pose en tu abanico con los vacíos `Ref_*` y la pinta con el color de las manoplas y mangas de tu Tinko.
 - Si ese FBX no existe, se usan las manos de antes (`ManoHumanaMus`).
 
-## Pasos
+## Manos Tinko (variante D), sin posar a mano
+El `ManosCartas.fbx` que hay ahora lo genera `Herramientas/Blender/manos_tinko_d.py`: manos de piel con 3 dedos gordos por detrás de tus cartas de fuera, el pulgar por delante, y el antebrazo de piel hasta el rodete de la manga. En el juego, `PoseManosMus` pone tu brazo desde el hombro hasta ese rodete. Para regenerarlo:
+
+```
+blender -b --python Herramientas/Blender/manos_tinko_d.py -- Assets/Resources/Manos/ManosCartas.fbx [vista_previa.png]
+```
+
+El script toma la colocación de tus cartas de la escena Mesamus (`CartasMano3D`). Si la cambias, cambia también `CARTAS` en el script.
+Las manos de los demás jugadores (`ManoHumanaMus`) también son Tinko. Con `ManoHumanaMus.manoTinko = false` vuelven las de Simple Hands.
+
+La pose de antes, hecha a mano con los pasos de abajo, sigue en el historial de git.
+
+## Pasos (posar a mano)
 
 ### 0. Instalar Blender (una vez)
 Descarga Blender de blender.org (probado con la 5.3); es gratis. Ábrelo y cierra la ventana de bienvenida.

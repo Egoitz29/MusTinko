@@ -1,7 +1,8 @@
 using UnityEngine;
 
-// MANO CON DEDOS: la mano del asset "Stylized - Simple Hands" (Resources/Manos/WhiteHand), con sus huesos
-// doblados por codigo, y un brazo con codo que sale de la manga hasta la muneca.
+// MANO CON DEDOS: la mano Tinko (palma gorda, tres dedos y pulgar, de color piel; ver ConstruirTinko) o, con
+// manoTinko = false, la del asset "Stylized - Simple Hands" (Resources/Manos/WhiteHand). Los dedos se doblan por
+// codigo, y un brazo con codo sale de la manga hasta la muneca, con el rodete de la manga en la muneca.
 // Se pone encima de la manopla del modelo (que se deja de dibujar) y sigue todos sus movimientos.
 // Quien la maneja le dice cada frame hacia donde apunta (Orientar) y cuanto cierra los dedos (Postura);
 // si nadie le dice nada, se queda relajada como estaba.
@@ -16,9 +17,13 @@ public class ManoHumanaMus : MonoBehaviour
     // significa que el asset trae una mano izquierda en vez de una derecha.
     public static bool assetEsManoIzquierda = false;
 
+    // Mano Tinko (variante D de Docs/Renders/brazos_v2.png): palma gorda, tres dedos y pulgar, de color piel.
+    // A false vuelve la mano del asset Simple Hands.
+    public static bool manoTinko = true;
+
     private const string RutaMano = "Manos/WhiteHand";
     private const int LadosBrazo = 10, TramosBrazo = 18;
-    private static readonly float[] CierreAsset = { 60f, 80f, 55f }, CierreDibujada = { 70f, 85f, 0f };
+    private static readonly float[] CierreAsset = { 60f, 80f, 55f }, CierreDibujada = { 70f, 85f, 0f }, CierreTinko = { 55f, 60f, 40f };
 
     private Transform raiz;
     private readonly Transform[,] falanges = new Transform[5, 3];   // 0 = pulgar, 1..4 = indice..menique
@@ -156,10 +161,26 @@ public class ManoHumanaMus : MonoBehaviour
         raiz = new GameObject("ManoHumana_" + name).transform;
         giroLibre = Quaternion.identity;
 
-        conAsset = ConstruirConAsset();
+        conAsset = !manoTinko && ConstruirConAsset();
 
         if (!conAsset)
-            ConstruirDibujada();
+        {
+            if (manoTinko)
+                ConstruirTinko();
+            else
+                ConstruirDibujada();
+        }
+
+        // La mano Tinko va de piel: se copia el cuello del personaje, que lleva el tono elegido en la taquilla.
+        if (manoTinko && !suelta)
+        {
+            foreach (Renderer r in transform.root.GetComponentsInChildren<Renderer>(true))
+                if (r.name.EndsWith("_Cuello"))
+                {
+                    fuenteColor = r;
+                    break;
+                }
+        }
 
         propios = raiz.GetComponentsInChildren<Renderer>(true);
         raiz.SetPositionAndRotation(transform.TransformPoint(centroLocal), transform.rotation);
@@ -317,6 +338,45 @@ public class ManoHumanaMus : MonoBehaviour
         Hueso(basePulgar, 0.13f * L, 0.072f * L);
         Transform puntaPulgar = Articulacion(basePulgar, new Vector3(0f, 0f, 0.13f * L), Quaternion.identity);
         Hueso(puntaPulgar, 0.11f * L, 0.066f * L);
+        Dibujada(0, 0, basePulgar);
+        Dibujada(0, 1, puntaPulgar);
+    }
+
+    // ---------- Mano Tinko (variante D) ----------
+    // Como la maqueta de Blender (Herramientas/Blender/maqueta_brazos_v2.py): una palma gorda y redonda, tres dedos
+    // gordos (indice, corazon y anular, pegados) y un pulgar grueso. Los dedos se doblan igual que los de capsulas.
+    private void ConstruirTinko()
+    {
+        float L = largo;
+        float lado = izquierda ? 1f : -1f;   // hacia donde queda el pulgar (en X)
+
+        // Palma: ancha y gorda, de la muneca a los nudillos.
+        Pieza(raiz, PrimitiveType.Sphere, new Vector3(0f, 0f, -0.02f * L), Quaternion.identity, new Vector3(0.66f, 0.4f, 0.62f) * L);
+        // Muneca: un poco mas estrecha, para que la mano no salga directamente del rodete.
+        Pieza(raiz, PrimitiveType.Sphere, new Vector3(0f, 0f, -0.3f * L), Quaternion.identity, new Vector3(0.44f, 0.34f, 0.36f) * L);
+
+        float[] xs = { 0.19f, 0f, -0.19f };
+        float[] largos = { 0.36f, 0.4f, 0.34f };
+
+        for (int d = 0; d < 3; d++)
+        {
+            Transform nudillo = Articulacion(raiz, new Vector3(xs[d] * lado, 0.02f * L, 0.22f * L), Quaternion.Euler(0f, -xs[d] * lado * 18f, 0f));
+            float l = largos[d] * L;
+            Hueso(nudillo, l * 0.4f, 0.12f * L);
+            Transform medio = Articulacion(nudillo, new Vector3(0f, 0f, l * 0.4f), Quaternion.identity);
+            Hueso(medio, l * 0.33f, 0.115f * L);
+            Transform punta = Articulacion(medio, new Vector3(0f, 0f, l * 0.33f), Quaternion.identity);
+            Hueso(punta, l * 0.27f, 0.105f * L);
+            Dibujada(d + 1, 0, nudillo);
+            Dibujada(d + 1, 1, medio);
+            Dibujada(d + 1, 2, punta);
+        }
+
+        // Pulgar gordo: sale del lado de la palma, hacia delante y hacia fuera.
+        Transform basePulgar = Articulacion(raiz, new Vector3(0.27f * L * lado, -0.06f * L, -0.08f * L), Quaternion.Euler(0f, 45f * lado, 0f));
+        Hueso(basePulgar, 0.16f * L, 0.12f * L);
+        Transform puntaPulgar = Articulacion(basePulgar, new Vector3(0f, 0f, 0.16f * L), Quaternion.identity);
+        Hueso(puntaPulgar, 0.13f * L, 0.11f * L);
         Dibujada(0, 0, basePulgar);
         Dibujada(0, 1, puntaPulgar);
     }
@@ -690,7 +750,7 @@ public class ManoHumanaMus : MonoBehaviour
         pulgarAhora = Mathf.Lerp(pulgarAhora, cerrarPulgar, k);
 
         // Cerrar = girar cada falange hacia la palma; la punta se cierra algo menos que el nudillo.
-        float[] maximo = conAsset ? CierreAsset : CierreDibujada;
+        float[] maximo = conAsset ? CierreAsset : manoTinko ? CierreTinko : CierreDibujada;
 
         for (int d = 1; d < 5; d++)
         {
