@@ -7,6 +7,7 @@ using UnityEngine.UI;
 // se lanzan las 16 cartas boca abajo de una en una, despacio para que se aprecie,
 // empezando por la mano y dando la vuelta a la mesa. Cada carta vuela en arco desde delante del que reparte
 // hasta las manos de su jugador mientras todos lo miran; cuando todos tienen sus 4, se bajan a mirarlas.
+// Mientras se reparte no puedes bajar la cabeza (ni tecla, ni tocar abajo, ni deslizar): se mira el reparto.
 // Tu vista se queda abajo hasta que la levantes tu (boton LEVANTA LA CABEZA, deslizar hacia arriba o tocar a
 // alguien): asi el que quiera ser rapido puede levantarla enseguida y pasar una sena mientras los demas leen.
 public partial class VistaMesaOnlineMus
@@ -35,6 +36,9 @@ public partial class VistaMesaOnlineMus
     private const float GrosorCartaMonton = 0.0022f;
     private readonly int[] cartasLlegadas = { 4, 4, 4, 4 };
     private Button botonLevantarCabeza;
+
+    // Mientras quede alguna carta en el monton o volando, se esta repartiendo (y no se baja la cabeza).
+    private bool RepartiendoCartas => cartasVolando.Count > 0;
 
     // Las cartas de cada silla se ven cuando le han llegado (las 4 en el abanico; las tuyas una a una).
     private bool SitioConCartas(int sitio) => sitio < 0 || sitio > 3 || cartasLlegadas[sitio] >= 4;

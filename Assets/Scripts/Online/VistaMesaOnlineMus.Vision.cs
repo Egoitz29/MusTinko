@@ -135,6 +135,7 @@ public partial class VistaMesaOnlineMus
 
         LeerEntradaMirada(cam);
         SeguirOjeada();
+        NoBajarLaCabezaRepartiendo();
 
         float k = 1f - Mathf.Exp(-Time.deltaTime * (arrastrandoMirada ? suavidadMirada * 2.5f : suavidadMirada));
         yawActual = Mathf.LerpAngle(yawActual, yawObjetivo, k);
@@ -246,7 +247,7 @@ public partial class VistaMesaOnlineMus
             yawObjetivo += delta.x * gradosPorPixel;
             pitchObjetivo -= delta.y * gradosPorPixel;
             yawObjetivo = yawBase + Mathf.Clamp(Mathf.DeltaAngle(yawBase, yawObjetivo), -giroMaximoMirada, giroMaximoMirada);
-            pitchObjetivo = Mathf.Clamp(pitchObjetivo, pitchBase - 20f, pitchBase + inclinacionCartasMirada + 12f);
+            pitchObjetivo = Mathf.Clamp(pitchObjetivo, pitchBase - 20f, TopeBajarCabeza);
 
             if ((puntero - inicioToque).magnitude > Screen.height * 0.02f)
                 posibleToque = false;
@@ -419,6 +420,10 @@ public partial class VistaMesaOnlineMus
         if (cam == null)
             return;
 
+        // Mientras se reparte no se baja la cabeza (ni tocando abajo ni deslizando).
+        if (posicion == MirarCartas && RepartiendoCartas)
+            return;
+
         posicionMirada = posicion;
 
         if (posicion == MirarCartas)
@@ -546,8 +551,28 @@ public partial class VistaMesaOnlineMus
         }
     }
 
+    // Hasta que no estan repartidas todas las cartas no se puede bajar la cabeza: se mira el reparto.
+    private float TopeBajarCabeza => RepartiendoCartas
+        ? pitchBase + inclinacionCartasMirada * 0.4f
+        : pitchBase + inclinacionCartasMirada + 12f;
+
+    private void NoBajarLaCabezaRepartiendo()
+    {
+        if (!RepartiendoCartas)
+            return;
+
+        // Si venias mirando tus cartas de la mano anterior, la cabeza sube para ver repartir.
+        if (posicionMirada == MirarCartas)
+            RecentrarMirada();
+
+        pitchObjetivo = Mathf.Min(pitchObjetivo, TopeBajarCabeza);
+    }
+
     private void MirarCartasMirada()
     {
+        if (RepartiendoCartas)
+            return;
+
         posicionMirada = MirarCartas;
         miradaElegida = false;
         yawObjetivo = yawBase;
