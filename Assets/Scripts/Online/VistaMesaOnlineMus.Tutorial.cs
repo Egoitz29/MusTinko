@@ -29,7 +29,7 @@ public partial class VistaMesaOnlineMus
         ("Mira a tu izquierda", "Ahora toca el lado <b>IZQUIERDO</b>: el otro rival.", EsperaTutorial.Izquierda),
         ("Vuelve al centro", "Toca en el <b>MEDIO</b> de la pantalla. Enfrente tienes a tu companero.", EsperaTutorial.Centro),
         ("Tambien deslizando",
-            "Si deslizas el dedo hacia un lado, hacia abajo o hacia arriba, la vista salta sola. Con <b>ZOOM</b> (arriba a la derecha) la camara se acerca a quien miras.",
+            "Arrastra el dedo y la vista lo sigue; al soltar se queda mirando al jugador mas cercano o a tus cartas. Con <b>ZOOM</b> (arriba a la derecha) la camara se acerca a quien miras.",
             EsperaTutorial.Boton),
         ("Las senas",
             "Con tus cartas puedes hacer senas a tu companero (panel de la izquierda). Ojo: <b>solo las ve si te esta mirando</b>... y los rivales tambien pueden pillarlas.",

@@ -8,7 +8,8 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 // VISION DE VERDAD
-//  - Mirada libre: arrastras para mirar (sin los 4 saltos fijos) y al soltar se "imanta" al jugador mas cercano.
+//  - Mirada libre: arrastras para mirar (la vista sigue al dedo o al raton) y al soltar se "imanta" al jugador
+//    mas cercano o a tus cartas. En el movil el iman es mas generoso y un golpe rapido de dedo salta al siguiente.
 //    Tambien puedes TOCAR a un jugador para mirarle. Teclas 1-4 como antes (izquierda, frente, derecha, cartas).
 //  - Vision periferica: lo que miras se ve nitido; lo demas, borroso y algo oscuro (notas que se mueven, pero
 //    para saber que sena hacen tienes que mirarles).
@@ -24,6 +25,10 @@ public partial class VistaMesaOnlineMus
     [SerializeField] private float giroMaximoMirada = 75f;
     [Tooltip("Al soltar, si un jugador esta a menos de estos grados, la vista se va hacia el.")]
     [SerializeField] private float gradosIman = 22f;
+    [Tooltip("En el movil: grados al arrastrar todo el ancho (algo mas que con raton, para no tener que cruzar la pantalla).")]
+    [SerializeField] private float gradosPorPantallaTactil = 150f;
+    [Tooltip("En el movil el iman es mas generoso: al soltar casi siempre acabas mirando a alguien.")]
+    [SerializeField] private float gradosImanTactil = 40f;
     [SerializeField] private float inclinacionCartasMirada = 55f;
     [SerializeField] private float suavidadMirada = 10f;
 
@@ -217,33 +222,15 @@ public partial class VistaMesaOnlineMus
                 posibleToque = false;
         }
 
-        // En el movil arrastrar libre era impreciso. Ahora se TOCA la pantalla: abajo = tus cartas,
-        // a la derecha / izquierda = el jugador de ese lado, en el medio = la mesa (vista normal).
-        // Deslizar tambien vale (a un lado, abajo o arriba) y la vista salta sola, sin girar a mano.
-        if (tactil && arrastrandoMirada)
-        {
-            if (pulsado && (puntero - inicioToque).magnitude > Screen.height * 0.02f)
-                posibleToque = false;
-
-            if (suelta)
-            {
-                arrastrandoMirada = false;
-                Vector2 gesto = puntero - inicioToque;
-
-                if (posibleToque && Time.time - momentoToque < 0.35f)
-                    TocarZona(puntero);
-                else if (gesto.magnitude > Screen.height * 0.06f)
-                    GestoMirada(gesto);
-            }
-
-            return;
-        }
-
+        // En el movil la vista SIGUE AL DEDO mientras arrastras (antes solo saltaba al soltar y se hacia
+        // incomodo). Al soltar se engancha sola al jugador mas cercano o a tus cartas. Un toque corto sigue
+        // funcionando por zonas (abajo = tus cartas, a los lados = ese jugador, en medio = de frente) y un
+        // deslizamiento rapido salta al siguiente, como antes.
         if (arrastrandoMirada && pulsado)
         {
             Vector2 delta = puntero - ultimoPuntero;
             ultimoPuntero = puntero;
-            float gradosPorPixel = gradosPorPantalla / Mathf.Max(1f, Screen.width);
+            float gradosPorPixel = (tactil ? gradosPorPantallaTactil : gradosPorPantalla) / Mathf.Max(1f, Screen.width);
             yawObjetivo += delta.x * gradosPorPixel;
             pitchObjetivo -= delta.y * gradosPorPixel;
             yawObjetivo = yawBase + Mathf.Clamp(Mathf.DeltaAngle(yawBase, yawObjetivo), -giroMaximoMirada, giroMaximoMirada);
@@ -256,11 +243,15 @@ public partial class VistaMesaOnlineMus
         if (suelta && arrastrandoMirada)
         {
             arrastrandoMirada = false;
+            Vector2 gesto = puntero - inicioToque;
+            float duracion = Time.time - momentoToque;
 
-            if (posibleToque && Time.time - momentoToque < 0.35f)
+            if (posibleToque && duracion < 0.35f)
                 TocarZona(puntero);
+            else if (tactil && duracion < 0.25f && gesto.magnitude > Screen.height * 0.08f)
+                GestoMirada(gesto);   // golpe rapido de dedo: salta al siguiente
             else
-                Imantar(cam);
+                Imantar(cam, tactil ? gradosImanTactil : gradosIman);
         }
     }
 
@@ -450,7 +441,7 @@ public partial class VistaMesaOnlineMus
     }
 
     // Al soltar: si hay alguien cerca del centro, la vista se va hacia el; si miras muy abajo, a las cartas.
-    private void Imantar(Camera cam)
+    private void Imantar(Camera cam, float gradosMaximos)
     {
         if (pitchObjetivo > pitchBase + inclinacionCartasMirada * 0.5f)
         {
@@ -460,7 +451,7 @@ public partial class VistaMesaOnlineMus
 
         Vector3 adelante = Quaternion.Euler(pitchObjetivo, yawObjetivo, 0f) * Vector3.forward;
         int mejor = -1;
-        float mejorAngulo = gradosIman;
+        float mejorAngulo = gradosMaximos;
 
         for (int sitio = 0; sitio < 4; sitio++)
         {
@@ -479,9 +470,14 @@ public partial class VistaMesaOnlineMus
         }
 
         if (mejor >= 0)
+        {
             MirarSitio(cam, mejor);
+        }
         else
+        {
             pitchObjetivo = Mathf.Clamp(pitchObjetivo, pitchBase - 20f, pitchBase + 25f);
+            posicionMirada = MirarFrente;
+        }
     }
 
     private void MirarSitio(Camera cam, int sitio)
