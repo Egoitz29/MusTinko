@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // MANO CON DEDOS: la mano del asset "Stylized - Simple Hands" (Resources/Manos/WhiteHand), con sus huesos
-// doblados por codigo, y un brazo de goma que sale de la manga hasta la muneca.
+// doblados por codigo, y un brazo con codo que sale de la manga hasta la muneca.
 // Se pone encima de la manopla del modelo (que se deja de dibujar) y sigue todos sus movimientos.
 // Quien la maneja le dice cada frame hacia donde apunta (Orientar) y cuanto cierra los dedos (Postura);
 // si nadie le dice nada, se queda relajada como estaba.
@@ -17,7 +17,7 @@ public class ManoHumanaMus : MonoBehaviour
     public static bool assetEsManoIzquierda = false;
 
     private const string RutaMano = "Manos/WhiteHand";
-    private const int LadosBrazo = 8, TramosBrazo = 10;
+    private const int LadosBrazo = 10, TramosBrazo = 18;
     private static readonly float[] CierreAsset = { 60f, 80f, 55f }, CierreDibujada = { 70f, 85f, 0f };
 
     private Transform raiz;
@@ -408,7 +408,7 @@ public class ManoHumanaMus : MonoBehaviour
         CopiarColorBrazo();
     }
 
-    // Tubo que sale de dentro de la manga, cuelga un poco (codo blando) y entra en la muneca.
+    // Brazo que sale de dentro de la manga, dobla el codo hacia fuera y entra en la muneca.
     private void ActualizarBrazo(bool ver)
     {
         if (brazo == null)
@@ -438,35 +438,72 @@ public class ManoHumanaMus : MonoBehaviour
             return;
         }
 
+        // Brazo con CODO de verdad (hombro -> codo -> muneca), como el tuyo en primera persona:
+        //  - Dos tramos iguales algo mas largos que la mitad: siempre queda doblado, con el mismo angulo.
+        //  - El codo sale hacia fuera (por el lado de su hombro) y hacia abajo. Asi se ve el brazo contra el fondo:
+        //    antes iba por delante de la barriga, del mismo color que la ropa, y parecia que las manos flotaban.
+        //    Tambien hace que, al llevarse la mano a la boca (el puro), el brazo rodee el cuerpo y no cruce la cara.
+        //  - Grosor de dibujo animado y un puno de manga algo mas oscuro en la muneca.
         Vector3 e = caja.extents;
-        float rInicio = suelta ? 0.2f * largo : Mathf.Clamp(Mathf.Min(e.x, e.y, e.z) * 0.7f, 0.12f * largo, 0.28f * largo);
-        float rFin = 0.14f * largo;
-        Vector3 codo = (inicio + fin) * 0.5f + Vector3.down * distancia * 0.18f;
+        float rInicio = suelta ? 0.22f * largo : Mathf.Clamp(Mathf.Min(e.x, e.y, e.z) * 0.8f, 0.17f * largo, 0.3f * largo);
+        float rFin = 0.17f * largo;
+        float rCodo = Mathf.Lerp(rInicio, rFin, 0.4f);
 
-        // En los personajes el codo sale hacia fuera, por el lado de su hombro, y algo mas abajo: asi, al llevarse la
-        // mano a la boca (el puro) o al otro lado, el brazo rodea el cuerpo y no le cruza la cara ni el pecho.
-        if (!suelta)
-        {
-            Vector3 fuera = inicio - transform.root.position;
-            fuera.y = 0f;
+        Vector3 eje = (fin - inicio) / distancia;
+        Vector3 fuera = suelta ? Vector3.zero : inicio - transform.root.position;
+        fuera.y = 0f;
+        fuera = fuera.sqrMagnitude > 1e-6f ? fuera.normalized : Vector3.zero;
 
-            if (fuera.sqrMagnitude > 1e-6f)
-                codo += fuera.normalized * (distancia * 0.32f) + Vector3.down * (distancia * 0.1f);
-        }
+        float tramo = distancia * 0.62f;
+        float salida = Mathf.Sqrt(Mathf.Max(0f, tramo * tramo - distancia * distancia * 0.25f));
+        Vector3 polo = Vector3.ProjectOnPlane(Vector3.down * 0.8f + fuera, eje);
+        polo = polo.sqrMagnitude > 1e-6f ? polo.normalized : Vector3.ProjectOnPlane(Vector3.down, eje).normalized;
+        Vector3 codo = inicio + eje * (distancia * 0.5f) + polo * salida;
 
         // MUNECA: el ultimo tramo (el antebrazo) entra en la mano en la direccion de la mano, no en diagonal.
         // Asi la mano parece girar en la muneca en vez de estar pegada de cualquier manera al final del tubo.
         Vector3 haciaDedos = raiz.forward;
-        Vector3 p1 = inicio + (codo - inicio) * 0.9f;
-        Vector3 p2 = fin - haciaDedos * (distancia * 0.35f);
+        Vector3 dirBrazo = (codo - inicio).normalized;
+        Vector3 dirAntebrazo = (fin - codo).normalized;
+        float curva = tramo * 0.25f;
+        Vector3 antesCodo = codo - dirBrazo * curva;
+        Vector3 despuesCodo = codo + dirAntebrazo * curva;
+        float largoAntebrazo = Vector3.Distance(despuesCodo, fin);
+        Vector3 c1 = despuesCodo + dirAntebrazo * (largoAntebrazo * 0.35f);
+        Vector3 c2 = fin - haciaDedos * (largoAntebrazo * 0.35f);
+
+        for (int i = 0; i <= TramosBrazo; i++)
+        {
+            float r;
+
+            if (i <= AnillosBrazo)
+            {
+                float u = i / (float)AnillosBrazo;
+                rutaBrazo[i] = Vector3.Lerp(inicio, antesCodo, u);
+                r = Mathf.Lerp(rInicio, rCodo, u);
+            }
+            else if (i <= AnillosBrazo + AnillosCodo)
+            {
+                float u = (i - AnillosBrazo) / (float)AnillosCodo, v = 1f - u;
+                rutaBrazo[i] = v * v * antesCodo + 2f * v * u * codo + u * u * despuesCodo;
+                r = rCodo;
+            }
+            else
+            {
+                float u = (i - AnillosBrazo - AnillosCodo) / (float)(TramosBrazo - AnillosBrazo - AnillosCodo), v = 1f - u;
+                rutaBrazo[i] = v * v * v * despuesCodo + 3f * v * v * u * c1 + 3f * v * u * u * c2 + u * u * u * fin;
+                r = Mathf.Lerp(rCodo, rFin, Mathf.SmoothStep(0f, 1f, u));
+            }
+
+            radiosBrazo[i] = r;
+        }
+
         Vector3 normalAntes = Vector3.zero;
 
         for (int i = 0; i <= TramosBrazo; i++)
         {
-            float u = i / (float)TramosBrazo;
-            float v = 1f - u;
-            Vector3 p = v * v * v * inicio + 3f * v * v * u * p1 + 3f * v * u * u * p2 + u * u * u * fin;
-            Vector3 tangente = (3f * v * v * (p1 - inicio) + 6f * v * u * (p2 - p1) + 3f * u * u * (fin - p2)).normalized;
+            Vector3 p = rutaBrazo[i];
+            Vector3 tangente = (rutaBrazo[Mathf.Min(i + 1, TramosBrazo)] - rutaBrazo[Mathf.Max(i - 1, 0)]).normalized;
 
             // Normal que va girando poco a poco con el tubo (sin retorcerse).
             Vector3 normal = i == 0 ? Vector3.Cross(tangente, Vector3.up) : Vector3.ProjectOnPlane(normalAntes, tangente);
@@ -478,15 +515,12 @@ public class ManoHumanaMus : MonoBehaviour
             normalAntes = normal;
             Vector3 binormal = Vector3.Cross(tangente, normal);
 
-            // Mas gordo arriba, se estrecha hacia la muneca.
-            float r = Mathf.Lerp(rInicio, rFin, Mathf.SmoothStep(0f, 1f, u));
-
             for (int j = 0; j < LadosBrazo; j++)
             {
                 float ang = j * Mathf.PI * 2f / LadosBrazo;
                 Vector3 radial = Mathf.Cos(ang) * normal + Mathf.Sin(ang) * binormal;
                 int k = i * LadosBrazo + j;
-                brazoPuntos[k] = brazo.InverseTransformPoint(p + radial * r);
+                brazoPuntos[k] = brazo.InverseTransformPoint(p + radial * radiosBrazo[i]);
                 brazoNormales[k] = brazo.InverseTransformDirection(radial);
             }
         }
@@ -496,16 +530,21 @@ public class ManoHumanaMus : MonoBehaviour
         brazoMalla.RecalculateBounds();
 
         // El puno de la manga: un rodete en la muneca que tapa la junta entre brazo y mano (como el elastico de
-        // una manga o un guante).
+        // una manga o un guante). Va un poco mas oscuro que la manga para que se lea donde acaba el brazo.
         if (puno != null)
         {
-            puno.SetPositionAndRotation(fin - haciaDedos * (rFin * 0.35f), Quaternion.LookRotation(haciaDedos, raiz.up));
-            puno.localScale = new Vector3(rFin * 2.15f, rFin * 2.15f, rFin * 0.9f);
+            puno.SetPositionAndRotation(fin - haciaDedos * (rFin * 0.4f), Quaternion.LookRotation(haciaDedos, raiz.up));
+            puno.localScale = new Vector3(rFin * 2.5f, rFin * 2.5f, rFin * 1.1f);
         }
     }
 
+    private const int AnillosBrazo = 5, AnillosCodo = 4;   // el resto es el antebrazo
+    private readonly Vector3[] rutaBrazo = new Vector3[TramosBrazo + 1];
+    private readonly float[] radiosBrazo = new float[TramosBrazo + 1];
+
     private Transform puno;
     private MeshRenderer punoRender;
+    private MaterialPropertyBlock bloquePuno;
 
     // Mismo material y color que la manga.
     private void CopiarColorBrazo()
@@ -522,7 +561,15 @@ public class ManoHumanaMus : MonoBehaviour
         if (punoRender != null)
         {
             punoRender.sharedMaterial = brazoRender.sharedMaterial;
-            punoRender.SetPropertyBlock(bloqueBrazo);
+            Material mat = brazoRender.sharedMaterial;
+            Color baseColor = bloqueBrazo.HasColor("_BaseColor") ? bloqueBrazo.GetColor("_BaseColor")
+                : mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white;
+            bloquePuno ??= new MaterialPropertyBlock();
+            bloquePuno.Clear();
+            Color oscuro = new(baseColor.r * 0.72f, baseColor.g * 0.72f, baseColor.b * 0.72f, baseColor.a);
+            bloquePuno.SetColor("_BaseColor", oscuro);
+            bloquePuno.SetColor("_Color", oscuro);
+            punoRender.SetPropertyBlock(bloquePuno);
         }
     }
 
