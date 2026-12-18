@@ -4,7 +4,7 @@ using UnityEngine;
 // Iconos de una sola tinta (blancos, se tiñen con Image.color) dibujados por código con formas:
 // así no hace falta importar sprites y todos comparten el mismo grosor de trazo.
 // Docs/ESTILO_UI.md, apartado 5 ("Icono").
-public enum IconoMus { Naipe, Puerta, Txapela, Vasos, Copa, Farol, Percha, Micro, MicroTachado }
+public enum IconoMus { Naipe, Puerta, Txapela, Vasos, Copa, Farol, Percha, Micro, MicroTachado, Corona, Moneda, Naipes, OjoCerrado }
 
 public static class IconosMus
 {
@@ -29,6 +29,10 @@ public static class IconosMus
             IconoMus.Farol => Farol,
             IconoMus.Micro => Micro,
             IconoMus.MicroTachado => MicroTachado,
+            IconoMus.Corona => Corona,
+            IconoMus.Moneda => Moneda,
+            IconoMus.Naipes => Naipes,
+            IconoMus.OjoCerrado => OjoCerrado,
             _ => Percha
         };
 
@@ -132,6 +136,97 @@ public static class IconosMus
     {
         float raya = Segmento(p, new Vector2(-0.66f, 0.74f), new Vector2(0.66f, -0.74f));
         return Mathf.Min(Mathf.Max(Micro(p), -(raya - Trazo * 2.6f)), raya - Trazo);
+    }
+
+    // ------------------------------------------------------------------ señas (chapas redondas del móvil)
+
+    // Reyes: corona de tres puntas con bolitas y una banda con su joya.
+    private static float Corona(Vector2 p)
+    {
+        float banda = Caja(p, new Vector2(0f, -0.42f), new Vector2(0.62f, 0.11f), 0.04f);
+        float joya = Circulo(p, new Vector2(0f, -0.42f), 0.06f);
+        float diente = Mathf.Abs(Mathf.Repeat(p.x / 0.6f + 1f, 1f) - 0.5f) * 2f; // 1 en las puntas, 0 entre ellas
+        float arriba = 0.06f + 0.36f * diente;
+        float cuerpo = Mathf.Max(Mathf.Max(Mathf.Abs(p.x) - 0.6f, -0.24f - p.y), (p.y - arriba) * 0.6f);
+        float bolas = Mathf.Min(Circulo(p, new Vector2(-0.6f, 0.5f), 0.1f),
+                      Mathf.Min(Circulo(p, new Vector2(0f, 0.52f), 0.1f), Circulo(p, new Vector2(0.6f, 0.5f), 0.1f)));
+        return Mathf.Min(Mathf.Min(Mathf.Max(banda, -joya), cuerpo), bolas);
+    }
+
+    // Ases: el oro de la baraja (moneda con un aro hueco y el centro lleno).
+    private static float Moneda(Vector2 p)
+    {
+        float disco = Circulo(p, Vector2.zero, 0.68f);
+        float aro = Mathf.Abs(Circulo(p, Vector2.zero, 0.48f)) - Trazo * 0.55f;
+        float hueco = Mathf.Min(aro, Mathf.Max(Circulo(p, Vector2.zero, 0.42f), -Circulo(p, Vector2.zero, 0.3f)));
+        return Mathf.Max(disco, -hueco);
+    }
+
+    // Duples: dos naipes abiertos, el de delante tapa al de detrás.
+    private static float Naipes(Vector2 p)
+    {
+        Vector2 atras = Rotar(p + new Vector2(0.24f, 0.02f), 14f);
+        Vector2 delante = Rotar(p - new Vector2(0.22f, 0f), -12f);
+        float a = Caja(atras, Vector2.zero, new Vector2(0.36f, 0.56f), 0.08f);
+        float d = Caja(delante, Vector2.zero, new Vector2(0.36f, 0.56f), 0.08f);
+        float tapa = -(d - Trazo * 1.8f);
+        float bordeAtras = Mathf.Max(Mathf.Abs(a) - Trazo, tapa);
+        float puntoAtras = Mathf.Max(Circulo(atras, Vector2.zero, 0.15f), tapa);
+        float bordeDelante = Mathf.Abs(d) - Trazo;
+        float puntoDelante = Circulo(delante, Vector2.zero, 0.15f);
+        return Mathf.Min(Mathf.Min(bordeAtras, puntoAtras), Mathf.Min(bordeDelante, puntoDelante));
+    }
+
+    // Ciego: un ojo cerrado con sus pestañas.
+    private static float OjoCerrado(Vector2 p)
+    {
+        Vector2 c = new(0f, 0.3f);
+        const float r = 0.66f;
+        float arco = Mathf.Max(Mathf.Abs(Circulo(p, c, r)) - Trazo, p.y);
+        float pestanas = 9f;
+
+        foreach (float g in new[] { -140f, -115f, -90f, -65f, -40f })
+        {
+            Vector2 dir = new(Mathf.Cos(g * Mathf.Deg2Rad), Mathf.Sin(g * Mathf.Deg2Rad));
+            pestanas = Mathf.Min(pestanas, Segmento(p, c + dir * r, c + dir * (r * 1.38f)) - Trazo * 0.8f);
+        }
+
+        return Mathf.Min(arco, pestanas);
+    }
+
+    // El cuerpo de una chapa: un disco en grises (más claro arriba, con bisel y un brillo) que se tiñe
+    // con Image.color. El borde oscuro va aparte, en Contorno, para que no se ensucie con el tinte.
+    private static Sprite chapa;
+
+    public static Sprite Chapa()
+    {
+        if (chapa != null)
+            return chapa;
+
+        const int lado = 192;
+        const float pixel = 2f / lado;
+        Texture2D tex = new(lado, lado, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Chapa" };
+        Color[] px = new Color[lado * lado];
+
+        for (int j = 0; j < lado; j++)
+            for (int i = 0; i < lado; i++)
+            {
+                float x = (i + 0.5f) / lado * 2f - 1f, y = (j + 0.5f) / lado * 2f - 1f;
+                float r = Mathf.Sqrt(x * x + y * y);
+                float alfa = Mathf.Clamp01(0.5f - (r - 0.98f) / pixel);
+                float dentro = Mathf.Clamp01(0.5f - (r - 0.84f) / pixel);
+                float bisel = 0.84f + 0.16f * (r > 0.0001f ? y / r : 0f);
+                float cuerpo = 0.70f + 0.09f * (y + 1f);
+                float brillo = Mathf.Pow(Mathf.Clamp01(1f - new Vector2(x / 0.52f, (y - 0.42f) / 0.24f).magnitude), 0.8f) * 0.14f;
+                float gris = Mathf.Clamp01(Mathf.Lerp(bisel, cuerpo + brillo, dentro));
+                px[j * lado + i] = new Color(gris, gris, gris, alfa);
+            }
+
+        tex.SetPixels(px);
+        tex.Apply();
+        chapa = UnityEngine.Sprite.Create(tex, new Rect(0, 0, lado, lado), new Vector2(0.5f, 0.5f), 100f);
+        chapa.name = "Chapa";
+        return chapa;
     }
 
     // ------------------------------------------------------------------ formas (distancia con signo)

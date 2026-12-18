@@ -37,7 +37,6 @@ public partial class VistaMesaOnlineMus
 
     private GameObject panelSenasUI;
     private float ultimaSena = -10f;
-    private TextMeshProUGUI txtSenasInfo;
     private readonly Dictionary<TipoSenalMus, Button> botonesSenaUI = new();
 
     private GameObject panelHistorialUI;
@@ -604,11 +603,6 @@ public partial class VistaMesaOnlineMus
         titulo.transform.SetParent(panelSenasUI.transform, false);
         titulo.GetComponent<LayoutElement>().preferredHeight = movil ? 44 : 36;
         Texto(titulo.transform, "Señas", movil ? 36 : 30, Oro, true);
-
-        GameObject info = new("Info", typeof(RectTransform), typeof(LayoutElement));
-        info.transform.SetParent(panelSenasUI.transform, false);
-        info.GetComponent<LayoutElement>().preferredHeight = movil ? 96 : 58;
-        txtSenasInfo = Texto(info.transform, "a tu compañero", movil ? 26 : 18, Crema);
 
         foreach (TipoSenalMus tipo in (TipoSenalMus[])Enum.GetValues(typeof(TipoSenalMus)))
         {
@@ -1756,10 +1750,8 @@ public partial class VistaMesaOnlineMus
             posibles += puede ? 1 : 0;
         }
 
-        string mirada = QuienMeMira();
-        txtSenasInfo.text = e.MusCorrido ? "En el mus corrido no se hacen señas"
-            : posibles == 0 ? "Ninguna con estas cartas" + (mirada.Length > 0 ? "\n" + mirada : "")
-            : mirada.Length > 0 ? mirada : "a tu compañero";
+        // Sin ninguna (o en el mus corrido) no sale nada; con alguna, solo sus botones.
+        panelSenasUI.SetActive(posibles > 0);
     }
 
     // Para esta build de prueba no se ensena el historial (ni la pausa): ponlo a true para recuperarlos.

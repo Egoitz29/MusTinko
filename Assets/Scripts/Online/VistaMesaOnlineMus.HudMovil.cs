@@ -55,8 +55,6 @@ public partial class VistaMesaOnlineMus
     private GameObject marcaAyuda;
     private TextMeshProUGUI txtSegundosMovil;
 
-    private TextMeshProUGUI txtEtiquetaSenasMovil;
-    private bool senasDoradasMovil;
 
     private bool AyudaAbiertaMovil
     {
@@ -225,38 +223,126 @@ public partial class VistaMesaOnlineMus
     }
 
     // SENAS en el movil: una fila de madera oscura justo encima de la tarjeta del turno (o abajo del todo si
-    // no te toca), con SOLO las senas que te dejan tus cartas: si tienes dos reyes, sale DOS REYES y la haces
-    // de un toque, sin abrir ningun panel. Si con tus cartas no hay ninguna, la fila no sale.
-    private const float AltoBotonSenaMovil = 96f;
+    // no te toca), con SOLO las senas que te dejan tus cartas: si tienes dos reyes, sale la chapa de la corona
+    // con un 2 y la haces de un toque, sin abrir ningun panel. Si con tus cartas no hay ninguna, la fila no sale.
+    // Cada sena es una chapa redonda (verde, dorada en el buen momento) con su icono y el nombre debajo, sin titulo.
+    private const float LadoChapaSena = 120f;
+    private const float AltoChapaSena = 166f;
+
+    private sealed class ChapaSena
+    {
+        public Image Cuerpo;
+        public Graphic Icono;
+        public Image Sombra;
+    }
+
+    private readonly Dictionary<TipoSenalMus, ChapaSena> chapasSena = new();
 
     private void CrearFilaSenasMovil()
     {
-        panelSenasUI = Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0.5f, 0f), new Vector2(0, MargenTarjeta), new Vector2(400, AltoBotonSenaMovil + 24));
+        panelSenasUI = Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0.5f, 0f), new Vector2(0, MargenTarjeta), new Vector2(400, AltoChapaSena + 24));
         HorizontalLayoutGroup h = panelSenasUI.AddComponent<HorizontalLayoutGroup>();
-        h.padding = new RectOffset(20, 12, 12, 12);
-        h.spacing = 12;
+        h.padding = new RectOffset(14, 14, 10, 10);
+        h.spacing = 14;
         h.childAlignment = TextAnchor.MiddleCenter;
         h.childControlWidth = h.childControlHeight = true;
         h.childForceExpandWidth = h.childForceExpandHeight = false;
         ContentSizeFitter f = panelSenasUI.AddComponent<ContentSizeFitter>();
         f.horizontalFit = f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        txtEtiquetaSenasMovil = Texto(Hueco(panelSenasUI.transform, "Etiqueta", 230, AltoBotonSenaMovil), "SEÑA AL COMPAÑERO", 30, Oro, true);
-        txtEtiquetaSenasMovil.enableWordWrapping = true;
-
         foreach (TipoSenalMus tipo in (TipoSenalMus[])System.Enum.GetValues(typeof(TipoSenalMus)))
         {
             TipoSenalMus t = tipo;
-            Vector2 tam = new(240, AltoBotonSenaMovil);
-            Button b = Boton(panelSenasUI.transform, "morado", SenalesMus.Nombre(t), tam, () => HacerSenaLocal(t), 32);
-            LayoutElement le = b.GetComponent<LayoutElement>();
-            le.preferredWidth = le.minWidth = tam.x;
-            le.preferredHeight = tam.y;
-            botonesSenaUI[t] = b;
+            botonesSenaUI[t] = CrearChapaSena(panelSenasUI.transform, t, () => HacerSenaLocal(t));
         }
 
         panelSenasUI.SetActive(false);
     }
+
+    private Button CrearChapaSena(Transform padre, TipoSenalMus tipo, UnityEngine.Events.UnityAction alPulsar)
+    {
+        // Toda la chapa y su nombre son la zona de toque; el Image transparente solo recoge el dedo.
+        GameObject go = new("Sena_" + tipo, typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
+        go.transform.SetParent(padre, false);
+        ((RectTransform)go.transform).sizeDelta = new Vector2(LadoChapaSena + 12, AltoChapaSena);
+        LayoutElement le = go.GetComponent<LayoutElement>();
+        le.preferredWidth = le.minWidth = LadoChapaSena + 12;
+        le.preferredHeight = AltoChapaSena;
+        go.GetComponent<Image>().color = Color.clear;
+        Button b = go.GetComponent<Button>();
+        b.transition = Selectable.Transition.None;
+        b.onClick.AddListener(alPulsar);
+        go.AddComponent<BotonVivoMus>();
+
+        ChapaSena c = new();
+        Vector2 centro = new(0f, (AltoChapaSena - LadoChapaSena) / 2f);
+
+        Image borde = CapaChapa(go.transform, "Borde", SpriteUI("circulo", 0), centro, LadoChapaSena, PaletaMus.Contorno);
+        c.Cuerpo = CapaChapa(go.transform, "Cuerpo", IconosMus.Chapa(), centro, LadoChapaSena - 12, Verde);
+
+        IconoMus? icono = tipo switch
+        {
+            TipoSenalMus.Duples => IconoMus.Naipes,
+            TipoSenalMus.DosReyes or TipoSenalMus.TresReyes => IconoMus.Corona,
+            TipoSenalMus.DosAses or TipoSenalMus.TresAses => IconoMus.Moneda,
+            TipoSenalMus.Ciego => IconoMus.OjoCerrado,
+            _ => null
+        };
+
+        if (icono.HasValue)
+        {
+            c.Sombra = CapaChapa(go.transform, "Sombra", IconosMus.Sprite(icono.Value), centro + new Vector2(0, -3), 64, new Color(PaletaMus.Contorno.r, PaletaMus.Contorno.g, PaletaMus.Contorno.b, 0.45f));
+            c.Icono = CapaChapa(go.transform, "Icono", IconosMus.Sprite(icono.Value), centro, 64, Crema);
+        }
+        else
+        {
+            // 31: la cifra es el icono (por eso va mas grande que la escala de letra).
+            GameObject cifra = new("Cifra", typeof(RectTransform));
+            Rect(cifra, go.transform, new Vector2(0.5f, 0.5f), centro, new Vector2(LadoChapaSena, LadoChapaSena)).pivot = new Vector2(0.5f, 0.5f);
+            c.Icono = Texto(cifra.transform, SenalesMus.Nombre(tipo), 56, Crema, true);
+        }
+
+        int cuantos = tipo is TipoSenalMus.DosReyes or TipoSenalMus.DosAses ? 2 : tipo is TipoSenalMus.TresReyes or TipoSenalMus.TresAses ? 3 : 0;
+
+        if (cuantos > 0)
+        {
+            // Numerito en la esquina, como una insignia: madera oscura con el numero en oro.
+            Vector2 esquina = centro + new Vector2(LadoChapaSena * 0.33f, -LadoChapaSena * 0.33f);
+            CapaChapa(go.transform, "BordeNumero", SpriteUI("circulo", 0), esquina, 50, PaletaMus.Contorno);
+            Image fondo = CapaChapa(go.transform, "Numero", SpriteUI("circulo", 0), esquina, 44, PaletaMus.MaderaOscura);
+            TextMeshProUGUI numero = Texto(fondo.transform, cuantos.ToString(), EscalaLetraMus.Boton, Oro, true, TextAlignmentOptions.Center, false);
+            numero.rectTransform.offsetMin = numero.rectTransform.offsetMax = Vector2.zero;
+        }
+
+        GameObject nombre = new("Nombre", typeof(RectTransform));
+        Rect(nombre, go.transform, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(LadoChapaSena + 12, 44));
+        Texto(nombre.transform, NombreChapaSena(tipo), EscalaLetraMus.Boton, Crema, true);
+
+        borde.raycastTarget = false;
+        chapasSena[tipo] = c;
+        return b;
+    }
+
+    private static Image CapaChapa(Transform padre, string nombre, Sprite sprite, Vector2 pos, float lado, Color color)
+    {
+        GameObject go = new(nombre, typeof(RectTransform), typeof(Image));
+        Rect(go, padre, new Vector2(0.5f, 0.5f), pos, new Vector2(lado, lado)).pivot = new Vector2(0.5f, 0.5f);
+        Image img = go.GetComponent<Image>();
+        img.sprite = sprite;
+        img.preserveAspect = true;
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    // Debajo de la chapa basta con la carta: el 2 o el 3 ya lo dice el numerito.
+    private static string NombreChapaSena(TipoSenalMus tipo) => tipo switch
+    {
+        TipoSenalMus.DosReyes or TipoSenalMus.TresReyes => "REYES",
+        TipoSenalMus.DosAses or TipoSenalMus.TresAses => "ASES",
+        TipoSenalMus.Ciego => "CIEGO",
+        _ => SenalesMus.Nombre(tipo)
+    };
 
     private void ActualizarFilaSenasMovil(EstadoPublicoMus e, bool puedeSenas)
     {
@@ -279,24 +365,30 @@ public partial class VistaMesaOnlineMus
         if (!ver)
             return;
 
-        // Os mirais y los rivales miran sus cartas: los botones se ponen dorados para avisarte.
+        // Os mirais y los rivales miran sus cartas: las chapas se ponen doradas para avisarte.
+        // Sobre el dorado el icono va en tinta (el crema no se leeria); si aun no puedes, se apagan.
         bool dorado = MomentoPerfectoSena();
+        Color cuerpo = dorado ? PaletaMus.Oros : Verde;
+        Color icono = dorado ? Tinta : Crema;
 
-        if (dorado != senasDoradasMovil)
+        if (!listo)
         {
-            senasDoradasMovil = dorado;
-            string color = dorado ? "dorado" : "morado";
-
-            foreach (Button b in botonesSenaUI.Values)
-            {
-                b.image.sprite = SpriteUI("boton_" + color, 22);
-                b.spriteState = new SpriteState { pressedSprite = SpriteUI("boton_" + color + "_pulsado", 22) };
-                AjustarTextoBoton(b, color);
-            }
+            cuerpo = Color.Lerp(cuerpo, PaletaMus.MaderaOscura, 0.55f);
+            icono.a = 0.5f;
         }
 
-        string mirada = QuienMeMira();
-        txtEtiquetaSenasMovil.text = !listo && mirada.Length > 0 ? mirada : "SEÑA AL COMPAÑERO";
+        foreach (ChapaSena c in chapasSena.Values)
+        {
+            c.Cuerpo.color = cuerpo;
+            c.Icono.color = icono;
+
+            if (c.Icono is TextMeshProUGUI cifra)
+                cifra.outlineWidth = dorado ? 0f : 0.18f;
+
+            if (c.Sombra != null)
+                c.Sombra.enabled = !dorado && listo;
+        }
+
 
         // Encima de la tarjeta del turno y del selector de envite, si estan.
         float y = MargenTarjeta;
