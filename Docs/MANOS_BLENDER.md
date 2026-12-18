@@ -12,7 +12,7 @@ Cómo se hacen las manos que sujetan tus cartas en primera persona, como en los 
 - Si ese FBX no existe, se usan las manos de antes (`ManoHumanaMus`).
 
 ## Manos Tinko (variante D), sin posar a mano
-El `ManosCartas.fbx` que hay ahora lo genera `Herramientas/Blender/manos_tinko_d.py`: manos de piel con 3 dedos gordos por detrás de tus cartas de fuera, el pulgar por delante, y el antebrazo de piel hasta el rodete de la manga. En el juego, `PoseManosMus` pone tu brazo desde el hombro hasta ese rodete. Para regenerarlo:
+El `ManosCartas.fbx` que hay ahora lo genera `Herramientas/Blender/manos_tinko_d.py`: manos de piel con 3 dedos gordos por detrás de tus cartas de fuera, el pulgar por delante, el antebrazo de piel, el rodete y la manga, que sale de la pantalla por las esquinas de abajo. Todo va en el FBX: `PoseManosMus` solo lo coloca y lo pinta (el rodete, algo más oscuro que la manga). Para regenerarlo:
 
 ```
 blender -b --python Herramientas/Blender/manos_tinko_d.py -- Assets/Resources/Manos/ManosCartas.fbx [vista_previa.png]

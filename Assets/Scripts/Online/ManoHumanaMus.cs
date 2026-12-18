@@ -21,6 +21,13 @@ public class ManoHumanaMus : MonoBehaviour
     // A false vuelve la mano del asset Simple Hands.
     public static bool manoTinko = true;
 
+    // La mano Tinko se medía con la manopla del modelo y salía el doble de grande que las cartas (las tapaba enteras).
+    // En la maqueta la mano mide unos tres cuartos del alto de una carta.
+    public const float TamanoTinko = 0.6f;
+
+    // Largo de lo que se ve de la mano (la Tinko es más pequeña que la manopla a la que sustituye).
+    private float LargoVisible => manoTinko && !conAsset ? largo * TamanoTinko : largo;
+
     private const string RutaMano = "Manos/WhiteHand";
     private const int LadosBrazo = 10, TramosBrazo = 18;
     private static readonly float[] CierreAsset = { 60f, 80f, 55f }, CierreDibujada = { 70f, 85f, 0f }, CierreTinko = { 55f, 60f, 40f };
@@ -125,8 +132,14 @@ public class ManoHumanaMus : MonoBehaviour
         cerrarPulgar = Mathf.Clamp01(pulgar);
     }
 
+    // Largo de la mano que se ve (de la muneca a la punta del dedo corazon, mas o menos).
+    public float Largo => LargoVisible;
+
+    // Medio grueso de la palma: lo que hay que separar su centro de lo que toca para que no lo atraviese.
+    public float MedioGrueso => manoTinko && !conAsset ? 0.2f * LargoVisible : 0.11f * largo;
+
     // Donde empieza la mano (donde acaba el brazo).
-    public Vector3 Muneca => huesoMuneca != null ? huesoMuneca.position : raiz.TransformPoint(0f, 0f, -0.3f * largo);
+    public Vector3 Muneca => huesoMuneca != null ? huesoMuneca.position : raiz.TransformPoint(0f, 0f, -(manoTinko && !conAsset ? 0.38f : 0.3f) * LargoVisible);
 
     private void Construir(Transform pulgar, bool esIzquierda, Transform mangaModelo)
     {
@@ -347,20 +360,20 @@ public class ManoHumanaMus : MonoBehaviour
     // gordos (indice, corazon y anular, pegados) y un pulgar grueso. Los dedos se doblan igual que los de capsulas.
     private void ConstruirTinko()
     {
-        float L = largo;
+        float L = largo * TamanoTinko;
         float lado = izquierda ? 1f : -1f;   // hacia donde queda el pulgar (en X)
 
         // Palma: ancha y gorda, de la muneca a los nudillos.
         Pieza(raiz, PrimitiveType.Sphere, new Vector3(0f, 0f, -0.02f * L), Quaternion.identity, new Vector3(0.66f, 0.4f, 0.62f) * L);
         // Muneca: un poco mas estrecha, para que la mano no salga directamente del rodete.
-        Pieza(raiz, PrimitiveType.Sphere, new Vector3(0f, 0f, -0.3f * L), Quaternion.identity, new Vector3(0.44f, 0.34f, 0.36f) * L);
+        Pieza(raiz, PrimitiveType.Sphere, new Vector3(0f, 0f, -0.3f * L), Quaternion.identity, new Vector3(0.52f, 0.44f, 0.36f) * L);
 
-        float[] xs = { 0.19f, 0f, -0.19f };
+        float[] xs = { 0.17f, 0f, -0.17f };   // gordos y juntos, como en la maqueta (separados parecian orejas de conejo)
         float[] largos = { 0.36f, 0.4f, 0.34f };
 
         for (int d = 0; d < 3; d++)
         {
-            Transform nudillo = Articulacion(raiz, new Vector3(xs[d] * lado, 0.02f * L, 0.22f * L), Quaternion.Euler(0f, -xs[d] * lado * 18f, 0f));
+            Transform nudillo = Articulacion(raiz, new Vector3(xs[d] * lado, 0.02f * L, 0.22f * L), Quaternion.Euler(0f, -xs[d] * lado * 6f, 0f));
             float l = largos[d] * L;
             Hueso(nudillo, l * 0.4f, 0.12f * L);
             Transform medio = Articulacion(nudillo, new Vector3(0f, 0f, l * 0.4f), Quaternion.identity);
@@ -431,11 +444,15 @@ public class ManoHumanaMus : MonoBehaviour
         int n = (TramosBrazo + 1) * LadosBrazo;
         brazoPuntos = new Vector3[n];
         brazoNormales = new Vector3[n];
-        int[] tris = new int[TramosBrazo * LadosBrazo * 6];
-        int w = 0;
+        // Dos trozos: la manga (del hombro hasta pasado el codo) y, con la mano Tinko, el antebrazo de piel
+        // (la manga va remangada, como en la variante D de la maqueta). Cada uno con su material.
+        int corte = manoTinko && !conAsset ? AnilloRemangue : TramosBrazo;
+        System.Collections.Generic.List<int> trisManga = new(), trisPiel = new();
 
         for (int i = 0; i < TramosBrazo; i++)
         {
+            var tris = i < corte ? trisManga : trisPiel;
+
             for (int j = 0; j < LadosBrazo; j++)
             {
                 int a = i * LadosBrazo + j;
@@ -444,14 +461,18 @@ public class ManoHumanaMus : MonoBehaviour
                 int d = (i + 1) * LadosBrazo + (j + 1) % LadosBrazo;
 
                 // Hacia fuera: (a, c, d) y (a, d, b).
-                tris[w++] = a; tris[w++] = c; tris[w++] = d;
-                tris[w++] = a; tris[w++] = d; tris[w++] = b;
+                tris.Add(a); tris.Add(c); tris.Add(d);
+                tris.Add(a); tris.Add(d); tris.Add(b);
             }
         }
 
         brazoMalla.vertices = brazoPuntos;
         brazoMalla.normals = brazoNormales;
-        brazoMalla.triangles = tris;
+        brazoMalla.subMeshCount = trisPiel.Count > 0 ? 2 : 1;
+        brazoMalla.SetTriangles(trisManga, 0);
+
+        if (trisPiel.Count > 0)
+            brazoMalla.SetTriangles(trisPiel, 1);
 
         go.AddComponent<MeshFilter>().sharedMesh = brazoMalla;
         brazoRender = go.AddComponent<MeshRenderer>();
@@ -506,8 +527,11 @@ public class ManoHumanaMus : MonoBehaviour
         //  - Grosor de dibujo animado y un puno de manga algo mas oscuro en la muneca.
         Vector3 e = caja.extents;
         float rInicio = suelta ? 0.22f * largo : Mathf.Clamp(Mathf.Min(e.x, e.y, e.z) * 0.8f, 0.17f * largo, 0.3f * largo);
-        float rFin = 0.17f * largo;
-        float rCodo = Mathf.Lerp(rInicio, rFin, 0.4f);
+        bool remangado = manoTinko && !conAsset;
+        // Con la mano Tinko, la muneca es tan ancha como la de la mano (la mano ya no tiene el tamano de la manopla).
+        float rFin = remangado ? 0.26f * LargoVisible : 0.17f * largo;
+        float rCodo = remangado ? Mathf.Max(rFin * 1.5f, Mathf.Lerp(rInicio, rFin, 0.4f)) : Mathf.Lerp(rInicio, rFin, 0.4f);
+        float rPiel = rFin * 1.12f;   // el antebrazo de piel, al salir del rodete
 
         Vector3 eje = (fin - inicio) / distancia;
         Vector3 fuera = suelta ? Vector3.zero : inicio - transform.root.position;
@@ -531,7 +555,7 @@ public class ManoHumanaMus : MonoBehaviour
             float antebrazo = Vector3.Distance(apoyo, fin);
             objetivoApoyo = 1f - Mathf.InverseLerp(brazoSuperior * 1.5f, brazoSuperior * 2.2f, antebrazo);
 
-            if (fin.y < apoyo.y)
+            if (fin.y < apoyoCodo.y)   // solo si la mano baja de la mesa (a ras de ella, el antebrazo va tumbado)
                 objetivoApoyo = 0f;
         }
 
@@ -573,6 +597,10 @@ public class ManoHumanaMus : MonoBehaviour
                 float u = (i - AnillosBrazo - AnillosCodo) / (float)(TramosBrazo - AnillosBrazo - AnillosCodo), v = 1f - u;
                 rutaBrazo[i] = v * v * v * despuesCodo + 3f * v * v * u * c1 + 3f * v * u * u * c2 + u * u * u * fin;
                 r = Mathf.Lerp(rCodo, rFin, Mathf.SmoothStep(0f, 1f, u));
+
+                // Remangado: la manga acaba en el rodete y de ahi sale el antebrazo, mas fino, de piel.
+                if (remangado && i >= AnilloRemangue)
+                    r = Mathf.Lerp(rPiel, rFin, Mathf.InverseLerp(AnilloRemangue, TramosBrazo, i));
             }
 
             radiosBrazo[i] = r;
@@ -611,7 +639,16 @@ public class ManoHumanaMus : MonoBehaviour
 
         // El puno de la manga: un rodete en la muneca que tapa la junta entre brazo y mano (como el elastico de
         // una manga o un guante). Va un poco mas oscuro que la manga para que se lea donde acaba el brazo.
-        if (puno != null)
+        // Con la manga remangada (mano Tinko), el rodete va donde acaba la manga, pasado el codo.
+        if (puno != null && remangado)
+        {
+            int k = AnilloRemangue;
+            Vector3 ejeRodete = (rutaBrazo[k + 1] - rutaBrazo[k - 1]).normalized;
+            float rr = Mathf.Max(radiosBrazo[k - 1], rPiel);
+            puno.SetPositionAndRotation(rutaBrazo[k], Quaternion.LookRotation(ejeRodete, raiz.up));
+            puno.localScale = new Vector3(rr * 2.5f, rr * 2.5f, rr * 1.2f);
+        }
+        else if (puno != null)
         {
             puno.SetPositionAndRotation(fin - haciaDedos * (rFin * 0.4f), Quaternion.LookRotation(haciaDedos, raiz.up));
             puno.localScale = new Vector3(rFin * 2.5f, rFin * 2.5f, rFin * 1.1f);
@@ -619,10 +656,12 @@ public class ManoHumanaMus : MonoBehaviour
     }
 
     private const int AnillosBrazo = 5, AnillosCodo = 4;   // el resto es el antebrazo
+    private const int AnilloRemangue = AnillosBrazo + AnillosCodo + 2;   // donde acaba la manga remangada
 
     // Donde apoya el codo (un punto de la superficie de la mesa). Hay que decirlo cada frame.
     private Vector3 apoyoCodo;
     private float momentoApoyo = -10f, pesoApoyo;
+    public float PesoApoyo => pesoApoyo;
 
     public void ApoyarCodo(Vector3 puntoEnLaMesa)
     {
@@ -634,7 +673,7 @@ public class ManoHumanaMus : MonoBehaviour
 
     private Transform puno;
     private MeshRenderer punoRender;
-    private MaterialPropertyBlock bloquePuno;
+    private MaterialPropertyBlock bloquePuno, bloquePiel;
 
     // Mismo material y color que la manga.
     private void CopiarColorBrazo()
@@ -642,11 +681,26 @@ public class ManoHumanaMus : MonoBehaviour
         if (manga == null || brazoRender == null)
             return;
 
-        if (manga.sharedMaterial != null)
-            brazoRender.sharedMaterial = manga.sharedMaterial;
-
         manga.GetPropertyBlock(bloqueBrazo, 0);
-        brazoRender.SetPropertyBlock(bloqueBrazo);
+
+        if (brazoMalla.subMeshCount > 1 && fuenteColor != null)
+        {
+            // Manga y antebrazo de piel (del color de la mano).
+            if (manga.sharedMaterial != null && fuenteColor.sharedMaterial != null)
+                brazoRender.sharedMaterials = new[] { manga.sharedMaterial, fuenteColor.sharedMaterial };
+
+            bloquePiel ??= new MaterialPropertyBlock();
+            fuenteColor.GetPropertyBlock(bloquePiel, 0);
+            brazoRender.SetPropertyBlock(bloqueBrazo, 0);
+            brazoRender.SetPropertyBlock(bloquePiel, 1);
+        }
+        else
+        {
+            if (manga.sharedMaterial != null)
+                brazoRender.sharedMaterial = manga.sharedMaterial;
+
+            brazoRender.SetPropertyBlock(bloqueBrazo);
+        }
 
         if (punoRender != null)
         {
@@ -655,7 +709,7 @@ public class ManoHumanaMus : MonoBehaviour
             Color baseColor = bloqueBrazo.HasColor("_BaseColor") ? bloqueBrazo.GetColor("_BaseColor")
                 : mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : Color.white;
             bloquePuno ??= new MaterialPropertyBlock();
-            bloquePuno.Clear();
+            manga.GetPropertyBlock(bloquePuno, 0);   // con el mismo brillo que la manga (sin el, el rodete salia casi negro)
             Color oscuro = new(baseColor.r * 0.72f, baseColor.g * 0.72f, baseColor.b * 0.72f, baseColor.a);
             bloquePuno.SetColor("_BaseColor", oscuro);
             bloquePuno.SetColor("_Color", oscuro);

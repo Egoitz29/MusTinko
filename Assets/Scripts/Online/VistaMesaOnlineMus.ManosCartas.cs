@@ -26,6 +26,10 @@ public partial class VistaMesaOnlineMus
     // palma, es decir, hacia las cartas, y las atraviesan.
     private const float SeparacionManoCartas = 0.13f;
 
+    // Con la mano de verdad se mide su palma: apoyada en las cartas, ni metida ni flotando.
+    private static float SeparacionDeLasCartas(ManoHumanaMus mano, float altoCarta) =>
+        mano != null ? mano.MedioGrueso + altoCarta * 0.015f : altoCarta * SeparacionManoCartas;
+
     private enum GestoCartas { Ninguno, Golpe, Ordago, Desgana, Descarte }
 
     private static float DuracionGesto(GestoCartas g) => g switch
@@ -83,6 +87,14 @@ public partial class VistaMesaOnlineMus
 
         // Sin mirarlas, mas pegado al cuerpo y mas abajo (escondiendolas).
         ancla += -haciaCentro * (altoCarta * 0.15f * (1f - w)) - Vector3.up * (altoCarta * 0.12f * (1f - w));
+
+        // Nunca pegado a la mesa: si no, la mano que sujeta queda a ras del tablero y el codo no tiene donde apoyarse
+        // (el antebrazo tiene que subir desde la mesa hasta la mano). Los golpes en la mesa bajan desde aqui.
+        // Con el agarre Tinko la muneca queda por debajo del abanico (unos 0,1 altos de carta mas 0,55 largos de mano).
+        float suelo = CentroMesa().y + (a.HumanaI != null && ManoHumanaMus.manoTinko ? altoCarta * 0.1f + a.HumanaI.Largo * 0.55f + a.HumanaI.MedioGrueso * 1.2f : altoCarta * 0.35f);
+
+        if (ancla.y < suelo)
+            ancla.y = suelo;
 
         float apertura = Mathf.Lerp(aperturaCerrado, aperturaMirando, w);
         float t = a.Gesto != GestoCartas.Ninguno ? (Time.time - a.InicioGesto) / DuracionGesto(a.Gesto) : 1f;
@@ -182,7 +194,22 @@ public partial class VistaMesaOnlineMus
         // Mano izquierda: abajo del abanico, con la manopla por el lado del reverso (la ven los demas, como los
         // dedos al sujetar un abanico de verdad) y el pulgar por tu lado.
         Vector3 arriba = rot * Vector3.up, detras = rot * Vector3.forward;
-        Vector3 agarre = ancla + arriba * (altoCarta * 0.12f) - detras * (altoCarta * SeparacionManoCartas);
+        Vector3 dedosI = (arriba * 0.9f - haciaDerecha * 0.35f).normalized;
+        Vector3 agarre;
+
+        if (a.HumanaI != null && ManoHumanaMus.manoTinko)
+        {
+            // Agarre de verdad: el borde de abajo de las cartas (unos 0,08 altos por debajo del ancla) apoya en lo alto
+            // de la palma, en la base de los dedos; los dedos suben por el reverso y el pulgar se cierra por tu lado.
+            // La mano va un pelin hacia los demas para que los dedos no atraviesen las cartas.
+            float l = a.HumanaI.Largo;
+            agarre = ancla - arriba * (altoCarta * 0.08f) - dedosI * (l * 0.22f) - detras * (l * 0.1f + altoCarta * 0.01f);
+        }
+        else
+        {
+            agarre = ancla + arriba * (altoCarta * 0.12f) - detras * SeparacionDeLasCartas(a.HumanaI, altoCarta);
+        }
+
         gestos.ManoAlPunto(false, agarre, Quaternion.identity, 1f);
         AsegurarManosHumanas(a);
 
@@ -190,12 +217,12 @@ public partial class VistaMesaOnlineMus
         // cruzando por delante para pisarlas.
         if (a.HumanaI != null)
         {
-            a.HumanaI.Orientar(arriba * 0.9f - haciaDerecha * 0.35f, -detras);
-            a.HumanaI.Postura(0.12f, 0.3f);
+            a.HumanaI.Orientar(dedosI, -detras);
+            a.HumanaI.Postura(0.12f, ManoHumanaMus.manoTinko ? 0.85f : 0.3f);   // Tinko: el pulgar cierra el agarre
         }
 
         // Mano derecha: apoyada en el borde derecho; recolocando, va arriba de la carta; descartando, la saca.
-        Vector3 reposo = ancla + haciaDerecha * (altoCarta * 0.5f) + arriba * (altoCarta * 0.3f) - detras * (altoCarta * SeparacionManoCartas);
+        Vector3 reposo = ancla + haciaDerecha * (altoCarta * 0.5f) + arriba * (altoCarta * 0.3f) - detras * SeparacionDeLasCartas(a.HumanaD, altoCarta);
         Vector3 objetivoD = reposo;
 
         if (a.Gesto == GestoCartas.Descarte)
