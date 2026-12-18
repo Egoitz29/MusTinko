@@ -55,7 +55,6 @@ public partial class VistaMesaOnlineMus
     private GameObject marcaAyuda;
     private TextMeshProUGUI txtSegundosMovil;
 
-    private TextMeshProUGUI txtEtiquetaSenasMovil;
 
     private bool AyudaAbiertaMovil
     {
@@ -226,7 +225,7 @@ public partial class VistaMesaOnlineMus
     // SENAS en el movil: una fila de madera oscura justo encima de la tarjeta del turno (o abajo del todo si
     // no te toca), con SOLO las senas que te dejan tus cartas: si tienes dos reyes, sale la chapa de la corona
     // con un 2 y la haces de un toque, sin abrir ningun panel. Si con tus cartas no hay ninguna, la fila no sale.
-    // Cada sena es una chapa redonda (verde, dorada en el buen momento) con su icono y el nombre debajo.
+    // Cada sena es una chapa redonda (verde, dorada en el buen momento) con su icono y el nombre debajo, sin titulo.
     private const float LadoChapaSena = 120f;
     private const float AltoChapaSena = 166f;
 
@@ -243,16 +242,13 @@ public partial class VistaMesaOnlineMus
     {
         panelSenasUI = Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0.5f, 0f), new Vector2(0, MargenTarjeta), new Vector2(400, AltoChapaSena + 24));
         HorizontalLayoutGroup h = panelSenasUI.AddComponent<HorizontalLayoutGroup>();
-        h.padding = new RectOffset(20, 16, 10, 10);
+        h.padding = new RectOffset(14, 14, 10, 10);
         h.spacing = 14;
         h.childAlignment = TextAnchor.MiddleCenter;
         h.childControlWidth = h.childControlHeight = true;
         h.childForceExpandWidth = h.childForceExpandHeight = false;
         ContentSizeFitter f = panelSenasUI.AddComponent<ContentSizeFitter>();
         f.horizontalFit = f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        txtEtiquetaSenasMovil = Texto(Hueco(panelSenasUI.transform, "Etiqueta", 230, AltoChapaSena), "SEÑA AL COMPAÑERO", 30, Oro, true);
-        txtEtiquetaSenasMovil.enableWordWrapping = true;
 
         foreach (TipoSenalMus tipo in (TipoSenalMus[])System.Enum.GetValues(typeof(TipoSenalMus)))
         {
@@ -393,7 +389,6 @@ public partial class VistaMesaOnlineMus
                 c.Sombra.enabled = !dorado && listo;
         }
 
-        // Quien te mira (QuienMeMira) era una ayuda para depurar: ya no se ensena.
 
         // Encima de la tarjeta del turno y del selector de envite, si estan.
         float y = MargenTarjeta;
