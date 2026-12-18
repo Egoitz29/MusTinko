@@ -7,6 +7,7 @@ from mathutils import Vector, Matrix, Quaternion
 args = sys.argv[sys.argv.index('--') + 1:]
 FBX, VAR, OUT = args[0], args[1], args[2]
 VISTA = args[3] if len(args) > 3 else 'frente'
+POSE = args[4] if len(args) > 4 else 'cartas'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=FBX)
@@ -93,7 +94,10 @@ def carta(pos, giro_z, inclinar):
     return c
 
 CENTRO_CARTAS = Vector((0.0, -0.95, 1.12))
-INCL = 25  # echadas hacia atras, hacia la cara
+INCL = -18  # la parte de arriba se aleja del que las sujeta: la cara mira a sus ojos
+if VISTA == 'primera':
+    CENTRO_CARTAS = Vector((0.0, -0.88, 1.2))
+    INCL = -45
 cartas = []
 for k in range(4):
     a = (1.5 - k) * 14
@@ -106,6 +110,20 @@ for k in range(4):
     c.rotation_euler = (math.radians(-INCL), math.radians(a), 0)
     c.location = CENTRO_CARTAS + Vector((0, 0.004 * k, 0))
     cartas.append(c)
+    # Cara de la carta (crema con una pinta), hacia el que la sujeta
+    bpy.ops.mesh.primitive_plane_add(size=1)
+    f = bpy.context.object
+    for v in f.data.vertices:
+        x, y = v.co.x, v.co.y
+        v.co = Vector((x * 0.23, 0.0036, (y + 0.5) * 0.35 + 0.01))
+    f.data.materials.append(mat('CaraCarta', (0.96, 0.92, 0.84), 0.5))
+    f.parent = c
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.035, depth=0.001, location=(0, 0.0042, 0.24))
+    p = bpy.context.object
+    p.rotation_euler = (math.radians(90), 0, 0)
+    p.data.materials.append(mat('Pinta', [(0.72, 0.2, 0.16), (0.89, 0.7, 0.24), (0.17, 0.44, 0.65), (0.18, 0.42, 0.24)][k], 0.5))
+    p.parent = c
+    cartas += [f, p]
 
 # Ejes del abanico en el mundo
 R_ab = Matrix.Rotation(math.radians(-INCL), 3, 'X')
@@ -245,42 +263,73 @@ def brazo_y_mano(lado, dedos, m_manga, m_puno, m_piel, guante=False, m_guante=No
     afuera = Vector((lado, 0, 0))
     hombro = manga.matrix_world.translation.copy() + Vector((0, -0.04, -0.03))
     codo = Vector((lado * 0.64, BORDE_Y - 0.18, MESA_Z + 0.085))
-    muneca = pegar(CENTRO_CARTAS + Vector((lado * 0.235, 0, -0.02)), -1, 0.03)
-    # Manga: del hombro al codo y medio antebrazo, holgada; se remanga con un rodete.
+
+    if POSE == 'cartas':
+        muneca = pegar(CENTRO_CARTAS + Vector((lado * 0.235, 0, -0.02)), -1, 0.03)
+        palma = pegar(muneca + ARRIBA * 0.085 - afuera * 0.005, -1, 0.06)
+    else:
+        # Manos descansando sobre la mesa, delante y algo hacia dentro.
+        fwd = Vector((-lado * 0.3, -1, 0)).normalized()
+        muneca = Vector((lado * 0.34, BORDE_Y - 0.36, MESA_Z + 0.06))
+        palma = muneca + fwd * 0.085 + Vector((0, 0, -0.005))
+
     remangue = codo.lerp(muneca, 0.42)
     mitad_brazo = hombro.lerp(codo, 0.5) + Vector((0, 0, -0.02)) + afuera * 0.02
     malla_skin('Manga', [(hombro, 0.13), (mitad_brazo, 0.125), (codo, 0.115), (remangue, 0.105)],
                [(0, 1), (1, 2), (2, 3)], m_manga)
     eje_ab = (muneca - remangue).normalized()
     toro(remangue + eje_ab * 0.005, eje_ab, 0.1, 0.04, m_puno)
-    # Antebrazo + mano: UNA sola pieza de piel (o guante), sin juntas.
+
     mp = m_guante if guante else m_piel
     antebrazo = remangue.lerp(muneca, 0.5)
-    palma = pegar(muneca + ARRIBA * 0.085 - afuera * 0.005, -1, 0.06)
     nodos = [(remangue, 0.07), (antebrazo, 0.064), (muneca, 0.056), (palma, (0.085, 0.055))]
     aristas = [(0, 1), (1, 2), (2, 3)]
-    # Dedos: nudillos en el borde de arriba-dentro de la palma, cruzan el reverso de las cartas hacia el centro.
-    alturas = [0.075, 0.035, -0.005, -0.04][:dedos] if dedos == 4 else [0.07, 0.02, -0.03]
-    for k, dz in enumerate(alturas):
-        nud = pegar(palma + ARRIBA * dz - afuera * 0.06, -1, 0.05)
-        mid = pegar(nud - afuera * 0.055 + ARRIBA * 0.012, -1, 0.04)
-        pun = pegar(mid - afuera * 0.04 - ARRIBA * 0.004, -1, 0.034)
-        r = 0.034 if dedos == 3 else 0.029
+    r = 0.034 if dedos == 3 else 0.029
+
+    def dedo(puntos, radios):
         base = len(nodos)
-        nodos += [(nud, r * 1.05), (mid, r), (pun, r * 0.9)]
-        aristas += [(3, base), (base, base + 1), (base + 1, base + 2)]
-    # Pulgar: rodea el borde de fuera de las cartas y pisa la cara (lado del que juega).
-    t0 = pegar(palma - ARRIBA * 0.01 + afuera * 0.05, -1, 0.03)
-    t1 = muneca.lerp(palma, 0.6) + afuera * 0.13 + ARRIBA * 0.06
-    t1 = t1 + HACIA_TI * (0.0 - (t1 - CENTRO_CARTAS).dot(HACIA_TI))
-    t2 = pegar(t1 + ARRIBA * 0.05 - afuera * 0.09, 1, 0.04)
-    t3 = pegar(t2 + ARRIBA * 0.02 - afuera * 0.05, 1, 0.036)
-    base = len(nodos)
-    nodos += [(t0, 0.042), (t1, 0.04), (t2, 0.036), (t3, 0.032)]
-    aristas += [(3, base), (base, base + 1), (base + 1, base + 2), (base + 2, base + 3)]
+        for p, rr in zip(puntos, radios):
+            nodos.append((p, rr))
+        aristas.append((3, base))
+        for k in range(len(puntos) - 1):
+            aristas.append((base + k, base + k + 1))
+
+    if POSE == 'cartas':
+        alturas = [0.07, 0.02, -0.03] if dedos == 3 else [0.075, 0.035, -0.005, -0.04]
+        for dz in alturas:
+            nud = pegar(palma + ARRIBA * dz - afuera * 0.06, -1, 0.05)
+            mid = pegar(nud - afuera * 0.055 + ARRIBA * 0.012, -1, 0.04)
+            pun = pegar(mid - afuera * 0.04 - ARRIBA * 0.004, -1, 0.034)
+            dedo([nud, mid, pun], [r * 1.05, r, r * 0.9])
+        # Pulgar: rodea el borde de fuera de las cartas y pisa la cara, apuntando hacia dentro y arriba.
+        t0 = pegar(palma - ARRIBA * 0.02 + afuera * 0.04, -1, 0.035)
+        t1 = muneca.lerp(palma, 0.7) + afuera * 0.065 + ARRIBA * 0.06
+        t1 = t1 - HACIA_TI * (t1 - CENTRO_CARTAS).dot(HACIA_TI)
+        t2 = pegar(t1 + ARRIBA * 0.04 - afuera * 0.06, 1, 0.04)
+        t3 = pegar(t2 + ARRIBA * 0.03 - afuera * 0.04, 1, 0.036)
+        dedo([t0, t1, t2, t3], [0.042, 0.04, 0.036, 0.032])
+    else:
+        fwd = Vector((-lado * 0.3, -1, 0)).normalized()
+        lado_v = Vector((0, 0, 1)).cross(fwd).normalized() * lado
+        zdedo = MESA_Z + r + 0.003
+        for o in (-0.048, 0.0, 0.048):
+            nud = palma + fwd * 0.07 + lado_v * o; nud.z = zdedo + 0.01
+            mid = nud + fwd * 0.05; mid.z = zdedo + 0.004
+            pun = mid + fwd * 0.035; pun.z = zdedo
+            dedo([nud, mid, pun], [r * 1.05, r, r * 0.9])
+        dentro = -afuera
+        t0 = palma + dentro * 0.06 + fwd * 0.01; t0.z = MESA_Z + 0.045
+        t1 = t0 + dentro * 0.045 + fwd * 0.035; t1.z = MESA_Z + 0.04
+        t2 = t1 + fwd * 0.035 + dentro * 0.015; t2.z = MESA_Z + 0.036
+        dedo([t0, t1, t2], [0.042, 0.038, 0.033])
+
     malla_skin('Mano', nodos, aristas, mp)
     if guante:
         toro(muneca.lerp(remangue, 0.15), eje_ab, 0.075, 0.03, m_guante)
+
+if POSE != 'cartas':
+    for c in cartas:
+        c.hide_render = True
 
 m_manga = mat('BrazoManga', ROPA_OSC, 0.75)
 m_puno = mat('Puno', tuple(c * 0.68 for c in ROPA), 0.75)
@@ -314,8 +363,16 @@ if VISTA == 'frente':
     cam_pos, mira = Vector((0.8, -3.05, 1.85)), Vector((0, -0.5, 1.42))
     lente = 42
 else:
-    cam_pos, mira = Vector((0.15, -2.9, 2.0)), Vector((0, -0.7, 1.2))
-    lente = 30
+    # Primera persona: desde los ojos del personaje (su cabeza no se pinta).
+    cam_pos, mira = Vector((0, -0.3, 1.95)), Vector((0, -1.0, 1.3))
+    lente = 24
+    for o in bpy.data.objects:
+        p = o.parent
+        while p is not None and p.name != 'TINKO_CORAL_CONTROL_CABEZA':
+            p = p.parent
+        cuerpo = ('Cabeza', 'Cuello', 'Poncho', 'Pierna', 'Zapato', 'Boton', 'Etiqueta', 'Manga')
+        if p is not None or any(o.name.startswith('TINKO_CORAL_' + c) for c in cuerpo):
+            o.hide_render = True
 bpy.ops.object.camera_add(location=cam_pos)
 cam = bpy.context.object
 cam.rotation_mode = 'QUATERNION'
