@@ -1197,6 +1197,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
         }
     }
 
+    // Ayuda de depuracion (quien te mira y quien te ve). Ya no se ensena en la mesa; se deja por si hace falta.
     public string QuienMeMira()
     {
         int local = partida.PuestoLocal;

@@ -1756,10 +1756,10 @@ public partial class VistaMesaOnlineMus
             posibles += puede ? 1 : 0;
         }
 
-        string mirada = QuienMeMira();
+        // Quien te mira (QuienMeMira) era una ayuda para depurar: ya no se ensena.
         txtSenasInfo.text = e.MusCorrido ? "En el mus corrido no se hacen señas"
-            : posibles == 0 ? "Ninguna con estas cartas" + (mirada.Length > 0 ? "\n" + mirada : "")
-            : mirada.Length > 0 ? mirada : "a tu compañero";
+            : posibles == 0 ? "Ninguna con estas cartas"
+            : "a tu compañero";
     }
 
     // Para esta build de prueba no se ensena el historial (ni la pausa): ponlo a true para recuperarlos.

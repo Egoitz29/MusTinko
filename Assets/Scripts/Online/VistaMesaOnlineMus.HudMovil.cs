@@ -393,8 +393,7 @@ public partial class VistaMesaOnlineMus
                 c.Sombra.enabled = !dorado && listo;
         }
 
-        string mirada = QuienMeMira();
-        txtEtiquetaSenasMovil.text = !listo && mirada.Length > 0 ? mirada : "SEÑA AL COMPAÑERO";
+        // Quien te mira (QuienMeMira) era una ayuda para depurar: ya no se ensena.
 
         // Encima de la tarjeta del turno y del selector de envite, si estan.
         float y = MargenTarjeta;
