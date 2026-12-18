@@ -61,7 +61,10 @@ public partial class VistaMesaOnlineMus
     private const float TamMapa = 360f;
     private const float AltoPieMapa = 62f;
     private const float AltoCabeceraMapa = 42f;
-    private const float EscalaMapaMovil = 0.7f;
+    private const float EscalaMapaMovil = 0.6f;
+    private const float EscalaMapaOrdenador = 0.85f;
+    // Arriba a la derecha, debajo del boton del ojo (110 x 90 en el movil) o de ZOOM (200 x 60 en el ordenador).
+    private static float BajadaMapa => HudMovil ? 118f : 94f;
     private const float RadioSitiosMapa = 112f;
     private const float TamCaraMapa = 92f;
     private static readonly Vector2[] DireccionMapa = { new(0, -1), new(1, 0), new(0, 1), new(-1, 0) };
@@ -78,14 +81,12 @@ public partial class VistaMesaOnlineMus
     {
         // En el movil sin cabecera: el lance ya esta en la tira de arriba.
         float cabecera = HudMovil ? 0f : AltoCabeceraMapa;
-        panelMapa = Panel("Minimapa", raizUI, "panel_madera_oscura", new Vector2(0f, 0f), new Vector2(20, 20),
+        panelMapa = Panel("Minimapa", raizUI, "panel_madera_oscura", new Vector2(1f, 1f), new Vector2(-20, -BajadaMapa),
             new Vector2(TamMapa, cabecera + TamMapa + AltoPieMapa));
 
-        // En el movil la pantalla es mas pequena: mas chico para dejar ver la mesa.
-        if (HudMovil)
-            panelMapa.transform.localScale = new Vector3(EscalaMapaMovil, EscalaMapaMovil, 1f);
-        else
-            panelMapa.transform.localScale = new Vector3(1.12f, 1.12f, 1f);
+        // Pequeno, para dejar ver la mesa (en el movil aun mas, que la pantalla es mas chica).
+        float escalaMapa = HudMovil ? EscalaMapaMovil : EscalaMapaOrdenador;
+        panelMapa.transform.localScale = new Vector3(escalaMapa, escalaMapa, 1f);
 
         // Cabecera: el lance y lo que hay en juego.
         GameObject lance = new("Lance", typeof(RectTransform));

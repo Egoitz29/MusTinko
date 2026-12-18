@@ -66,9 +66,9 @@ public partial class VistaMesaOnlineMus
     private void CrearBotonMicro()
     {
         botonMicro = Boton(raizUI, "gris", "", new Vector2(TamBotonMicro, TamBotonMicro), AlTocarMicro);
-        // Junto al minimapa, por la derecha (el minimapa va escalado: 0,7 en el movil y 1,12 en el ordenador).
-        float anchoMapa = TamMapa * (HudMovil ? EscalaMapaMovil : 1.12f);
-        Rect(botonMicro.gameObject, raizUI, Vector2.zero, new Vector2(20 + anchoMapa + 16, 20), new Vector2(TamBotonMicro, TamBotonMicro));
+        // Abajo a la izquierda: en el movil, a la derecha del boton SENAS; en el ordenador, en la esquina.
+        float x = HudMovil ? 20 + AnchoBotonSenasMovil + 16 : 20;
+        Rect(botonMicro.gameObject, raizUI, Vector2.zero, new Vector2(x, 20), new Vector2(TamBotonMicro, TamBotonMicro));
         botonMicro.GetComponentInChildren<TMPro.TextMeshProUGUI>(true).gameObject.SetActive(false);
 
         // Aro verde que late mientras hablas (detras del boton).

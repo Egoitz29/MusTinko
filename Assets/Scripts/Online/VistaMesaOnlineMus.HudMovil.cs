@@ -223,13 +223,14 @@ public partial class VistaMesaOnlineMus
         finDetalleLance = cerrar ? 0f : Time.unscaledTime + 3.5f;
     }
 
-    // Boton SENAS encima del minimapa: abre y cierra el panel de senas.
+    // Boton SENAS abajo a la izquierda: abre y cierra el panel de senas (que sale encima).
+    private const float AnchoBotonSenasMovil = 252f;
+    private const float AltoBotonSenasMovil = 96f;
+
     private void CrearBotonSenasMovil()
     {
-        float ancho = TamMapa * EscalaMapaMovil;
-        float y = 20 + (TamMapa + AltoPieMapa) * EscalaMapaMovil + 14;
-        botonSenasMovil = Boton(raizUI, "gris", "SEÑAS", new Vector2(ancho, 96), () => senasAbiertasMovil = !senasAbiertasMovil, 32);
-        Rect(botonSenasMovil.gameObject, raizUI, Vector2.zero, new Vector2(20, y), new Vector2(ancho, 96));
+        botonSenasMovil = Boton(raizUI, "gris", "SEÑAS", new Vector2(AnchoBotonSenasMovil, AltoBotonSenasMovil), () => senasAbiertasMovil = !senasAbiertasMovil, 32);
+        Rect(botonSenasMovil.gameObject, raizUI, Vector2.zero, new Vector2(20, 20), new Vector2(AnchoBotonSenasMovil, AltoBotonSenasMovil));
         botonSenasMovil.gameObject.SetActive(false);
     }
 

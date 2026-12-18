@@ -67,8 +67,9 @@ public class MedidorFpsMus : MonoBehaviour
         pastilla = new GameObject("Pastilla", typeof(RectTransform), typeof(Image));
         RectTransform rt = pastilla.GetComponent<RectTransform>();
         rt.SetParent(zona, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
-        rt.anchoredPosition = new Vector2(-24f, -112f);
+        // Arriba a la izquierda, debajo del marcador (arriba a la derecha va el minimapa).
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+        rt.anchoredPosition = new Vector2(24f, -112f);
         rt.sizeDelta = new Vector2(330f, 48f);
         Image fondo = pastilla.GetComponent<Image>();
         fondo.color = new Color(PaletaMus.MaderaOscura.r, PaletaMus.MaderaOscura.g, PaletaMus.MaderaOscura.b, 0.85f);

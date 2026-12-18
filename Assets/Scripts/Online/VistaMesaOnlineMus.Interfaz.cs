@@ -580,11 +580,11 @@ public partial class VistaMesaOnlineMus
 
     private void CrearPanelSenas()
     {
-        // En el movil va cerrado detras de un boton SENAS (encima del minimapa) y se abre a su derecha,
+        // En el movil va cerrado detras de un boton SENAS (abajo a la izquierda) y se abre encima de el,
         // con letra que se pueda leer. En el ordenador, siempre abierto a la izquierda como antes.
         bool movil = HudMovil;
         panelSenasUI = movil
-            ? Panel("Senas", raizUI, "panel_madera_oscura", Vector2.zero, new Vector2(20 + TamMapa * EscalaMapaMovil + 16, 20), new Vector2(280, 200))
+            ? Panel("Senas", raizUI, "panel_madera_oscura", Vector2.zero, new Vector2(20, 20 + AltoBotonSenasMovil + 14), new Vector2(280, 200))
             : Panel("Senas", raizUI, "panel_madera_oscura", new Vector2(0f, 0.5f), new Vector2(20, 0), new Vector2(270, 200));
 
         if (movil)
