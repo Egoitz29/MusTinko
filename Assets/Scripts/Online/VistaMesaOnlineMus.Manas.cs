@@ -35,6 +35,7 @@ public partial class VistaMesaOnlineMus
     private GameObject panelManasMesaUI;
     private TextMeshProUGUI txtManasMesa;
     private Button botonModoSala;
+    private Button botonSenasSala;
 
     private const float AnchoCartaFeria = 420f;
     private const float AltoCartaFeria = 470f;
@@ -97,6 +98,15 @@ public partial class VistaMesaOnlineMus
                 partida.ConfigurarManas(!partida.ModoManasSala);
         }, 22);
         Rect(botonModoSala.gameObject, panelSalaUI.transform, new Vector2(1f, 1f), new Vector2(-22, -20), new Vector2(300, 58));
+
+        // ---- Jugar con o sin señas (solo el host lo puede tocar) ----
+        // Va en la esquina de arriba a la derecha del dibujo de la mesa, donde no hay etiquetas de sillas.
+        botonSenasSala = Boton(panelSalaUI.transform, "gris", "", new Vector2(300, 58), () =>
+        {
+            if (partida.IsServer)
+                partida.ConfigurarSenas(!partida.SenasSala);
+        }, 22);
+        Rect(botonSenasSala.gameObject, panelSalaUI.transform, new Vector2(1f, 1f), new Vector2(-22, -296), new Vector2(300, 58));
     }
 
     // El menu pide el modo; se aplica en cuanto la sala existe y somos el host.
@@ -141,6 +151,25 @@ public partial class VistaMesaOnlineMus
         }
 
         botonModoSala.interactable = enMesa && partida.IsServer;
+
+        if (botonSenasSala == null)
+            return;
+
+        // Con señas es lo normal (gris); sin señas es un cambio elegido (naranja, como un chip elegido).
+        bool senas = partida.SenasSala;
+        string colorSenas = senas ? "gris" : "naranja";
+        TextMeshProUGUI ts = botonSenasSala.GetComponentInChildren<TextMeshProUGUI>(true);
+        string textoSenas = senas ? "CON SEÑAS" : "SIN SEÑAS";
+
+        if (ts.text != textoSenas)
+        {
+            ts.text = textoSenas;
+            botonSenasSala.GetComponent<Image>().sprite = SpriteUI("boton_" + colorSenas, 22);
+            botonSenasSala.spriteState = new SpriteState { pressedSprite = SpriteUI("boton_" + colorSenas + "_pulsado", 22) };
+            AjustarTextoBoton(botonSenasSala, colorSenas);
+        }
+
+        botonSenasSala.interactable = enMesa && partida.IsServer;
     }
 
     // ---------- La Feria ----------

@@ -19,6 +19,9 @@ public class ReglasPartidaMus
     // Es voluntario: si no lo canta, se queda con esas cartas.
     public bool Pedrete;
 
+    // Señas entre compañeros. Si se apaga, nadie (ni los bots) puede hacer señas en toda la partida.
+    public bool Senas = true;
+
     // Modo Mañas: en cada reparto cada jugador elige una mejora. null = mus normal.
     public ConfigManasMus Manas;
 
@@ -31,6 +34,6 @@ public class ReglasPartidaMus
 
     public override string ToString()
     {
-        return Limite + " tantos" + (JuegosParaGanar > 1 ? ", al mejor de " + (JuegosParaGanar * 2 - 1) + " juegos" : "") + (LaReal ? ", la Real" : "") + (Pedrete ? ", pedrete" : "") + (Manas != null ? ", mañas" : "");
+        return Limite + " tantos" + (JuegosParaGanar > 1 ? ", al mejor de " + (JuegosParaGanar * 2 - 1) + " juegos" : "") + (LaReal ? ", la Real" : "") + (Pedrete ? ", pedrete" : "") + (Senas ? "" : ", sin señas") + (Manas != null ? ", mañas" : "");
     }
 }

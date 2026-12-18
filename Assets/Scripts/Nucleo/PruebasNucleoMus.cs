@@ -366,6 +366,28 @@ public static partial class PruebasNucleoMus
         Comprobar(log, !ppTarde.Aplicar(0, AccionMus.Pedrete) && ppTarde.Puntos(0) == 0,
             "Fuera de la fase de mus ya no se puede cantar: se queda con el pedrete");
 
+        log("== Jugar sin señas ==");
+        PartidaMus conSenas = new(3);
+        conSenas.IniciarPartida();
+        conSenas.PrepararManosFijas(manosPedrete);
+        conSenas.Aplicar(0, AccionMus.NoHayMus);   // fuera del mus corrido, donde nunca hay señas
+        bool algunaSena = false;
+        for (int j = 0; j < 4; j++)
+            foreach (TipoSenalMus t in (TipoSenalMus[])Enum.GetValues(typeof(TipoSenalMus)))
+                algunaSena |= conSenas.PuedeHacerSenal(j, t);
+        Comprobar(log, conSenas.Reglas.Senas && algunaSena,
+            "Por defecto se juega con señas: con estas manos alguien puede hacer alguna");
+        PartidaMus sinSenas = new(3, new ReglasPartidaMus { Senas = false });
+        sinSenas.IniciarPartida();
+        sinSenas.PrepararManosFijas(manosPedrete);
+        sinSenas.Aplicar(0, AccionMus.NoHayMus);   // fuera del mus corrido, donde nunca hay señas
+        bool algunaSinSenas = false;
+        for (int j = 0; j < 4; j++)
+            foreach (TipoSenalMus t in (TipoSenalMus[])Enum.GetValues(typeof(TipoSenalMus)))
+                algunaSinSenas |= sinSenas.PuedeHacerSenal(j, t) || sinSenas.HacerSenal(j, t) || sinSenas.Observar(j).SenalesRecibidas.Count > 0;
+        Comprobar(log, !algunaSinSenas,
+            "Sin señas nadie puede hacer señas y al compañero no le llega nada");
+
         // Partidas aleatorias con todas las reglas callejeras: sin bloqueos y con el desglose cuadrado.
         bool callejerasOk = true;
         int pedretesCantados = 0;

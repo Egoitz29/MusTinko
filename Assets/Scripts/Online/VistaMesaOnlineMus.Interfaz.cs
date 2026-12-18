@@ -1726,7 +1726,7 @@ public partial class VistaMesaOnlineMus
         EstadoPublicoMus e = partida.Estado;
         int local = partida.PuestoLocal;
         bool hayMano = !revision && local >= 0 && cartasLocalesMostradas[0] >= 0 && e.EnCurso && e.FaseActual != FaseMus.FinMano;
-        bool puedeSenas = hayMano && mostrarBotonesSenas;
+        bool puedeSenas = hayMano && mostrarBotonesSenas && !e.SinSenas;
 
         if (HudMovil)
         {

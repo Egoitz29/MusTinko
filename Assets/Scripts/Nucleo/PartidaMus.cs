@@ -825,7 +825,7 @@ public partial class PartidaMus
         if (jugador < 0 || jugador >= Jugadores || Fase == FaseMus.FinMano || Fase == FaseMus.FinPartida)
             return false;
 
-        if (MusCorridoPendiente)
+        if (MusCorridoPendiente || !Reglas.Senas)
             return false;
 
         return CumpleSenal(CartasDe(jugador), evaluaciones[jugador], tipo);

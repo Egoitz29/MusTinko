@@ -33,6 +33,7 @@ public struct EstadoPublicoMus : INetworkSerializable
     public double FinTurno;        // hora del servidor en que se acaba el tiempo del que habla (0 = sin reloj)
     public float DuracionTurno;    // segundos totales de ese turno (para dibujar cuanto queda)
     public bool ModoManas;         // modo de juego "Mus con Mañas" (Docs/ModoManas.md)
+    public bool SinSenas;          // la sala se juega sin señas: no se enseñan los botones de señas
 
     public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
     {
@@ -63,6 +64,7 @@ public struct EstadoPublicoMus : INetworkSerializable
         s.SerializeValue(ref FinTurno);
         s.SerializeValue(ref DuracionTurno);
         s.SerializeValue(ref ModoManas);
+        s.SerializeValue(ref SinSenas);
     }
 
     public ulong Cliente(int puesto)
@@ -260,6 +262,8 @@ public class PartidaOnlineMus : NetworkBehaviour
         ModoDemo = false;
         modoManas = false;
         ModoManasSala = false;
+        senasActivas = true;
+        SenasSala = true;
         ManasLocales = null;
         estado = EstadoInicial();
         canalVoz = "";
@@ -443,7 +447,7 @@ public class PartidaOnlineMus : NetworkBehaviour
 
         SalaRpc(sitiosSala[0], sitiosSala[1], sitiosSala[2], sitiosSala[3], n[0], n[1], n[2], n[3], string.Join(", ", sinSitio), ApuestasPermitidas ? apuestaSala : 0,
             AspectoDe(sitiosSala[0]), AspectoDe(sitiosSala[1]), AspectoDe(sitiosSala[2]), AspectoDe(sitiosSala[3]),
-            pj[0] * 1000 + pj[1] * 100 + pj[2] * 10 + pj[3], modoManas);
+            pj[0] * 1000 + pj[1] * 100 + pj[2] * 10 + pj[3], modoManas, senasActivas);
         IdsJugadorRpc(IdJugadorDe(sitiosSala[0]), IdJugadorDe(sitiosSala[1]), IdJugadorDe(sitiosSala[2]), IdJugadorDe(sitiosSala[3]), canalVoz);
     }
 
@@ -494,9 +498,10 @@ public class PartidaOnlineMus : NetworkBehaviour
     }
 
     [Rpc(SendTo.ClientsAndHost)]
-    private void SalaRpc(ulong c0, ulong c1, ulong c2, ulong c3, string n0, string n1, string n2, string n3, string sinSitio, int apuesta, int a0, int a1, int a2, int a3, int personajes, bool manas)
+    private void SalaRpc(ulong c0, ulong c1, ulong c2, ulong c3, string n0, string n1, string n2, string n3, string sinSitio, int apuesta, int a0, int a1, int a2, int a3, int personajes, bool manas, bool senas)
     {
         ModoManasSala = manas;
+        SenasSala = senas;
         ColoresJugadoresMus.PonerPersonajes(personajes / 1000 % 10, personajes / 100 % 10, personajes / 10 % 10, personajes % 10);
         ColoresJugadoresMus.PonerApodos(c0 == SinCliente ? "" : n0, c1 == SinCliente ? "" : n1, c2 == SinCliente ? "" : n2, c3 == SinCliente ? "" : n3);
         ApuestaSalaVista = apuesta;
@@ -648,6 +653,22 @@ public class PartidaOnlineMus : NetworkBehaviour
     public int VersionManas { get; private set; }
     public event Action ManasActualizadas;
 
+    // ---------- Jugar con o sin señas ----------
+
+    private bool senasActivas = true;
+
+    // Lo que ha elegido el host para la sala (lo ven todos, tambien antes de empezar).
+    public bool SenasSala { get; private set; } = true;
+
+    public void ConfigurarSenas(bool activas)
+    {
+        if (!IsServer || PartidaEnCurso || senasActivas == activas)
+            return;
+
+        senasActivas = activas;
+        DifundirSala();
+    }
+
     public void ConfigurarManas(bool activo)
     {
         if (!IsServer || PartidaEnCurso || modoManas == activo)
@@ -744,7 +765,12 @@ public class PartidaOnlineMus : NetworkBehaviour
         CerrarRegistro();
         AbrirRegistro();
 
-        ReglasPartidaMus reglas = new() { Limite = limiteTantos, Manas = modoManas && !ModoDemo ? new ConfigManasMus() : null };
+        ReglasPartidaMus reglas = new()
+        {
+            Limite = limiteTantos,
+            Manas = modoManas && !ModoDemo ? new ConfigManasMus() : null,
+            Senas = senasActivas || ModoDemo   // el tutorial siempre ensena las senas
+        };
         partida = new PartidaMus(Environment.TickCount, reglas, maxRondasMus);
         partida.EventoRegistrado += EventoServidor;
         partida.SenalRealizada += SenalServidor;
@@ -918,7 +944,7 @@ public class PartidaOnlineMus : NetworkBehaviour
 
         int momentoSenales = partida.ManosJugadas * 100 + partida.RondaMus * 2 + (PartidaMus.EsLance(partida.Fase) ? 1 : 0);
 
-        if ((partida.Fase == FaseMus.Mus || PartidaMus.EsLance(partida.Fase)) && !partida.MusCorridoPendiente && manoConSenalesBots != momentoSenales)
+        if (partida.Reglas.Senas && (partida.Fase == FaseMus.Mus || PartidaMus.EsLance(partida.Fase)) && !partida.MusCorridoPendiente && manoConSenalesBots != momentoSenales)
         {
             manoConSenalesBots = momentoSenales;
 
@@ -1563,7 +1589,8 @@ public class PartidaOnlineMus : NetworkBehaviour
             Cliente1 = clientes[1],
             Cliente2 = clientes[2],
             Cliente3 = clientes[3],
-            ModoManas = partida.ManasActivas
+            ModoManas = partida.ManasActivas,
+            SinSenas = !partida.Reglas.Senas
         };
 
         for (int p = 0; p < 4; p++)
@@ -2122,7 +2149,7 @@ public class PartidaOnlineMus : NetworkBehaviour
         GUILayout.Label("Senas:", GUILayout.Width(50));
 
         foreach (TipoSenalMus s in (TipoSenalMus[])Enum.GetValues(typeof(TipoSenalMus)))
-            if (!estado.MusCorrido && PartidaMus.CumpleSenal(cartasLocales, r, s) && GUILayout.Button(s.ToString()))
+            if (!estado.MusCorrido && !estado.SinSenas && PartidaMus.CumpleSenal(cartasLocales, r, s) && GUILayout.Button(s.ToString()))
                 SolicitarSenal(s);
 
         GUILayout.EndHorizontal();

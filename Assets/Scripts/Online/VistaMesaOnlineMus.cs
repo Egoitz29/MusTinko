@@ -752,7 +752,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
     private void ActualizarBotonesSenas(EstadoPublicoMus e, int local)
     {
         int[] mias = cartasLocalesMostradas;
-        bool hayMano = local >= 0 && mias[0] >= 0 && e.EnCurso && e.FaseActual != FaseMus.FinMano;
+        bool hayMano = local >= 0 && mias[0] >= 0 && e.EnCurso && e.FaseActual != FaseMus.FinMano && !e.SinSenas;
         EvaluadorManoMus.Resultado r = hayMano ? CartasMus.Evaluar(mias) : null;
 
         for (int i = 0; i < botonesSenas.Length && i < 4; i++)
@@ -1575,7 +1575,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
         if (avisoSena != null && Time.time < finAvisoSena)
             GUI.Label(new Rect(EscalaGUIMus.Ancho / 2f - 300, 190, 600, 34), avisoSena, estiloSena);
 
-        if (mostrarBotonesSenas)
+        if (mostrarBotonesSenas && !e.SinSenas)
             DibujarBotonesSenas(e, local);
     }
 
