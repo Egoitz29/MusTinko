@@ -19,7 +19,7 @@ Reglas de este plan:
 | Pantalla de carga y de victoria básicas | Transiciones entre pantallas, estados vacío/cargando con estilo |
 | Low Poly Tavern Pack en el proyecto | Usarlo de fondo en menús y mesa |
 
-Deudas de la guía (apartado 10) que se arreglan por el camino: colores duplicados, "morado" que devuelve verde, demasiados tamaños de letra y textos sin tildes.
+Deudas de la guía (apartado 11) que se arreglan por el camino: colores duplicados, "morado" que devuelve verde, demasiados tamaños de letra y textos sin tildes.
 
 ## Fase 0 · Cimientos (que lo demás sea fácil)
 

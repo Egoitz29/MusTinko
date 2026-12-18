@@ -1,0 +1,19 @@
+MUSICA Y AMBIENTE DE MUS TINKO
+
+Toda la musica de esta carpeta es original de MusTinko: se compone en
+Herramientas/AudioMus/musica.py y se graba con el banco de sonidos FluidR3 GM
+(Frank Wen, licencia MIT). El ambiente de taberna (ambiente.ogg) esta sintetizado
+en Herramientas/AudioMus/ambiente.py, sin grabaciones de terceros.
+Para volver a generarlo todo: Herramientas/AudioMus/generar.sh
+
+  menu       "Kaixo, taberna"  Sol mayor, 4/4, 104 ppm. Trikitixa con segunda voz en terceras,
+                               guitarra, contrabajo, violin y pandero. Bucle de 87,7 s.
+  mesa       "Envido"          Re mayor, vals tranquilo a 84 ppm, para no tapar la partida.
+                               La melodia pasa del clarinete al acordeon y al violin. Bucle de 102,9 s.
+  ambiente   Murmullo de gente, vasos, jarras y chimenea. Bucle de 64 s.
+  victoria   Sintonia de partida ganada (7 s).
+  derrota    Sintonia de partida perdida, con guasa (7 s).
+  ordago     Redoble y golpe del ordago (5,6 s).
+
+Los efectos turno (toc-toc de te toca) y reloj (tic de los ultimos segundos) estan en
+Sonidos/turno y Sonidos/reloj y salen del mismo musica.py.

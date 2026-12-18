@@ -83,6 +83,7 @@ public static class VozMus
     public static bool EnLaVoz(string idJugador) => false;
     public static bool Hablando(string idJugador) => false;
     public static bool YoHablando => false;
+    public static bool AlguienHabla => false;
 #else
     // ------------------------------------------------------------------ con Vivox
 
@@ -303,6 +304,19 @@ public static class VozMus
             foreach (VivoxParticipant p in Participantes())
                 if (p.IsSelf)
                     return p.SpeechDetected;
+
+            return false;
+        }
+    }
+
+    // Alguien de la mesa (tu tambien) esta hablando ahora mismo: MusicaMus baja la musica para que se le entienda.
+    public static bool AlguienHabla
+    {
+        get
+        {
+            foreach (VivoxParticipant p in Participantes())
+                if (p.SpeechDetected && (p.IsSelf ? MicroAbierto : !silenciados.Contains(p.PlayerId)))
+                    return true;
 
             return false;
         }

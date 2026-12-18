@@ -178,6 +178,7 @@ public partial class VistaMesaOnlineMus
         b.Inicio = Time.time;
         b.Hasta = fijo ? float.MaxValue : Time.time + 2.5f;
         b.Visible = true;
+        SonidosUIMus.Tocar(SonidosUIMus.Sonido.Madera, 1.15f, 0.45f);   // la chapa cae en la mesa
     }
 
     private void OcultarBocadillosUI()
@@ -1537,6 +1538,7 @@ public partial class VistaMesaOnlineMus
 
         panelMenuUI.SetActive(!conectado && !taquillaAbierta);
         ActualizarTaquilla();
+        ActualizarAudio(empezada);
 
         if (!conectado)
         {

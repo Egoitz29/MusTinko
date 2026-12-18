@@ -202,7 +202,7 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Es la forma de decir "empieza por aquí" sin escribir un tutorial.
 
 ### Ajustes y accesibilidad
-- Interruptores de **chat de voz**, **sonido** y **vibración** en el perfil, guardados en `PlayerPrefs` (`VozMus.Activo`, `SonidosUIMus.Activo` y `VibracionMus.Activo`). Son tres chips de 200 arriba a la derecha, junto al título "Perfil" (VOZ, SONIDO y VIBRACIÓN): naranja encendido y gris apagado, como cualquier chip. Al encender uno se oye o se nota al momento, para que se sepa que funciona.
+- Interruptores de **chat de voz**, **música**, **sonido** y **vibración** en el perfil, guardados en `PlayerPrefs` (`VozMus.Activo`, `MusicaMus.Activo`, `SonidosUIMus.Activo` y `VibracionMus.Activo`). Son cuatro chips de 184 × 56, separados 16, arriba a la derecha junto al título "Perfil" (VOZ, MÚSICA, SONIDO y VIBRACIÓN, de x = 776 a 1560): naranja encendido y gris apagado, como cualquier chip. Al encender uno se oye o se nota al momento, para que se sepa que funciona. MÚSICA apaga la música, el ambiente y las sintonías; SONIDO, los efectos.
 - Respetar el modo silencio del iPhone y "Reducir movimiento" de iOS: sin rebotes ni vuelos, solo fundidos.
 
 ### Cómo se monta (para mantenerlo uniforme)
@@ -212,7 +212,7 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 - Animaciones siempre con `AnimUIMus` (`Assets/Scripts/Online/AnimUIMus.cs`), sin librerías ni corrutinas sueltas: `Escalar`, `Rebotar`, `Pop` (insignias y sellos), `Latido` (pulso guía), `Desplazar`, `Entrar` y `Salir` (cambio de pantalla), `Sacudir` (desactivado o error), `Girar` (enderezar naipes) y `Fundir`. Crecen desde el centro aunque el pivote esté en una esquina, usan `unscaledDeltaTime`, una nueva sustituye a la anterior en el mismo elemento y, con "Reducir movimiento", solo se ven los fundidos. Duraciones de la guía en `AnimUIMus.Toque`, `.Pantalla` y `.Premio`.
 - Medidor de FPS (`MedidorFpsMus`): pastilla de madera oscura arriba a la derecha, debajo del ojo, sin recoger toques. Número en crema si va fluido, oro si va justo y aviso si va mal. Se enciende y apaga con F3; de serie solo en el editor y en versiones de desarrollo.
 - Ya hechos: `BotonVivoMus`, `SonidosUIMus`, `VibracionMus` y `Assets/Plugins/iOS/VibracionMus.mm`.
-- **Audios**: cada sonido es una carpeta en `Assets/Resources/UI_Tinko/Sonidos/` (`madera`, `carta`, `moneda`, `amarracos`, `sordo` y `exito`) con varias tomas. Suena una al azar y nunca la misma dos veces seguidas. Son de los packs CC0 de Kenney, con su crédito en `CREDITOS_SONIDOS.txt`. Para añadir una toma, se copia a su carpeta y se apunta en los créditos; si falta una carpeta, ese sonido no suena y no da error.
+- **Audios**: cada sonido es una carpeta en `Assets/Resources/UI_Tinko/Sonidos/` (`madera`, `carta`, `moneda`, `amarracos`, `sordo`, `exito`, `turno` y `reloj`) con varias tomas. Suena una al azar y nunca la misma dos veces seguidas. Casi todos son de los packs CC0 de Kenney; `turno` y `reloj` son propios (apartado 8). Todo tiene su crédito en `CREDITOS_SONIDOS.txt`. `Tocar` acepta un volumen para bajar un sonido en un sitio concreto (las chapas suenan al 45 %). Para añadir una toma, se copia a su carpeta y se apunta en los créditos; si falta una carpeta, ese sonido no suena y no da error.
 
 | Sonido | Qué es | Cuándo |
 |---|---|---|
@@ -222,14 +222,49 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 | `amarracos` | Clac de fichas | Botón dorado; tu pareja gana un lance |
 | `sordo` | Golpe sordo | Botón desactivado o campo con error |
 | `exito` | Puñado de fichas | Llega la última moneda de un cobro (premios) |
+| `turno` | "Toc, toc" de madera y un punteo de guitarra | Pasa a ser tu turno (con vibración ligera) |
+| `reloj` | Tic seco de claves | Cada uno de los últimos 5 s de tu turno, un poco más agudo cada vez |
 
-## 8. Textos
+Además, cada chapa que cae en la mesa suena a `madera` flojito (tono 1,15, volumen 45 %).
+
+## 8. Música y ambiente
+
+La música es **de la taberna**, no de un casino ni de un videojuego: acordeón diatónico (trikitixa) con su segunda voz en terceras, guitarra española, contrabajo, violín y pandero. Es **original de MusTinko**: se compone en código y se graba con un banco de sonidos libre, así que no hay licencias que pagar ni créditos obligatorios.
+
+### Qué suena y cuándo
+
+| Pista | Qué es | Cuándo | Volumen |
+|---|---|---|---|
+| `menu` | "Kaixo, taberna": Sol mayor, 4/4, 104 ppm, alegre. Bucle de 88 s | Menús, taquilla y sala esperando a empezar | 0,50 |
+| `mesa` | "Envido": vals tranquilo en Re mayor a 84 ppm. Bucle de 103 s | Con la partida empezada (también revisando manos) | 0,30 |
+| `ambiente` | Murmullo de gente, vasos, jarras y chimenea. Bucle de 64 s | Siempre por debajo: 0,14 en el menú (la taberna se ve al fondo) y 0,34 en la mesa (estás dentro) | — |
+| `victoria` | Sintonía con el acordeón arriba y pandero sacudido (7 s) | Tu pareja gana la partida (con vibración de éxito) | 0,85 |
+| `derrota` | Bajada con guasa, no un drama (7 s) | Tu pareja pierde la partida | 0,75 |
+| `ordago` | Redoble de timbal y golpe en seco (5,6 s) | Alguien echa un órdago (con golpe de madera y vibración fuerte) | 0,80 |
+
+### Reglas de mezcla
+- **La partida manda.** En la mesa la música baja a 0,30: se tiene que oír cada carta, cada chapa y a los compañeros por el chat de voz.
+- **Cambio de pista con fundido cruzado** de 1,6 s y curva de potencia igual (en el cruce no sube el volumen). Al volver a una pista sigue por donde iba.
+- **Las sintonías bajan la música** al 18 % en 0,15 s y la devuelven en 1,5 s un poco antes de que acabe su cola. El ambiente baja menos (al 60 %), para que la taberna no desaparezca.
+- **Cuando alguien habla** por el chat de voz (`VozMus.AlguienHabla`), la música baja a la mitad mientras dure.
+- **Si el jugador ya escucha su música** en el iPhone (Spotify, un podcast…), la nuestra no suena; el ambiente y los efectos sí (`Assets/Plugins/iOS/MusicaMus.mm`, con `secondaryAudioShouldBeSilencedHint`, como pide Apple). Unity usa la categoría de audio "Ambient", que respeta el interruptor de silencio.
+- Todo con tiempo sin escalar: suena igual aunque el juego esté en pausa.
+- Sonoridad igualada al generar (LUFS): menú −17, mesa −19, ambiente −21, sintonías −14 a −17, `turno` −18 y `reloj` −22; nada pasa de −1 dB. Así los volúmenes de esta tabla significan lo mismo para todas las pistas: si algo se oye alto o bajo, se toca aquí, no en el archivo.
+
+### Cómo se monta
+- Servicio `MusicaMus` (`Assets/Scripts/Online/MusicaMus.cs`): `MusicaMus.Poner(Pista)` (se puede llamar cada fotograma; solo actúa si cambia) y `MusicaMus.Tocar(Sintonia)`. Lo mueve un objeto `MusicaMus` que no se destruye al cambiar de escena, con dos fuentes para el cruce, una para el ambiente y otra para las sintonías.
+- Qué pista toca y los momentos de la partida que se oyen están en `VistaMesaOnlineMus.Audio.cs` (`ActualizarAudio`, `OirTurno`, `OirReloj` y `OirOrdago`).
+- Los audios están en `Assets/Resources/UI_Tinko/Musica/`, con su explicación en `CREDITOS_MUSICA.txt`. Bucles y ambiente se importan en *Streaming* (no ocupan memoria), las sintonías comprimidas en memoria y los efectos descomprimidos al cargar.
+- **Para cambiar la música** se edita `Herramientas/AudioMus/musica.py` (melodías, acordes e instrumentos están escritos a mano) o `ambiente.py`, y se ejecuta `Herramientas/AudioMus/generar.sh`: compone, graba con FluidR3 GM, deja los bucles sin corte (la cola de reverberación se suma al principio), iguala la sonoridad y copia los OGG a su sitio. Los `.meta` no cambian.
+- Una pista nueva: se añade en `musica.py` y `postproceso.py`, se mete en `MusicaMus.Pista` o `MusicaMus.Sintonia` con su volumen y se apunta en esta tabla.
+
+## 9. Textos
 
 - Cortos. Un naipe de modo: título de 1–3 palabras y una frase de máximo unas 12 palabras.
 - Los botones dicen la acción: "JUGAR YA", "VER SALAS", "UNIRSE". Nada de "ACEPTAR" ni "OK" sin contexto.
 - Los estados vacíos explican qué hacer: "No hay salas abiertas. ¡Crea la tuya!".
 
-## 9. Lista de comprobación antes de dar algo por bueno
+## 10. Lista de comprobación antes de dar algo por bueno
 
 1. ¿Hay **una** acción principal clara (dorada) y se ve en menos de un segundo?
 2. ¿Todos los colores y tamaños de letra salen de esta guía?
@@ -240,8 +275,9 @@ Un botón desactivado **dice por qué**: "SIN MONEDAS" hace parpadear el contado
 7. ¿Estados vacío, cargando y error diseñados, no solo el estado "lleno"?
 8. ¿Responde todo lo pulsable?
 9. ¿Se ve como la taberna o como una aplicación genérica?
+10. ¿Suena a taberna? ¿Lo nuevo tiene su sonido de la tabla del apartado 7, sin pitidos electrónicos, y la música se aparta si hace falta?
 
-## 10. Deudas conocidas (diciembre 2026)
+## 11. Deudas conocidas (diciembre 2026)
 
 - El menú principal (`MenuNuevo.cs`) ya usa solo los cinco tamaños y lleva tildes. Faltan la sala, el creador, la taquilla y el HUD de la partida (`Salas.cs`, `Creador.cs`, `Taquilla.cs`, `Interfaz.cs`, `HudMovil.cs`): siguen con tamaños sueltos y algunos textos sin tildes.
 - El fondo de taberna (`FondoTabernaMus`) solo está en el menú principal: la sala de espera (`fondoSalaUI`) sigue con el color liso.

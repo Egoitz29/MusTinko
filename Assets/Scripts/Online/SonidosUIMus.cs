@@ -8,7 +8,7 @@ using UnityEngine;
 // Si falta una carpeta, ese sonido simplemente no suena.
 public static class SonidosUIMus
 {
-    public enum Sonido { Madera, Carta, Moneda, Amarracos, Sordo, Exito }
+    public enum Sonido { Madera, Carta, Moneda, Amarracos, Sordo, Exito, Turno, Reloj }
 
     private const string ClaveActivo = "MusTinko.SonidoUI";
     private const float VariacionTono = 0.05f;
@@ -20,7 +20,9 @@ public static class SonidosUIMus
         { Sonido.Moneda, 0.5f },
         { Sonido.Amarracos, 0.7f },
         { Sonido.Sordo, 0.5f },
-        { Sonido.Exito, 0.75f }
+        { Sonido.Exito, 0.75f },
+        { Sonido.Turno, 0.7f },
+        { Sonido.Reloj, 0.55f }
     };
 
     private static readonly Dictionary<Sonido, AudioClip[]> clips = new();
@@ -37,7 +39,8 @@ public static class SonidosUIMus
         }
     }
 
-    public static void Tocar(Sonido s, float tono = 1f)
+    // volumen: para bajar un sonido concreto respecto a su volumen de siempre (p. ej. las chapas de la mesa).
+    public static void Tocar(Sonido s, float tono = 1f, float volumen = 1f)
     {
         if (!Activo)
             return;
@@ -49,7 +52,7 @@ public static class SonidosUIMus
 
         AudioSource f = Fuente();
         f.pitch = tono * (1f + Random.Range(-VariacionTono, VariacionTono));
-        f.PlayOneShot(clip, Volumenes[s]);
+        f.PlayOneShot(clip, Volumenes[s] * volumen);
     }
 
     private static AudioClip Toma(Sonido s)
