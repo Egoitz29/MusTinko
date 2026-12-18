@@ -12,6 +12,11 @@ public static class TablaTanteoMus
         // (los "no quiero" y el pedrete ya se sumaron en el momento: no entran aqui).
         public int PuntosNosotros;
         public int PuntosEllos;
+        // Todos los tantos de cada pareja en este lance, tambien los que ya se sumaron en el momento.
+        public int TantosNosotros;
+        public int TantosEllos;
+        // Lo que se cobro en este lance (para explicarlo en el tanteo).
+        public readonly List<ConceptoTanteoMus> Conceptos = new();
     }
 
     public class Tabla
@@ -92,6 +97,10 @@ public static class TablaTanteoMus
 
             if (nuestro) fila.Nosotros.Add(texto);
             else fila.Ellos.Add(texto);
+
+            fila.Conceptos.Add(c);
+            if (nuestro) fila.TantosNosotros += c.Tantos;
+            else fila.TantosEllos += c.Tantos;
 
             // El "no quiero" se cobra aunque no se gane con las cartas: no cuenta como ganador del lance.
             if (c.Tipo != TipoConceptoMus.NoQuerido && c.Tipo != TipoConceptoMus.Pedrete && c.Tipo != TipoConceptoMus.Mana)

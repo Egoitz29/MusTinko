@@ -23,6 +23,13 @@ public static class PaletaMus
     public static readonly Color RojoOscuro = Hex(0xB33B30);
     public static readonly Color Aviso = Hex(0xFFB080);        // errores y avisos escritos sobre madera (el rojo oscuro no se lee ahí)
 
+    // Las dos parejas (como las sillas de la sala): azul = sillas de abajo y arriba, roja = las de los lados.
+    // La version clara es para escribir sobre madera; la normal, sobre papel y para rellenos.
+    public static readonly Color ParejaAzul = Hex(0x2B70A6);
+    public static readonly Color ParejaAzulClara = Hex(0x7FB2E8);
+    public static readonly Color ParejaRoja = Hex(0xB83329);
+    public static readonly Color ParejaRojaClara = Hex(0xFF7F6B);
+
     // Medallas del podio (el oro es el Oro de siempre).
     public static readonly Color Plata = Hex(0xD9D1C4);
     public static readonly Color Bronce = Hex(0xD99459);
