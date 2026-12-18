@@ -451,18 +451,21 @@ public partial class VistaMesaOnlineMus
         CrearTarjetaModo(p, 565, 196, "Salas por Internet", "Entra en una mesa abierta o crea la tuya. Mínimo 2 personas; el resto, bots.",
             "rojo", "VER SALAS", () => IrA(PantallaMenu.Salas), out txtSalasAbiertas);
         // "Misma WiFi" fuera del menu por ahora: se juega por salas de Internet (la pantalla sigue en el codigo).
+        // Con Mus con Mañas desactivado quedan dos tarjetas abajo, del mismo ancho que las de arriba.
+        float anchoAbajo = mañasActivadas ? 360 : 545;
         CrearTarjetaModo(p, 0, 466, "Con amigos", "Invita a tus amigos a tu mesa o únete a la suya.",
-            "morado", "AMIGOS", () => IrA(PantallaMenu.Amigos), out _, 360);
+            "morado", "AMIGOS", () => IrA(PantallaMenu.Amigos), out _, anchoAbajo);
         // Modo aparte: mus con mejoras que se eligen en cada reparto (Docs/ModoManas.md).
-        CrearTarjetaModo(p, 375, 466, "Mus con Mañas", "En cada reparto eliges una maña que cambia las reglas.",
-            "verde", "PROBAR", () =>
-            {
-                GuardarNombre(campoNombreUI.text);
-                PedirModoManas(true);
-                conexion?.CrearPartida();
-            }, out _, 360, true);
-        CrearTarjetaModo(p, 750, 466, "Tutorial", "Partida guiada: mirar, las señas y los botones.",
-            "azul", "APRENDER", EmpezarTutorial, out _, 360);
+        if (mañasActivadas)
+            CrearTarjetaModo(p, 375, 466, "Mus con Mañas", "En cada reparto eliges una maña que cambia las reglas.",
+                "verde", "PROBAR", () =>
+                {
+                    GuardarNombre(campoNombreUI.text);
+                    PedirModoManas(true);
+                    conexion?.CrearPartida();
+                }, out _, 360, true);
+        CrearTarjetaModo(p, mañasActivadas ? 750 : 565, 466, "Tutorial", "Partida guiada: mirar, las señas y los botones.",
+            "azul", "APRENDER", EmpezarTutorial, out _, anchoAbajo);
 
         RectTransform reto = Caja("Reto", p, 0, 736, 1110, 112, "panel_pergamino");
         Letra(reto, 28, 14, 760, 40, "Reto de la semana: gana " + PerfilMus.RetoVictorias + " partidas", TamTexto, Tinta, false, TextAlignmentOptions.MidlineLeft, false)

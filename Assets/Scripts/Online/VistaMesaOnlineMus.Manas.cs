@@ -12,6 +12,12 @@ using UnityEngine.UI;
 //  - Un panel a la derecha ensena las mañas que hay en la mesa y lo que has visto con ellas.
 public partial class VistaMesaOnlineMus
 {
+    // Por ahora desactivado: sin la tarjeta del menu ni el boton de la sala. Para activarlo, en el Inspector
+    // de VistaMesaOnlineMus escribe "maña" en el buscador y marca "Mañas Activadas".
+    [Header("Mus con Mañas")]
+    [Tooltip("Desactivado por ahora. Marcalo para que salga la tarjeta \"Mus con Mañas\" en el menu y el boton del modo en la sala.")]
+    [SerializeField] private bool mañasActivadas = false;
+
     // Lo que se ha pedido desde el menu: -1 nada, 0 mus normal, 1 mus con mañas. Se aplica al crear la sala.
     private int modoManasPedido = -1;
 
@@ -117,9 +123,12 @@ public partial class VistaMesaOnlineMus
         if (panelFeriaUI == null)
             return;
 
+        if (!mañasActivadas && partida.ModoManasSala && enMesa && partida.IsServer && !partida.PartidaEnCurso)
+            modoManasPedido = 0;   // desactivado: la sala siempre es de mus normal
+
         if (modoManasPedido >= 0 && enMesa && partida.IsServer && !partida.PartidaEnCurso)
         {
-            partida.ConfigurarManas(modoManasPedido == 1);
+            partida.ConfigurarManas(modoManasPedido == 1 && mañasActivadas);
             modoManasPedido = -1;
         }
 
@@ -136,6 +145,9 @@ public partial class VistaMesaOnlineMus
     {
         if (botonModoSala == null || !panelSalaUI.activeSelf)
             return;
+
+        if (botonModoSala.gameObject.activeSelf != mañasActivadas)
+            botonModoSala.gameObject.SetActive(mañasActivadas);
 
         bool manas = partida.ModoManasSala;
         string color = manas ? "dorado" : "gris";
