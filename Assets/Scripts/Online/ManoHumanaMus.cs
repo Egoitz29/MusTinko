@@ -460,12 +460,32 @@ public class ManoHumanaMus : MonoBehaviour
         polo = polo.sqrMagnitude > 1e-6f ? polo.normalized : Vector3.ProjectOnPlane(Vector3.down, eje).normalized;
         Vector3 codo = inicio + eje * (distancia * 0.5f) + polo * salida;
 
+        // CODO EN LA MESA (como en una timba de verdad): si alguien dice donde apoyarlo, el codo se va alli.
+        // Se levanta solo si la mano se aleja mucho (brazos en alto al celebrar) o baja de la mesa.
+        float objetivoApoyo = 0f;
+        Vector3 apoyo = apoyoCodo + Vector3.up * rCodo;
+
+        if (!suelta && Time.time - momentoApoyo < 0.25f)
+        {
+            float brazoSuperior = Vector3.Distance(inicio, apoyo);
+            float antebrazo = Vector3.Distance(apoyo, fin);
+            objetivoApoyo = 1f - Mathf.InverseLerp(brazoSuperior * 1.5f, brazoSuperior * 2.2f, antebrazo);
+
+            if (fin.y < apoyo.y)
+                objetivoApoyo = 0f;
+        }
+
+        pesoApoyo = Mathf.MoveTowards(pesoApoyo, objetivoApoyo, Time.deltaTime * 3f);
+
+        if (pesoApoyo > 0.001f)
+            codo = Vector3.Lerp(codo, apoyo, Mathf.SmoothStep(0f, 1f, pesoApoyo));
+
         // MUNECA: el ultimo tramo (el antebrazo) entra en la mano en la direccion de la mano, no en diagonal.
         // Asi la mano parece girar en la muneca en vez de estar pegada de cualquier manera al final del tubo.
         Vector3 haciaDedos = raiz.forward;
         Vector3 dirBrazo = (codo - inicio).normalized;
         Vector3 dirAntebrazo = (fin - codo).normalized;
-        float curva = tramo * 0.25f;
+        float curva = Mathf.Min(tramo * 0.25f, Vector3.Distance(inicio, codo) * 0.4f, Vector3.Distance(codo, fin) * 0.4f);
         Vector3 antesCodo = codo - dirBrazo * curva;
         Vector3 despuesCodo = codo + dirAntebrazo * curva;
         float largoAntebrazo = Vector3.Distance(despuesCodo, fin);
@@ -539,6 +559,16 @@ public class ManoHumanaMus : MonoBehaviour
     }
 
     private const int AnillosBrazo = 5, AnillosCodo = 4;   // el resto es el antebrazo
+
+    // Donde apoya el codo (un punto de la superficie de la mesa). Hay que decirlo cada frame.
+    private Vector3 apoyoCodo;
+    private float momentoApoyo = -10f, pesoApoyo;
+
+    public void ApoyarCodo(Vector3 puntoEnLaMesa)
+    {
+        apoyoCodo = puntoEnLaMesa;
+        momentoApoyo = Time.time;
+    }
     private readonly Vector3[] rutaBrazo = new Vector3[TramosBrazo + 1];
     private readonly float[] radiosBrazo = new float[TramosBrazo + 1];
 
