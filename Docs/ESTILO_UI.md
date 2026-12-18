@@ -10,6 +10,7 @@ Si algo no encaja con esta guía, se cambia la guía a propósito (y se dice por
 - Tres palabras: **taberna, baraja, cercano**.
 - Materiales: madera (paneles), papel/pergamino (naipes, formularios), latón/oro (lo importante y las monedas).
 - Detrás de los menús se ve **la taberna de verdad** (`FondoTabernaMus`): la escena 3D desde el otro lado de la mesa, desenfocada, con un tinte cálido y oscuro, un haz de luz con motas de polvo y una viñeta. Nunca un fondo negro vacío; si no hay taberna en la escena, el color `Fondo menús`.
+- Por las ventanas y la puerta de la taberna se ve **la noche** (`Mat_CieloNocheMus`, shader `MusTinko/CieloNoche`): montes, luna, estrellas y luces de caseríos. Nunca el cielo azul por defecto de Unity; cualquier escena nueva usa ese material como skybox.
 - Los elementos de juego se tratan como **naipes**: tarjetas de papel con un pequeño giro (±0,6–1,2°) y una pinta en la esquina.
 - Se habla de tú, cercano y con guiños vascos ("¡Kaixo!"), en frases cortas.
 

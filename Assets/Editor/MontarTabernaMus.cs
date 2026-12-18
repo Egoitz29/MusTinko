@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 public class MontarTabernaMus : EditorWindow
 {
     private const string NombreRaiz = "Taberna_TINKO";
+    private const string RutaCielo = "Assets/Materials/Mat_CieloNocheMus.mat";
 
     private Vector3 centro = Vector3.zero;
     private float giroY;
@@ -157,6 +158,11 @@ public class MontarTabernaMus : EditorWindow
             RenderSettings.ambientEquatorColor = new Color(0.1981f, 0.1100f, 0.0589f);
             RenderSettings.ambientGroundColor = new Color(0.1132f, 0.0701f, 0.0283f);
             RenderSettings.ambientIntensity = 1f;
+
+            Material cielo = AssetDatabase.LoadAssetAtPath<Material>(RutaCielo);
+
+            if (cielo != null)
+                RenderSettings.skybox = cielo;
         }
 
         foreach (Light sol in FindObjectsByType<Light>(FindObjectsSortMode.None))
