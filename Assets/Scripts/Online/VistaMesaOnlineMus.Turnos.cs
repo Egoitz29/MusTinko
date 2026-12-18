@@ -170,6 +170,7 @@ public partial class VistaMesaOnlineMus
         // El tuyo: barra encima de los botones.
         bool mio = hayReloj && local >= 0 && turno == local;
         relojPropio.SetActive(mio);
+        OirReloj(mio, Mathf.CeilToInt(quedan));
 
         if (mio)
         {

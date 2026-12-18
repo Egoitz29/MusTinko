@@ -664,6 +664,7 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
         bool empezada = partida.PartidaEmpezada;
         bool miTurno = e.EnCurso && local >= 0 && e.JugadorActual == local && cola.Count == 0;
         FaseMus fase = e.FaseActual;
+        OirTurno(miTurno && !enRevision);
 
         Activar(botonMus, miTurno && e.Legal(TipoAccionMus.Mus));
         Activar(botonNoHayMus, miTurno && e.Legal(TipoAccionMus.NoHayMus));
@@ -941,6 +942,10 @@ public partial class VistaMesaOnlineMus : MonoBehaviour
         RotuloDemoEvento(e);
         partida.AnadirAlHistorial(e);
         ReaccionarA(e);
+
+        if (e.Tipo == TipoEventoMus.Accion && e.Accion.Tipo == TipoAccionMus.Ordago)
+            OirOrdago();
+
         faseMostrada = e.Tipo == TipoEventoMus.FinMano ? FaseMus.FinMano : e.Fase;
 
         if (e.Tipo == TipoEventoMus.Mana)

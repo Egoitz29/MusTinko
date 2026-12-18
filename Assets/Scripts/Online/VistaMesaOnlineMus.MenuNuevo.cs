@@ -1171,28 +1171,34 @@ public partial class VistaMesaOnlineMus
         });
         txtBotonNombre = cambiar.GetComponentInChildren<TextMeshProUGUI>(true);
 
-        Letra(p, 450, 0, 460, 74, "Perfil", TamTitulo, Oro, true);
+        Letra(p, 450, 0, 310, 74, "Perfil", TamTitulo, Oro, true);
 
-        // Interruptores de chat de voz, sonido y vibración: chips junto al título, naranja encendido y gris apagado.
-        Button chipVoz = null, chipSonido = null, chipVibracion = null;
-        chipVoz = BotonEn(p, 928, 9, 200, 56, "gris", "VOZ", () =>
+        // Interruptores de chat de voz, música, sonido y vibración: chips junto al título, naranja encendido y gris apagado.
+        Button chipVoz = null, chipMusica = null, chipSonido = null, chipVibracion = null;
+        chipVoz = BotonEn(p, 776, 9, 184, 56, "gris", "VOZ", () =>
         {
             VozMus.Activo = !VozMus.Activo;
             PintarPestana(chipVoz, VozMus.Activo);
         });
-        chipSonido = BotonEn(p, 1144, 9, 200, 56, "gris", "SONIDO", () =>
+        chipMusica = BotonEn(p, 976, 9, 184, 56, "gris", "MÚSICA", () =>
+        {
+            MusicaMus.Activo = !MusicaMus.Activo;   // al encenderla vuelve con un fundido, se oye al momento
+            PintarPestana(chipMusica, MusicaMus.Activo);
+        });
+        chipSonido = BotonEn(p, 1176, 9, 184, 56, "gris", "SONIDO", () =>
         {
             SonidosUIMus.Activo = !SonidosUIMus.Activo;
             PintarPestana(chipSonido, SonidosUIMus.Activo);
             SonidosUIMus.Tocar(SonidosUIMus.Sonido.Madera);   // al encenderlo, se oye al momento
         });
-        chipVibracion = BotonEn(p, 1360, 9, 200, 56, "gris", "VIBRACIÓN", () =>
+        chipVibracion = BotonEn(p, 1376, 9, 184, 56, "gris", "VIBRACIÓN", () =>
         {
             VibracionMus.Activo = !VibracionMus.Activo;
             PintarPestana(chipVibracion, VibracionMus.Activo);
             VibracionMus.Impacto(VibracionMus.Fuerza.Media);   // al encenderla, se nota al momento
         });
         PintarPestana(chipVoz, VozMus.Activo);
+        PintarPestana(chipMusica, MusicaMus.Activo);
         PintarPestana(chipSonido, SonidosUIMus.Activo);
         PintarPestana(chipVibracion, VibracionMus.Activo);
 

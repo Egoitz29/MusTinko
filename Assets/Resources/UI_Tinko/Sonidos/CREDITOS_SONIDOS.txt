@@ -11,3 +11,8 @@ pero se lo damos con gusto: gracias, Kenney.
   amarracos  Casino Audio     chips-collide-1-4
   sordo      Impact Sounds    impactSoft_medium_000-004
   exito      Casino Audio     chips-handle-1, 2
+
+Estos dos son propios de MusTinko (Herramientas/AudioMus/musica.py, grabados con FluidR3 GM, MIT):
+
+  turno      toc-toc de bloque de madera y punteo de guitarra (te toca)
+  reloj      tic de claves para los ultimos 5 segundos del turno
